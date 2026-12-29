@@ -15,6 +15,7 @@ import App from '@/App.vue'
 import { normalizeStatusBarFields } from '@/common/statusBarFields'
 import { useConfigStore } from '@/stores/configStore'
 import '@/assets/app.css'
+import '@/assets/cloud-photos.css'
 
 performance.mark('startup-frontend-started')
 
@@ -124,7 +125,7 @@ app.use(i18n)
 const originalMediaAvailable = await originalMediaReady
 app.mount('#app')
 if (!originalMediaAvailable && isMainWindow) {
-  void message(i18n.global.t('image_viewer.media_server_unavailable'), { title: 'Lap', kind: 'error' }).catch(console.error)
+  void message(i18n.global.t('image_viewer.media_server_unavailable'), { title: 'Cloud Photos', kind: 'error' }).catch(console.error)
 }
 performance.mark('startup-app-mounted')
 if (isMainWindow) void invoke('record_startup_stage', { stage: 'app-mounted' }).catch(console.error)

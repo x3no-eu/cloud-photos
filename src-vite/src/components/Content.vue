@@ -24,7 +24,7 @@
     <!-- title bar -->
     <div
       v-if="!showWelcomeContent"
-      class="absolute top-0 left-0 right-0 px-2 h-12 flex flex-row flex-nowrap items-center justify-between bg-base-300 z-30 overflow-hidden"
+      class="cloud-toolbar absolute top-0 left-0 right-0 px-2 h-12 flex flex-row flex-nowrap items-center justify-between bg-base-300 z-30 overflow-hidden"
       data-tauri-drag-region
     >
       <!-- title -->
@@ -50,6 +50,21 @@
           class="min-w-0 overflow-hidden"
           @navigate="handleTitleBreadcrumbNavigate"
         />
+      </div>
+
+      <div
+        v-if="showPhotoTimeline && !isGroupControlDisabled"
+        class="photo-periods"
+        role="group"
+        :aria-label="$t('calendar.title')"
+      >
+        <button
+          v-for="period in photoPeriods"
+          :key="period.value"
+          type="button"
+          :aria-pressed="effectiveGroupBy === period.value"
+          @click="choosePhotoPeriod(period.value)"
+        >{{ period.label }}</button>
       </div>
 
       <!-- toolbar -->
@@ -10933,6 +10948,25 @@ const handleGroupSelect = (optionIndex: any) => {
   }
 };
 
+const showPhotoTimeline = computed(() =>
+  config.main.sidebarIndex === SIDEBAR.LIBRARY &&
+  libConfig.library.item === LIB_ITEM.ALL &&
+  !isCollectionPane.value && !isMapView.value && !isFilmstripView.value &&
+  tempViewMode.value === 'none'
+);
+
+const photoPeriods = computed(() => [
+  { value: GROUP.YEAR, label: localeMsg.value.calendar.tabs.years },
+  { value: GROUP.MONTH, label: localeMsg.value.calendar.tabs.months },
+  { value: GROUP.DAY, label: localeMsg.value.calendar.tabs.days },
+  { value: GROUP.NONE, label: localeMsg.value.library.all_files },
+]);
+
+function choosePhotoPeriod(value: number) {
+  const index = groupOptions.value.findIndex(option => option.value === value);
+  if (index >= 0 && value !== effectiveGroupBy.value) handleGroupSelect(index);
+}
+
 const toggleInfoPanel = () => {
   checkUnsavedChanges(async () => {
     const preview = getActivePreviewMediaRef();
@@ -11891,6 +11925,24 @@ function stopDragging() {
   document.removeEventListener('mousemove', handleMouseMove);
   document.removeEventListener('mouseup', stopDragging);
 }
+
+// Only choose the initial position. A refresh or a new filter keeps the user's place.
+let openedLibrary = false;
+watch([contentReady, showPhotoTimeline, () => fileList.value.length, gridViewRef], () => {
+  if (openedLibrary || !contentReady.value || !showPhotoTimeline.value ||
+      !gridViewRef.value || !fileList.value.length) return;
+  openedLibrary = true;
+  if (config.search.sortType !== 0 || config.search.sortOrder !== 0 ||
+      pendingRestoreScrollTop.value !== null || pendingSelectionRestore ||
+      pendingFocusedFileId || selectedItemIndex.value > 0) return;
+  const grid = gridViewRef.value;
+  requestAnimationFrame(() => {
+    if (grid === gridViewRef.value && showPhotoTimeline.value && contentReady.value &&
+        grid.getScrollTop() === 0 && selectedItemIndex.value <= 0) {
+      grid.scrollToItem(fileList.value.length - 1);
+    }
+  });
+}, { flush: 'post', immediate: true });
 
 const emit = defineEmits<{ startupReady: [] }>();
 let startupReadyEmitted = false;

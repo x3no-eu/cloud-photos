@@ -81,7 +81,7 @@ test('language configuration changes only after messages load; latest choice win
   setActivePinia(createPinia());
   const config = storeModule.namespace.useConfigStore();
   const first = config.setLanguage('ja');
-  assert.equal(config.settings.language, 'en');
+  assert.equal(config.settings.language, 'pl');
   await config.setLanguage('de');
   releaseJapanese({ default: { title: 'ja' } });
   await first;
@@ -126,7 +126,7 @@ test('first-content readiness waits for a paint and emits only once', async () =
   }
 });
 
-test('Home starts warmup and update checking once, including the corrupt-library view', async () => {
+test('Cloud Photos warms up once without querying upstream updates, including the corrupt-library view', async () => {
   const home = await readFile(new URL('../src/views/Home.vue', import.meta.url), 'utf8');
   const start = home.indexOf('let startupFinished = false;');
   const code = ts.transpile(home.slice(start, home.indexOf('onMounted(async () => {', start)), {
@@ -149,7 +149,7 @@ test('Home starts warmup and update checking once, including the corrupt-library
     frames.shift()();
     frames.shift()();
     finish();
-    assert.deepEqual(calls, autoCheckUpdates ? [['finish_startup', { model: 1 }], ['update']] : [['finish_startup', { model: 1 }]]);
+    assert.deepEqual(calls, [['finish_startup', { model: 1 }]]);
   }
 });
 

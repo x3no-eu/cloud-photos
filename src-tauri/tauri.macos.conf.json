@@ -3,7 +3,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Lap",
+        "title": "Cloud Photos",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -29,6 +29,7 @@
       "infoplist/fr.lproj/*": "fr.lproj",
       "infoplist/ja.lproj/*": "ja.lproj",
       "infoplist/ko.lproj/*": "ko.lproj",
+      "infoplist/pl.lproj/*": "pl.lproj",
       "infoplist/pt-BR.lproj/*": "pt-BR.lproj",
       "infoplist/pt-PT.lproj/*": "pt-PT.lproj",
       "infoplist/ru.lproj/*": "ru.lproj",

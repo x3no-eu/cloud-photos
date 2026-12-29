@@ -1,0 +1,77 @@
+/* Cloud Photos uses macOS typography and the system appearance. */
+:root[data-theme="light"] {
+  --color-base-100: #fff;
+  --color-base-200: #f0f2f6;
+  --color-base-300: #fff;
+  --color-base-content: #1d2027;
+  --color-primary: #006bd6;
+  --color-primary-content: #fff;
+}
+:root[data-theme="dark"] {
+  --color-base-100: #303135;
+  --color-base-200: #24252a;
+  --color-base-300: #151619;
+  --color-base-content: #f7f8fb;
+  --color-primary: #58aeff;
+  --color-primary-content: #081b30;
+}
+
+body { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.cloud-photos { --radius-box: 0.75rem; }
+.cloud-sidebar { margin: 0.45rem 0 0.45rem 0.45rem; }
+.cloud-sidebar > .bg-base-200 {
+  border-radius: 1.05rem;
+  background: color-mix(in srgb, var(--color-base-200) 95%, var(--color-primary));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-base-content) 6%, transparent);
+}
+.cloud-sidebar .sidebar-item:not(.sidebar-item-compact, .sidebar-item-media) {
+  height: 2.2rem;
+  margin-block: 0.1rem;
+  border-radius: 0.6rem;
+}
+.cloud-sidebar .sidebar-item-label { font-size: 0.87rem; letter-spacing: -0.01em; }
+.cloud-sidebar .sidebar-item > svg:first-child { color: var(--color-primary); }
+.cloud-sidebar .sidebar-item-selected {
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  color: var(--color-base-content);
+  font-weight: 600;
+}
+.cloud-sidebar .sidebar-panel-header-title {
+  color: var(--color-base-content);
+  font-size: 1.05rem;
+  letter-spacing: -0.025em;
+}
+.cloud-sidebar .btn:has(.text-primary) {
+  background: var(--color-base-100);
+  box-shadow: 0 1px 5px #0001;
+}
+.cloud-toolbar {
+  background: color-mix(in srgb, var(--color-base-300) 86%, transparent);
+  backdrop-filter: blur(24px) saturate(1.35);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-base-content) 8%, transparent);
+}
+.photo-periods {
+  display: flex;
+  padding: 3px;
+  margin: 0 0.8rem;
+  background: color-mix(in srgb, var(--color-base-content) 9%, transparent);
+  border-radius: 2rem;
+}
+.photo-periods button {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-base-content);
+  padding: 0.24rem 0.7rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+.photo-periods button:hover { background: color-mix(in srgb, var(--color-base-100) 50%, transparent); }
+.photo-periods button[aria-pressed="true"] { background: var(--color-base-100); box-shadow: 0 1px 4px #0002; }
+.cloud-welcome h2 { font-size: 1.8rem; letter-spacing: -0.04em; color: var(--color-base-content); }
+.cloud-welcome .grid > div { background: var(--color-base-200); border-radius: 1.2rem; }
+.cloud-welcome .grid > div > svg { color: var(--color-primary); }
+.cloud-welcome .btn { border-radius: 1.5rem; }
+@media (max-width: 1180px) {
+  .photo-periods { display: none; }
+}

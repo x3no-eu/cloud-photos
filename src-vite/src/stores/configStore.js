@@ -11,7 +11,7 @@ import { defaultFileInfoFields } from '@/common/fileInfoFields';
 export const useConfigStore = defineStore('configStore', {
   state: () => ({
     main: {
-      sidebarIndex: SIDEBAR.ALBUM, // toolbar index
+      sidebarIndex: SIDEBAR.LIBRARY, // toolbar index
       maxLibraryCount: 20,        // max library count
       maxCollectionCount: 100,    // max collection count
       selectionChunkSize: 200,    // virtual list fetch chunk size
@@ -22,7 +22,7 @@ export const useConfigStore = defineStore('configStore', {
     },
 
     leftPanel: {
-      show: false,                // left content panel expanded
+      show: true,                 // left content panel expanded
       width: 320,                 // left pane width
     },
 
@@ -137,17 +137,17 @@ export const useConfigStore = defineStore('configStore', {
       tabIndex: 0,               // settings tab index (0: general, 2: grid, 3: viewer, 4: RAW, 5: search, 6: advanced, 7: shortcuts, 8: about, 9: metadata; 1 reserved)
 
       // general settings
-      language: 'en',             // default language
-      languageInitialized: false, // match system language once, then preserve the saved choice
+      language: 'pl',             // default language
+      languageInitialized: true,  // Polish on first launch, then use the saved choice
       dateTimeFormat: 0,          // date/time locale source (0: follow system region, 1: follow app language)
-      appearance: 1,              // appearance (0: light; 1: dark; 2: follow system)
+      appearance: 2,              // appearance (0: light; 1: dark; 2: follow system)
       lightTheme: 0,              // light theme color index
       darkTheme: 0,               // dark theme color index
       scale: 1,                   // root font-size scale
       showToolTip: true,          // show button tooltip
       statusBarFields: null,
       showStatusBar: true,        // show status bar
-      autoCheckUpdates: true,      // automatically check for updates
+      autoCheckUpdates: false,      // automatically check for updates
       fileDeleteBehavior: 'trash',
       debugMode: false,           // debug mode
 
@@ -174,11 +174,11 @@ export const useConfigStore = defineStore('configStore', {
       mapMarkerSize: 64,          // map photo marker size in px
       mapTheme: 0,                // full Map view theme (0: standard, 1: satellite); independent of infoPanel.mapTheme
       grid: {
-        sizePosition: 0,         // grid size slider position (0-1)
-        style: 0,                // 0: card view, 1: tile view, 2: justified view, 3: masonry view
+        sizePosition: 0.32,         // grid size slider position (0-1)
+        style: 1,                // 0: card view, 1: tile view, 2: justified view, 3: masonry view
         viewMode: 'grid',        // grid | filmstrip | map
         scaling: 1,              // 0: Fit Entire Image, 1: Crop to Fill, 2: Stretch to Fill
-        thumbnailCorners: 0,     // 0: Follow theme, 1: Square
+        thumbnailCorners: 1,     // 0: Follow theme, 1: Square
         labelPrimary: 1,         // card view: primary label (1: Name)
         labelSecondary: 3,       // card view: secondary label (3: Dimension)
         thumbnailBadge: 0,       // thumbnail badge (0: empty, 1: file format, 2: ISO, 3: shutter, 4: aperture, 5: focal length, 6: exposure)

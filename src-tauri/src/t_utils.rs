@@ -343,7 +343,7 @@ pub struct PackageInfo {
 impl PackageInfo {
     pub fn new(commit_hash: &str) -> Self {
         Self {
-            name: env!("CARGO_PKG_NAME").to_string(),
+            name: "Cloud Photos".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             commit_hash: (!commit_hash.is_empty()).then(|| commit_hash.to_string()),
             description: env!("CARGO_PKG_DESCRIPTION").to_string(),
