@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title">
+<title id="title">Cloud Photos · Local photo library</title>
+<defs>
+ <linearGradient id="night" x2="1" y2="1"><stop stop-color="#0e1831"/><stop offset="1" stop-color="#213967"/></linearGradient>
+ <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#6276cd"/><stop offset=".62" stop-color="#ffab98"/><stop offset="1" stop-color="#ffd893"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#83e9e9"/><stop offset="1" stop-color="#2289a7"/></linearGradient>
+ <clipPath id="frame"><rect width="1200" height="300" rx="26"/></clipPath>
+ <clipPath id="print"><rect width="224" height="214" rx="12"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+ <rect width="1200" height="300" fill="url(#night)"/>
+ <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <text x="66" y="78" fill="#9de4ec" font-size="18" letter-spacing="4" font-weight="600">X3NO.EU  /  PHOTO LIBRARY</text>
+  <text x="60" y="169" fill="#ffffff" font-size="82" font-weight="700" letter-spacing="-3">Cloud Photos</text>
+  <text x="66" y="228" font-size="28" fill="#d0dff8">Your photos, in the folders you already use.</text>
+ </g>
+ <g transform="translate(696 80) rotate(-13 112 107)">
+  <rect x="-7" y="-7" width="238" height="228" rx="18" fill="#e6f4f8"/>
+  <g clip-path="url(#print)">
+   <rect width="224" height="214" fill="url(#sea)"/>
+   <path fill="#effffb" d="M-5 118Q25 111 53 73T140 63L225 0V-1H-5Z"/>
+   <path fill="#9ecde4" d="M0 0H224V20L143 51 84 19 0 103Z"/>
+   <path fill="#147a91" d="M0 176Q65 144 121 166T224 161V214H0Z"/>
+   <path fill="#0b485b" d="M0 195L40 153 83 180 114 154 224 192V215H0Z"/>
+  </g>
+ </g>
+ <g transform="translate(898 26) rotate(9 112 107)">
+  <rect x="-7" y="-7" width="238" height="228" rx="18" fill="#fff6ef"/>
+  <g clip-path="url(#print)">
+   <rect width="224" height="214" fill="url(#dawn)"/>
+   <circle cx="144" cy="93" r="36" fill="#fff2c7"/>
+   <path fill="#ad6484" d="M0 143L65 86 109 121 143 107 224 146V215H0Z"/>
+   <path fill="#64467d" d="M0 117L54 132 93 155 167 133 224 86V215H0Z"/>
+   <path fill="#2c2956" d="M0 143Q100 206 224 131V215H0Z"/>
+   <path fill="#131d39" d="M0 185Q60 160 152 198L224 166V215H0Z"/>
+  </g>
+ </g>
+</g></svg>

@@ -1,29 +1,64 @@
+![Cloud Photos — Your photos, in the folders you already use.](docs/cloud-photos/header.svg)
+
+<div align="center">
+
+[**Po polsku**](README.pl.md) · [Build on macOS](#build-on-macos) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+</div>
+
 # Cloud Photos
 
-Cloud Photos is a macOS-focused fork of [Lap 0.4.1](https://github.com/julyx10/lap/tree/v0.4.1) by julyx10. It organizes photos and videos in folders on your Mac or external drives. It uses Lap’s Rust, Tauri and Vue codebase. The interface takes cues from macOS Photos.
+Cloud Photos is a local photo and video manager with a macOS Photos-inspired interface. **It is an independent fork of [Lap 0.4.1](https://github.com/julyx10/lap/tree/v0.4.1)** by [julyx10](https://github.com/julyx10) and contributors.
 
-## Cloud Photos 0.4.3
+Add a folder from your Mac, an external drive or a Syncthing share. Cloud Photos builds a searchable catalog while the originals stay in their existing folders. You can also open a few images directly from Finder without adding them to the catalog.
 
-- Restores the Golden Gate interface, with a redesigned sidebar, photo grid, media viewer and settings window.
-- Groups photos by date and provides thumbnail sizing controls in the library.
-- Starts in Polish. The language can be changed in Settings.
-- Keeps its catalog and preferences separate from Lap under `local.cloudphotos`. Upstream self-updates are disabled.
+> **0.4.4 · Source preview**<br>
+> Built on Apple Silicon. This repository provides source code and build instructions. The original Lap downloads install Lap. Cloud Photos has no public signed installer yet.
 
-The public build uses the bundled Lap icon. Personal artwork is excluded from Git.
+## Two ways to browse
 
-The app indexes folders you select. File synchronization is handled separately. There is no iCloud account connection. The project is independent of Apple and the original Lap maintainers.
+| Open a folder | Open a selection |
+| --- | --- |
+| Add a folder as an album. Browse by date, adjust the grid and inspect metadata. | In Finder, select one or more images and choose **Open With → Cloud Photos**. |
+| Use Lap’s local search, face grouping and duplicate detection on indexed media. | Press **←** or **→** to move through the selection. Double-click to switch between fit and actual size. Press **Esc** to close. |
 
-## Platforms
+The **Golden Gate** interface brings the sidebar, grid, viewer and settings together. Polish is the initial language. You can change it in Settings. Some Finder preview controls still use Polish labels.
 
-The shared development branch is `main`. The current build targets Apple Silicon. Intel macOS and Windows require separate build checks. Android is planned and has no supported build yet.
+## Your library and sync
 
-## Build for Apple Silicon
+- **One copy of each original.** Indexing leaves files in place. Edits, moves and deletions can affect real files and propagate through your sync service. Keep a separate backup.
+- **Your choice of sync.** Syncthing handles transfers between devices. Cloud Photos reads local files. It does not sign in to iCloud or upload a library to a Cloud Photos account.
+- **Separate catalogs.** On macOS, Cloud Photos stores its catalog under `~/Library/Application Support/local.cloudphotos/`. It leaves the Lap catalog separate and disables Lap’s automatic updater.
 
-Use an arm64 Mac with Xcode command line tools, Node.js 22.12 or newer, pnpm 10, stable Rust and Tauri CLI 2.
+### Optional Syncthing setup
+
+If Syncthing already manages `~/Pictures`, quit Cloud Photos and run this once after installing the app in Applications.
 
 ```sh
 clear
-git clone --recurse-submodules -b main https://github.com/x3no-eu/cloud-photos.git
+open "/Applications/Cloud Photos.app" --args --index-syncthing-pictures
+```
+
+The app checks for the `.stfolder` marker. It skips registration if the library already contains that folder, an ancestor or a subfolder. It excludes `Photos Library.photoslibrary`, `.stversions`, `.stfolder`, `.thumbnails` and `.Trash` by name. If your Apple library has another name, add only your media subfolders manually. For other sync locations, add the folder as an album.
+
+## Platform status
+
+| Target | 0.4.4 status |
+| --- | --- |
+| macOS · Apple Silicon | ARM64 app built on M1. Finder and sync workflows still need end-to-end testing. |
+| macOS · Intel | Earlier interface developed on Intel. Current build unverified. |
+| Windows | Desktop port planned for validation. |
+| Android | Planned. No APK available. |
+
+All targets share [`main`](https://github.com/x3no-eu/cloud-photos/tree/main). See the [roadmap](ROADMAP.md) for milestones and acceptance checks.
+
+## Build on macOS
+
+Use an Apple Silicon Mac with Xcode Command Line Tools, Homebrew, stable Rust, Node.js 22.12+ and pnpm 10. The download scripts fetch the model files and FFmpeg tools. Review the [third-party notices](THIRD_PARTY_NOTICES.txt) before redistribution.
+
+```sh
+clear
+git clone --recurse-submodules https://github.com/x3no-eu/cloud-photos.git
 cd cloud-photos
 brew install nasm pkg-config autoconf automake libtool cmake
 pnpm --dir src-vite install --frozen-lockfile
@@ -32,8 +67,12 @@ pnpm --dir src-vite install --frozen-lockfile
 pnpm dlx @tauri-apps/cli@2 build --bundles app --target aarch64-apple-darwin
 ```
 
-The app bundle is written under `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/`. Use the source tag and platform instructions in the [upstream documentation](README-Lap.md) for context on the original project.
+Look for `Cloud Photos.app` under `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/`. The public build uses the bundled Lap icon. Installing the app leaves your default viewer and Dock preferences unchanged.
 
-## License and credits
+## Project notes
 
-[GPL-3.0-or-later](LICENSE). Original project by [julyx10 and contributors](https://github.com/julyx10/lap). macOS interface changes by x3no-eu. See [third-party notices](THIRD_PARTY_NOTICES.txt) for libraries, media tools and model terms.
+[Developer guide](CONTRIBUTING.md) · [Version history](CHANGELOG.md) · [Original Lap README](README-Lap.md) · [Upstream source](https://github.com/julyx10/lap)
+
+Cloud Photos uses Rust, Tauri, Vue and SQLite. Original work by julyx10 and the Lap contributors. Fork maintained by [x3no-eu](https://github.com/x3no-eu). Independent of Apple, Syncthing and the upstream maintainers.
+
+[GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)

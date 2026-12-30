@@ -1,134 +1,56 @@
-# Contributing to Lap
+# Contributing to Cloud Photos
 
-Thank you for your interest in contributing to **Lap**!
-We welcome all kinds of contributions — bug reports, feature ideas, and code.
+[Overview](README.md) · [Roadmap](ROADMAP.md) · [Original Lap project](https://github.com/julyx10/lap)
 
-This document helps you get started and ensures contributions are efficient and aligned with the project.
+Cloud Photos is a fork of Lap 0.4.1. Contributions to the Golden Gate interface, Finder integration, translations and local library workflows belong here. Check whether a bug also occurs in the original Lap before reporting it upstream.
 
----
+## Start with a small change
 
-## Project Philosophy
+1. Fork **x3no-eu/cloud-photos** and clone your fork with submodules. Follow [Build on macOS](README.md#build-on-macos) for dependencies and resources.
+2. Create a topic branch from `main`. Keep unrelated changes separate.
+3. Reproduce the problem with a disposable folder. If testing synchronization, use a separate test share with no personal files.
+4. Open a pull request against **x3no-eu/cloud-photos → main**. GitHub may suggest the original Lap repository as the base. Check the owner before submitting.
 
-Lap follows a few core principles:
+## Find the relevant code
 
-- **Consistency** – predictable and coherent UX
-- **Simplicity** – avoid unnecessary complexity
-- **Elegance** – clean and minimal design
-- **Performance first** – must scale to large libraries (10k–100k+ files)
+| Area | Entry points |
+| --- | --- |
+| Library and navigation | [Home.vue](src-vite/src/views/Home.vue), [Content.vue](src-vite/src/components/Content.vue) |
+| Appearance | [Gallery styles](src-vite/src/assets/cloud-photos.css), [Settings styles](src-vite/src/assets/cloud-settings.css) |
+| Finder and startup | [Rust events](src-tauri/src/main.rs), [App.vue](src-vite/src/App.vue), [FinderPreview.vue](src-vite/src/components/FinderPreview.vue) |
+| Strings | [Polish](src-vite/src/locales/pl.json), [English](src-vite/src/locales/en.json) |
+| Catalog | [SQLite storage](src-tauri/src/t_sqlite.rs) |
 
-If a proposal conflicts with these principles, it is unlikely to be accepted.
+## Run checks
 
----
+From the repository root after installing dependencies, run the focused startup tests and build the frontend.
 
-## How to Contribute
+```sh
+clear
+pnpm --dir src-vite test:startup
+pnpm --dir src-vite build
+git diff --check
+```
 
-### Reporting Bugs
+For the full frontend suite, run the following from the repository root.
 
-Before opening an issue:
+```sh
+clear
+(cd src-vite && node --experimental-vm-modules --test tests/*.test.mjs)
+```
 
-- Check existing issues
-- Try the latest version
+On the M1 development machine, 0.4.4 and the Lap 0.4.1 baseline each recorded 290 passes and 31 failures. Compare failing test names on your branch against a clean checkout of `main` using the same Node version. Report new failures separately. For Rust or packaging changes, build the affected target and state which hardware you used.
 
-Please include:
+## Verify the user workflow
 
-- OS and version (macOS / Windows / Linux)
-- Lap version
-- Steps to reproduce
-- Expected vs actual behavior
-- Sample files (if relevant)
+- **Finder** — open two test files together, including one with a space in its name. Check arrows, fit, actual size and Esc. Verify the catalog count stays unchanged.
+- **Syncthing** — use a disposable macOS account with a test Pictures folder. Try a missing marker, a valid marker and a second launch. Check excluded folders and compare original file hashes before and after indexing.
+- **Interface** — check a narrow window, both appearance modes and keyboard navigation. Include before and after screenshots using a synthetic library.
 
----
+## Report problems and protect privacy
 
-### Suggesting Features
+If Issues are available, report one reproducible problem at a time. Include the commit or version, OS, CPU architecture, expected result and actual result. A test or documentation correction can also be submitted directly as a pull request.
 
-- Clearly describe the **problem**, not just the solution
-- Explain the **use case**
-- Keep proposals aligned with project philosophy
+Keep personal photos, file paths, EXIF locations, catalog databases, signing keys and Syncthing credentials out of reports and commits. Do not publish private artwork, model weights, downloaded sidecars or build outputs. For security concerns, use private vulnerability reporting if enabled.
 
----
-
-### Submitting Code
-
-#### Workflow
-
-1. Fork the repository
-2. Create a branch:
-   ```bash
-   git checkout -b feature/xxx
-   ```
-3. Make changes
-4. Commit:
-   ```bash
-   git commit -m "feat: xxx"
-   ```
-5. Open a Pull Request
-
----
-
-## Pull Request Guidelines
-
-- Keep PRs **small and focused**
-- Explain **what** and **why**
-- Link related issues (e.g., `Fixes #123`)
-- Add screenshots for UI changes
-- Ensure the app builds and runs locally
-
----
-
-## Coding Guidelines
-
-### General
-
-- Prefer clarity over cleverness
-- Avoid unnecessary abstractions
-- Keep changes minimal and focused
-
-### Rust
-
-- Use idiomatic Rust
-- Avoid `panic!` in production paths
-- Handle errors explicitly (`Result` / `Option`)
-
-### Frontend (Vue)
-
-- Use `<script setup>`
-- Keep components small and composable
-- Follow existing Tailwind conventions
-
----
-
-## Performance & Stability
-
-This is critical for Lap:
-
-- Avoid performance regressions
-- Test with large libraries if possible
-- Be mindful of memory usage
-- File scanning / thumbnail / DB changes require extra care
-
----
-
-## What Not to Do
-
-- Large, unfocused PRs
-- Breaking existing workflows without discussion
-- Adding heavy dependencies without strong justification
-
----
-
-## 💬 Communication
-
-- Be respectful and constructive
-- Discuss before large changes
-- Feedback is always welcome
-
----
-
-## Recognition
-
-All contributions are appreciated.  
-Active contributors may be invited to become long-term collaborators.
-
----
-
-Thanks for helping make Lap better ❤️
+Retain upstream attribution and document new third-party dependencies. Cloud Photos is distributed under [GPL-3.0-or-later](LICENSE).
