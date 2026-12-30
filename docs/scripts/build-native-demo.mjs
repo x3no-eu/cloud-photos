@@ -20,9 +20,6 @@ const { build } = await load("vite");
 const { default: vue } = await load("@vitejs/plugin-vue");
 const { default: tailwind } = await load("@tailwindcss/vite");
 const { default: svg } = await load("vite-svg-loader");
-const appPackage = JSON.parse(
-  readFileSync(new URL("../../src-vite/package.json", import.meta.url), "utf8"),
-);
 const root = fileURLToPath(new URL("../demo-native/", import.meta.url));
 const app = fileURLToPath(new URL("../../src-vite/src/", import.meta.url));
 const out = fileURLToPath(new URL("../public/demos/lap/", import.meta.url));
@@ -35,9 +32,7 @@ writeFileSync(`${root}/fixtures.generated.json`, JSON.stringify(seed));
 const sourceFiles = [
   "views/Home.vue",
   "views/Settings.vue",
-  "views/ImageViewer.vue",
-  "views/ImageEditor.vue",
-  "views/Montage.vue",
+  "components/SettingsMetadata.vue",
   "components/TaggingDialog.vue",
   "components/FavoriteRatingControl.vue",
   "components/Library.vue",
@@ -53,8 +48,7 @@ const sourceFiles = [
   "components/AlbumFolder.vue",
   "components/SmartAlbumList.vue",
   "components/SmartAlbumEdit.vue",
-  "components/ToolbarSearch.vue",
-  "components/FilterPanel.vue",
+  "components/ImageSearch.vue",
   "components/Tag.vue",
   "components/Calendar.vue",
   "components/Person.vue",
@@ -63,17 +57,6 @@ const sourceFiles = [
   "components/SelectionPanel.vue",
   "components/DedupPane.vue",
   "components/FileInfo.vue",
-  "components/ManageLibraries.vue",
-  "components/ModalDialog.vue",
-  "components/FileInfoFieldsDialog.vue",
-  "components/ExternalAppsDialog.vue",
-  "components/AlbumEdit.vue",
-  "components/BatchRenameDialog.vue",
-  "components/EditCaptureMetadataDialog.vue",
-  "components/EditMetadataDialog.vue",
-  "components/TButton.vue",
-  "components/InfoTooltip.vue",
-  "stores/configStore.js",
   "components/ImageHistogram.vue",
   "components/MediaViewer.vue",
   "assets/app.css",
@@ -97,9 +80,6 @@ await build({
   configFile: false,
   root,
   base: "./",
-  define: {
-    __LAP_APP_VERSION__: JSON.stringify(appPackage.version),
-  },
   plugins: [
     {
       name: "clean-superseded-demo-bundles",
@@ -117,10 +97,10 @@ await build({
         if (id.endsWith("/components/TButton.vue"))
           return code.replace(
             'role="button"',
-            'role="button" :data-demo-tooltip="tooltip"',
+            'role="button" :aria-label="tooltip || text" :data-demo-tooltip="tooltip"',
           );
         const component = id.match(
-          /\/(Library|AlbumList|SmartAlbumList|ToolbarSearch|Tag|Calendar|Person|Location|Camera|SelectionPanel|DedupPane|FileInfo)\.vue$/,
+          /\/(Library|AlbumList|SmartAlbumList|ImageSearch|Tag|Calendar|Person|Location|Camera|SelectionPanel|DedupPane|FileInfo)\.vue$/,
         )?.[1];
         if (component === "DedupPane")
           return code.replace(
@@ -136,24 +116,21 @@ await build({
           return code.replaceAll(
             'const base = `${scheme}/${_thumbLibraryId}/${fileId}`;',
             'const base = demoMediaUrl(fileId);',
-          ).replace(
-            /export function getAssetSrc\([^]*?\n\}/,
-            'export function getAssetSrc(filePath: string, fileVersion = 0): string { return filePath ? convertFileSrc(filePath) : ""; }',
-          ).replace(/^/, 'import { demoMediaUrl, convertFileSrc } from "' + root + '/tauri.mjs";\n');
-        const windowView = id.match(/\/views\/(Settings|ImageViewer|ImageEditor|Montage)\.vue$/)?.[1];
-        if (windowView) {
-          const label = windowView.toLowerCase();
-          code = code.replace("const appWindow = getCurrentWebviewWindow()", `const appWindow = getCurrentWebviewWindow('${label}')`);
-          if (code.includes("window.location.search") || code.includes("router.currentRoute.value.query")) {
-            code = code.replaceAll("window.location.search", "demoWindowSearch.value")
-              .replaceAll("router.currentRoute.value.query", "Object.fromEntries(new URLSearchParams(demoWindowSearch.value))")
-              .replace('<script setup lang="ts">', `<script setup lang="ts">\nimport { demoWindowSearch } from "${root}/tauri.mjs";`);
-          }
-          return code;
-        }
+          ).replace(/^/, 'import { demoMediaUrl } from "' + root + '/tauri.mjs";\n');
+        if (id.endsWith("/views/Settings.vue"))
+          return code.replace(
+            "const appWindow = getCurrentWebviewWindow()",
+            "const appWindow = getCurrentWebviewWindow('settings')",
+          );
       },
     },
-    vue(),
+    vue({
+      template: {
+        compilerOptions: {
+          isCustomElement: (tag) => tag.startsWith("calendar-"),
+        },
+      },
+    }),
     tailwind(),
     svg(),
   ],
@@ -161,6 +138,15 @@ await build({
     alias: [
       { find: /^@tauri-apps\/.*/, replacement: `${root}/tauri.mjs` },
       { find: "@", replacement: app },
+      {
+        find: "cally",
+        replacement: fileURLToPath(
+          new URL(
+            "../../src-vite/node_modules/cally/dist/cally.js",
+            import.meta.url,
+          ),
+        ),
+      },
       ...[
         "vue",
         "pinia",

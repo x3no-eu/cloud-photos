@@ -1,10 +1,10 @@
 <template>
   <div
-    class="file-info-map-view group/map relative w-full h-full border border-base-content/30 rounded-box overflow-hidden"
+    class="file-info-map-view group/map relative w-full h-full min-h-[300px] border border-base-content/30 rounded-box overflow-hidden"
     @mouseenter="uiStore.setMapActive(true)"
     @mouseleave="uiStore.setMapActive(false)"
   >
-    <div ref="mapEl" :class="editable ? 'map-pin-cursor' : ''" style="width:100%; height:100%;"></div>
+    <div ref="mapEl" style="width:100%; height:100%;"></div>
     <div class="absolute top-2 left-2 flex bg-base-100/30 hover:bg-base-100/70 rounded-box z-500 cursor-pointer opacity-0 pointer-events-none transition-opacity duration-150 group-hover/map:opacity-100 group-hover/map:pointer-events-auto">
       <TButton
         :icon="IconZoomOut"
@@ -61,42 +61,24 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 // Props: lat/lon from parent; no geolocation fallback
 const props = defineProps({
   lat: {
-    type: Number,
+    type: Number, 
     required: false,
-    default: null,
+    default: 0,
   },
   lon: {
-    type: Number,
+    type: Number, 
     required: false,
-    default: null,
+    default: 0,
   },
   zoom: {
-    type: Number,
+    type: Number, 
     default: 13,
   },
   label: {
     type: String,
-    default: 'Lap',
-  },
-  editable: {
-    type: Boolean,
-    default: false,
-  },
-  initialLat: {
-    type: Number,
-    default: null,
-  },
-  initialLon: {
-    type: Number,
-    default: null,
-  },
-  initialZoom: {
-    type: Number,
-    default: 10,
+    default: 'Cloud Photos',
   },
 })
-
-const emit = defineEmits(['pick', 'zoom'])
 
 const { t } = useI18n()
 const uiStore = useUIStore()
@@ -109,8 +91,6 @@ let tileErrorFallbackTriggered = false
 let zoom = ref(props.zoom)
 let activeMaxZoom = ref(19)
 let resizeObserver = null
-let isDraggingMarker = false
-let skipNextView = false
 const showAppleMapsButton = computed(() => isMac && validLatLon(props.lat, props.lon))
 
 onMounted(() => {
@@ -120,21 +100,14 @@ onMounted(() => {
     // attributionControl: false,
     keyboard: false,
     zoomControl: false,
-    // Allow wheel zoom inside the editable modal picker; disable in scrollable info sidebar.
-    scrollWheelZoom: props.editable,
+    // Scrolling the info sidebar should not change the map zoom.
+    scrollWheelZoom: false,
     maxZoom: 19,
   })
   map.attributionControl.setPrefix('')
 
   map.on('zoomend', () => {
     zoom.value = map.getZoom()
-    emit('zoom', zoom.value)
-  })
-
-  map.on('click', (event) => {
-    if (!props.editable) return
-    skipNextView = true
-    emit('pick', normalizeLatLng(event.latlng))
   })
 
   // delete default marker icon
@@ -168,80 +141,30 @@ onBeforeUnmount(() => {
 watch(() => [props.lat, props.lon, props.zoom], () => {
   updateFromProps()
 })
-watch(() => props.editable, (editable) => {
-  if (map) {
-    if (editable) map.scrollWheelZoom.enable()
-    else map.scrollWheelZoom.disable()
-  }
-  if (!marker?.dragging) return
-  if (editable) marker.dragging.enable()
-  else marker.dragging.disable()
-})
 watch(() => [config.infoPanel.mapTheme, config.settings.mapProvider, config.settings.tiandituToken], updateTheme)
 
-function normalizeLatLng(latlng) {
-  const wrapped = latlng.wrap()
-  const lat = Math.min(90, Math.max(-90, wrapped.lat))
-  return { lat: Number(lat.toFixed(6)), lon: Number(wrapped.lng.toFixed(6)) }
-}
-
-function emitMarkerPosition() {
-  if (!props.editable || !marker) return
-  emit('pick', normalizeLatLng(marker.getLatLng()))
-}
-
-function initialFallbackView() {
-  if (validLatLon(props.initialLat, props.initialLon)) {
-    const fallbackZoom = Math.min(Math.max(Number(props.initialZoom) || 10, 2), activeMaxZoom.value)
-    return { center: [props.initialLat, props.initialLon], zoom: fallbackZoom }
-  }
-  return { center: [0, 0], zoom: 2 }
-}
-
 function updateFromProps() {
-  if (!map || isDraggingMarker) return
-  const preserveView = skipNextView
-  skipNextView = false
+  if (!map) return
   if (validLatLon(props.lat, props.lon)) {
-    const pos = [props.lat, props.lon]
     if (marker) {
-      marker.setLatLng(pos)
+      marker.setLatLng([props.lat, props.lon])
     } else {
-      marker = L.marker(pos, { draggable: props.editable }).addTo(map)
-      marker.on('dragstart', () => {
-        isDraggingMarker = true
-      })
-      marker.on('drag', emitMarkerPosition)
-      marker.on('dragend', () => {
-        isDraggingMarker = false
-        skipNextView = true
-        emitMarkerPosition()
-      })
+      marker = L.marker([props.lat, props.lon]).addTo(map)
     }
-    if (marker.dragging) {
-      if (props.editable) marker.dragging.enable()
-      else marker.dragging.disable()
-    }
-    if (!preserveView) {
-      map.setView(pos, props.zoom)
-    }
+    map.setView([props.lat, props.lon], zoom.value)
   } else {
-    // remove marker if any and show fallback view
+    // remove marker if any and show world view
     if (marker) {
       map.removeLayer(marker)
       marker = null
     }
-    if (!preserveView) {
-      const fallback = initialFallbackView()
-      map.setView(fallback.center, fallback.zoom)
-    }
+    map.setView([0, 0], 2)
   }
 }
 
 // validate latitude and longitude
 function validLatLon(lat, lon) {
-  return lat !== null && lon !== null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))
-    && Number(lat) >= -90 && Number(lat) <= 90 && Number(lon) >= -180 && Number(lon) <= 180
+  return lat !== null && lon !== null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
 }
 
 function zoomIn() {
@@ -261,13 +184,8 @@ function zoomOut() {
 }
 
 function zoomCenter() {
-  if (!map) return
-  if (validLatLon(props.lat, props.lon)) {
-    map.setView([props.lat, props.lon], Math.max(map.getZoom(), props.zoom))
-    return
-  }
-  const fallback = initialFallbackView()
-  map.setView(fallback.center, fallback.zoom)
+  zoom.value = props.zoom
+  updateFromProps()
 }
 
 function toggleMap() {
@@ -305,7 +223,7 @@ function applyTheme(theme, isFallback) {
 
 async function openAppleMaps() {
   if (!showAppleMapsButton.value) return
-  const label = props.label?.trim() || 'Lap'
+  const label = props.label?.trim() || 'Cloud Photos'
   const url = `maps://?ll=${props.lat},${props.lon}&q=${encodeURIComponent(label)}`
   await openExternalUrl(url)
 }

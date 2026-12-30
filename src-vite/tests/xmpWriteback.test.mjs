@@ -21,44 +21,25 @@ const deps = {
 };
 const useFileMenuItems = new Function(...Object.keys(deps), menuCode + ';return useFileMenuItems;')(...Object.values(deps));
 
-test('single and selection menus offer XMP save and read actions with unavailable and sidecar gating', () => {
+test('single and selection menus offer XMP save without an overwrite-import action', () => {
   for (const selected of [false, true]) {
     const calls = [];
-    const hasXmpSidecar = ref(true);
-    const options = { selectMode: ref(selected), selectionCount: ref(2), selectionHasUnavailable: ref(false), selectionMediaKind: ref('image'), hasXmpSidecar };
+    const options = { selectMode: ref(selected), selectionCount: ref(2), selectionHasUnavailable: ref(false), selectionMediaKind: ref('image') };
     const file = ref({ id: 1, name: 'photo.jpg', file_type: 1 });
     const menu = useFileMenuItems(file, ref(locale), true, key => key, action => calls.push(action), options);
-    const saveItem = menu.value.find(item => item.action?.actionName === 'save-xmp');
-    const readItem = menu.value.find(item => item.action?.actionName === 'read-xmp');
-    assert.ok(saveItem);
-    assert.ok(readItem);
-    saveItem.action();
-    readItem.action();
-    assert.deepEqual(calls, ['save-xmp', 'read-xmp']);
-    hasXmpSidecar.value = false;
-    const readWithoutSidecar = menu.value.find(item => item.action?.actionName === 'read-xmp');
-    assert.equal(readWithoutSidecar.disabled, !selected);
-    hasXmpSidecar.value = true;
+    const item = menu.value.find(item => item.action?.actionName === 'save-xmp');
+    assert.ok(item);
+    assert.equal(menu.value.some(item => item.action?.actionName === 'import-xmp'), false);
+    item.action();
+    assert.deepEqual(calls, ['save-xmp']);
     file.value.unavailable = true;
     options.selectionHasUnavailable.value = true;
-    const blockedSave = menu.value.find(item => item.action?.actionName === 'save-xmp');
-    const blockedRead = menu.value.find(item => item.action?.actionName === 'read-xmp');
-    assert.equal(blockedSave.disabled, true);
-    assert.equal(blockedRead.disabled, true);
-    blockedSave.action();
-    blockedRead.action();
-    assert.deepEqual(calls, ['save-xmp', 'read-xmp']);
+    const blocked = menu.value.find(item => item.action?.actionName === 'save-xmp');
+    assert.equal(blocked.disabled, true);
+    blocked.action();
+    assert.deepEqual(calls, ['save-xmp']);
   }
 });
-
-const actionsSource = fs.readFileSync(new URL('../src/common/fileActions.ts', import.meta.url), 'utf8');
-const renameHelperStart = actionsSource.indexOf('export async function renameSingleFile');
-const renameHelperEnd = actionsSource.indexOf('export interface FileDeleteTarget', renameHelperStart);
-assert.ok(renameHelperStart >= 0 && renameHelperEnd > renameHelperStart);
-const renameHelperCode = ts.transpile(
-  actionsSource.slice(renameHelperStart, renameHelperEnd).replace(/export /g, ''),
-  { target: ts.ScriptTarget.ES2022 },
-);
 
 const content = fs.readFileSync(new URL('../src/components/Content.vue', import.meta.url), 'utf8');
 const actionCode = content.slice(content.indexOf("    'save-xmp': async () => {"), content.indexOf("    'favorite':", content.indexOf("    'save-xmp': async () => {")));
@@ -67,7 +48,6 @@ test('XMP save sends the complete selection and library identity, reporting part
   const values = {
     selectMode: ref(true), selectedFileIds: new Set([10, 20, 30]),
     fileList: ref([{ id: 10 }]), selectedItemIndex: ref(0), libConfig: { _libraryId: 'library-a' },
-    activeSelectedFile: { get value() { return values.fileList.value[values.selectedItemIndex.value]; } },
     saveXmpMetadata: async (...args) => { requests.push(args); return { savedIds: [10, 20], failures: [{ fileId: 30, error: 'read-only' }] }; },
     toast: { success: text => messages.push(text), error: text => messages.push(text) },
     t: (key, { count }) => `${key}:${count}`,
@@ -168,14 +148,11 @@ test('content rename displays the backend reason and keeps the dialog open', asy
   assert.ok(start >= 0 && end > start);
   const error = 'XMP sidecar is not a regular file: /source/photo.xmp';
   const f = transferFixture({ commandError: error });
-  const combineFileName = (name, ext) => `${name}.${ext}`;
-  const renameSingleFile = new Function('renameFile', 'combineFileName', renameHelperCode + '; return renameSingleFile;')(f.renameFile, combineFileName);
   const values = {
     requireCurrentOriginals: async () => true, selectedItemIndex: ref(0),
     fileList: ref([{ id: 1, name: 'photo.jpg', file_path: '/source/photo.jpg' }]),
-    activeSelectedFile: { get value() { return values.fileList.value[values.selectedItemIndex.value]; } },
-    renamingFileName: ref({ ext: 'jpg' }), combineFileName,
-    renameFile: f.renameFile, renameSingleFile, showRenameMsgbox: ref(true), errorMessage: ref(''),
+    renamingFileName: ref({ ext: 'jpg' }), combineFileName: (name, ext) => `${name}.${ext}`,
+    renameFile: f.renameFile, showRenameMsgbox: ref(true), errorMessage: ref(''),
     localeMsg: ref({ msgbox: { rename_file: { error: 'Rename failed' } } }),
   };
   const rename = new Function(...Object.keys(values), ts.transpile(content.slice(start, end), { target: ts.ScriptTarget.ES2022 }) +
@@ -190,7 +167,7 @@ test('content rename displays the backend reason and keeps the dialog open', asy
 test('file info rename reports the backend reason without changing catalog fields', async () => {
   const source = fs.readFileSync(new URL('../src/components/FileInfo.vue', import.meta.url), 'utf8');
   const start = source.indexOf('const finishRename = async');
-  const end = source.indexOf('// Clickable metadata values', start);
+  const end = source.indexOf('function formatGeoLocation', start);
   assert.ok(start >= 0 && end > start);
   const error = 'Destination XMP already exists: /target/photo.xmp';
   const f = transferFixture({ commandError: error });

@@ -2,7 +2,6 @@
 pub(crate) mod apple_sidecar;
 pub(crate) mod embedded;
 pub(crate) mod files;
-pub(crate) mod google_takeout;
 pub(crate) mod keywords;
 mod merge;
 pub(crate) mod import_count;

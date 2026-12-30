@@ -17,13 +17,6 @@
         :tooltip="t(config.settings.mapTheme === 0 ? 'map.standard' : 'map.satellite')"
         @click="toggleMap"
       />
-      <TButton
-        v-if="isQueryMap && gpxTracks.length > 0"
-        :icon="IconMapRoute"
-        :selected="showGpxTracks"
-        :tooltip="t(showGpxTracks ? 'map.hide_gpx' : 'map.show_gpx')"
-        @click="toggleGpxTracks"
-      />
       <TButton v-if="showAppleMapsButton" :icon="IconExternal" :tooltip="t('file_info.open_apple_maps')" @click="openAppleMaps" />
     </div>
     <div v-if="isQueryMap && !loading" class="absolute top-2 right-2 z-500 pointer-events-none rounded-box bg-base-100/60 px-2 py-1 text-xs text-base-content/70">
@@ -40,7 +33,6 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 import { config } from '@/common/config'
-import { fileInfoRevision } from '@/common/fileInfoRefresh'
 import { createTileLayerGroup, getGlobalMapTheme, getMapTheme } from '@/common/mapProviders'
 import {
   getCollectionQueryFileIds,
@@ -48,12 +40,11 @@ import {
   getGpsMapPoints,
   getQueryFiles,
   getSmartQueryFileIds,
-  loadGpxTracks,
   openExternalUrl,
 } from '@/common/api'
 import { getThumbUrl, isMac } from '@/common/utils'
 import { useUIStore } from '@/stores/uiStore'
-import { IconExternal, IconMapCenter, IconMapDefault, IconMapRoute, IconMapSatellite, IconZoomIn, IconZoomOut } from '@/common/icons'
+import { IconExternal, IconMapCenter, IconMapDefault, IconMapSatellite, IconZoomIn, IconZoomOut } from '@/common/icons'
 import TButton from '@/components/TButton.vue'
 
 const props = defineProps({
@@ -61,13 +52,12 @@ const props = defineProps({
   querySource: { type: String, default: 'query' },
   collectionId: { type: Number, default: null },
   fileIds: { type: Array, default: () => [] },
-  gpxFolders: { type: Array, default: () => [] },
   selectedFile: { type: Object, default: null },
   restoreView: { type: Object, default: null },
   active: { type: Boolean, default: true },
   lat: { type: Number, default: 0 },
   lon: { type: Number, default: 0 },
-  label: { type: String, default: 'Lap' },
+  label: { type: String, default: 'Cloud Photos' },
 })
 const emit = defineEmits(['open-cluster', 'select-file', 'preview-file', 'restored'])
 
@@ -76,13 +66,6 @@ const uiStore = useUIStore()
 const mapEl = ref(null)
 const loading = ref(true)
 const points = ref([])
-const gpxTracks = ref([])
-const showGpxTracks = computed({
-  get: () => config.settings.showGpxTracks !== false,
-  set: (value) => {
-    config.settings.showGpxTracks = value
-  },
-})
 const zoom = ref(2)
 const singleMarker = ref(null)
 const totalCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
@@ -128,7 +111,6 @@ onMounted(async () => {
   resizeObserver = new ResizeObserver(() => map?.invalidateSize())
   resizeObserver.observe(mapEl.value)
   updateTheme()
-  renderGpxTracks()
   window.addEventListener('keydown', handleMapKeyDown, true)
   if (props.active && isQueryMap.value) {
     await loadPoints(true)
@@ -150,7 +132,6 @@ onBeforeUnmount(() => {
   clusterSources.clear()
   pointRequestToken++
   detailRequestToken++
-  gpxLoadSeq++
   for (const timer of retiringMarkers.values()) clearTimeout(timer)
   for (const frame of fadeFrames) cancelAnimationFrame(frame)
   retiringMarkers.clear()
@@ -173,14 +154,6 @@ watch(() => [props.queryParams, props.querySource, props.collectionId, props.fil
 }, { deep: true })
 watch(() => [props.lat, props.lon], () => {
   if (props.active && !isQueryMap.value) updateFromCoords()
-})
-watch(fileInfoRevision, () => {
-  if (!isQueryMap.value) return
-  if (!props.active) {
-    needsRefresh = true
-    return
-  }
-  void loadPoints(false)
 })
 watch(() => props.active, (active) => {
   if (!active) {
@@ -542,73 +515,11 @@ function applyTheme(theme, isFallback) {
   })
 }
 
-const GPX_TRACK_COLORS = ['#7c3aed', '#2563eb', '#059669', '#d97706', '#dc2626', '#db2777', '#0891b2', '#4f46e5']
-let gpxLayer = null
-let gpxLoadSeq = 0
-
-// Leaflet parses string tooltip content as HTML. Names that come from files must
-// be passed as a node so they are only ever shown as text.
-function textLabel(text) {
-  const node = document.createElement('span')
-  node.textContent = String(text)
-  return node
-}
-
-function renderGpxTracks() {
-  if (!map) return
-  if (!gpxLayer) gpxLayer = L.layerGroup().addTo(map)
-  gpxLayer.clearLayers()
-  if (!showGpxTracks.value || !gpxTracks.value.length) return
-  gpxTracks.value.forEach((track, idx) => {
-    const color = GPX_TRACK_COLORS[idx % GPX_TRACK_COLORS.length]
-    const label = track.name || track.file_name || 'GPX Track'
-    for (const seg of track.segments || []) {
-      if (!Array.isArray(seg) || seg.length < 2) continue
-      L.polyline(seg, { color, weight: 3, opacity: 0.85 })
-        .bindTooltip(textLabel(label), { sticky: true })
-        .addTo(gpxLayer)
-    }
-  })
-}
-
-async function refreshGpxTracks() {
-  const seq = ++gpxLoadSeq
-  if (!isQueryMap.value || !props.active || !props.gpxFolders?.length) {
-    gpxTracks.value = []
-    renderGpxTracks()
-    return
-  }
-  const tracks = await loadGpxTracks(props.gpxFolders, true)
-  if (seq !== gpxLoadSeq) return
-  gpxTracks.value = tracks
-  renderGpxTracks()
-  if (points.value.length === 0 && tracks.length > 0 && showGpxTracks.value) {
-    fitBounds()
-  }
-}
-
-function toggleGpxTracks() {
-  showGpxTracks.value = !showGpxTracks.value
-  renderGpxTracks()
-}
-
-watch(() => [props.active, isQueryMap.value, ...(props.gpxFolders || [])], () => {
-  void refreshGpxTracks()
-}, { immediate: true })
-
 function zoomIn() { if (map && zoom.value < activeMaxZoom.value) map.setZoom(zoom.value + 1) }
 function zoomOut() { if (map && zoom.value > 0) map.setZoom(zoom.value - 1) }
 function fitBounds() {
-  if (!map) return
-  if (points.value.length > 0) return fitMapToPoints()
-  if (showGpxTracks.value && gpxTracks.value.length > 0) {
-    const allPts = gpxTracks.value.flatMap(track => (track.segments || []).flat())
-    if (allPts.length > 0) {
-      map.fitBounds(L.latLngBounds(allPts), { padding: [20, 20], maxZoom: activeMaxZoom.value })
-      return
-    }
-  }
-  map.setView([20, 0], 2)
+  if (!map || points.value.length === 0) return map?.setView([20, 0], 2)
+  fitMapToPoints()
 }
 function fitMapToPoints() {
   map.fitBounds(L.latLngBounds(points.value.map(point => [point.lat, point.lon])), {
@@ -624,7 +535,7 @@ function toggleMap() { config.settings.mapTheme = config.settings.mapTheme === 0
 function validLatLon(lat, lon) { return lat != null && lon != null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 }
 async function openAppleMaps() {
   if (!showAppleMapsButton.value) return
-  const label = props.label.trim() || 'Lap'
+  const label = props.label.trim() || 'Cloud Photos'
   await openExternalUrl(`maps://?ll=${props.lat},${props.lon}&q=${encodeURIComponent(label)}`)
 }
 function handleMapKeyDown(event) {

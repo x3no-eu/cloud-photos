@@ -1,0 +1,760 @@
+/* Cloud Photos — independent appearance layer. */
+
+.cp-home {
+    --cp-background: #f7f7f8;
+    --cp-sidebar-bg: #ebedef;
+    --cp-text: #242629;
+    --cp-muted: #777d82;
+    --cp-line: rgba(0,0,0,.12);
+    --cp-selection: rgba(0,122,255,.11);
+    --cp-hover: rgba(0,0,0,.055);
+    --cp-accent: #007aff;
+
+    --color-base-100: #ffffff;
+    --color-base-200: #ebedef;
+    --color-base-300: #f7f7f8;
+    --color-base-content: #242629;
+    --color-primary: #007aff;
+
+    background: var(--cp-background);
+    color: var(--cp-text);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+}
+
+.cp-home.cp-dark {
+    --cp-background: #21282a;
+    --cp-sidebar-bg: #191f22;
+    --cp-text: #e9edef;
+    --cp-muted: #9da5a9;
+    --cp-line: rgba(210,230,240,.15);
+    --cp-selection: #263b46;
+    --cp-hover: rgba(255,255,255,.065);
+    --cp-accent: #34a9ff;
+
+    --color-base-100: #30383c;
+    --color-base-200: #191f22;
+    --color-base-300: #21282a;
+    --color-base-content: #e9edef;
+    --color-primary: #34a9ff;
+}
+
+.cp-sidebar {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    margin: 8px 0 8px 8px;
+    padding: 0 8px 7px;
+    overflow: hidden;
+    border-radius: 17px;
+    border: 1px solid var(--cp-line);
+    background: var(--cp-sidebar-bg);
+}
+
+.cp-dark .cp-sidebar {
+    background:
+        linear-gradient(
+            155deg,
+            rgba(0,105,185,.10),
+            transparent 34%
+        ),
+        var(--cp-sidebar-bg);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+.cp-sidebar-header {
+    height: 36px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.cp-header-drag {
+    flex: 1;
+    align-self: stretch;
+}
+
+.cp-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cp-text);
+    cursor: pointer;
+}
+
+.cp-sidebar-toggle svg {
+    width: 19px;
+    height: 19px;
+}
+
+.cp-sidebar-toggle:hover {
+    background: var(--cp-hover);
+}
+
+.cp-navigation {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px 0;
+    scrollbar-width: thin;
+}
+
+.cp-section-title {
+    flex-shrink: 0;
+    padding: 14px 6px 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cp-muted);
+    white-space: nowrap;
+}
+
+.cp-nav-item {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cp-text);
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.cp-nav-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cp-nav-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: inherit;
+}
+
+.cp-nav-item:hover:not(:disabled) {
+    background: var(--cp-hover);
+}
+
+.cp-nav-selected {
+    background: var(--cp-selection);
+    color: var(--cp-accent);
+}
+
+.cp-nav-item:disabled {
+    opacity: .60;
+    cursor: default;
+}
+
+.cp-nav-selected:disabled {
+    opacity: 1;
+}
+
+.cp-nav-item:focus-visible,
+.cp-sidebar-toggle:focus-visible {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: -2px;
+}
+
+.cp-detail-panel {
+    flex: 1 1 160px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-top: 1px solid var(--cp-line);
+    margin-top: 8px;
+    padding-top: 3px;
+}
+
+.cp-detail-panel .sidebar-item {
+    min-height: 30px;
+    height: 30px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.cp-detail-panel .sidebar-item-selected {
+    background: var(--cp-selection);
+    color: var(--cp-accent);
+}
+
+.cp-detail-panel .sidebar-panel-header-title {
+    color: var(--cp-muted);
+    font-size: 11px;
+    text-transform: none;
+}
+
+.cp-sidebar-footer {
+    margin-top: auto;
+    padding-top: 6px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--cp-line);
+}
+
+.cp-library-switcher {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 30px;
+    font-size: 12px;
+}
+
+.cp-compact .cp-nav-item {
+    justify-content: center;
+    padding: 0;
+}
+
+.cp-compact .cp-nav-item span,
+.cp-compact .cp-section-title {
+    display: none;
+}
+
+.cp-content-toolbar,
+.cp-empty-toolbar {
+    background: var(--cp-background);
+    border-bottom: 1px solid var(--cp-line);
+    color: var(--cp-text);
+}
+
+.cp-empty-toolbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px;
+    gap: 12px;
+}
+
+.cp-view-switch {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    height: 35px;
+    padding: 3px;
+    border: 1px solid var(--cp-line);
+    border-radius: 18px;
+    color: var(--cp-muted);
+}
+
+.cp-view-switch button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    border-radius: 14px;
+    padding: 6px 18px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.cp-view-switch .cp-view-active {
+    background: var(--cp-hover);
+    font-weight: 600;
+}
+
+.cp-search-field {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: min(250px, 23%);
+    min-width: 70px;
+    height: 35px;
+    padding: 0 12px;
+    border: 1px solid var(--cp-line);
+    border-radius: 18px;
+    color: var(--cp-muted);
+    font-size: 12px;
+}
+
+.cp-search-field svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.cp-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 65px 24px 24px;
+    color: var(--cp-text);
+}
+
+.cp-welcome-inner {
+    width: 100%;
+    max-width: 680px;
+    text-align: center;
+}
+
+.cp-welcome h1 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -.8px;
+    line-height: 1.2;
+}
+
+.cp-welcome-description {
+    margin: 12px 0 42px;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.cp-welcome-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 20px;
+    max-width: 540px;
+    margin: auto;
+}
+
+.cp-welcome-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 12px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--cp-text);
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+button.cp-welcome-action {
+    cursor: pointer;
+}
+
+button.cp-welcome-action:hover {
+    background: var(--cp-hover);
+}
+
+.cp-welcome-action > svg {
+    width: 46px;
+    height: 46px;
+    color: var(--cp-muted);
+    margin-bottom: 8px;
+}
+
+.cp-welcome-action strong {
+    font-weight: 600;
+}
+
+.cp-welcome-action span {
+    color: var(--cp-muted);
+}
+
+.cp-primary-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 28px;
+    padding: 8px 18px;
+    background: #007aff;
+    border: 0;
+    border-radius: 8px;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cp-primary-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.cp-primary-button:hover {
+    background: #1687ff;
+}
+
+@media (max-width: 1050px) {
+    .cp-view-switch button {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+    .cp-empty-toolbar .cp-view-switch {
+        left: 42%;
+    }
+}
+
+@media (max-height: 700px) {
+    .cp-nav-item {
+        height: 27px;
+    }
+    .cp-section-title {
+        padding-top: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-home *,
+    .cp-home *::before,
+    .cp-home *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+
+/* Golden Gate library layout */
+
+.cp-welcome {
+    position: absolute;
+    inset: 52px 0 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 24px;
+}
+
+.cp-welcome-inner {
+    flex-shrink: 0;
+    margin: auto;
+    width: 100%;
+    max-width: 680px;
+}
+
+.cp-sidebar-header {
+    height: 44px;
+    min-height: 44px;
+}
+
+.cp-compact .cp-sidebar-header {
+    height: 68px;
+    min-height: 68px;
+    padding-top: 30px;
+}
+
+.cp-content-root {
+    min-width: 0;
+    min-height: 0;
+    background: var(--cp-background);
+}
+
+.cp-gallery-surface {
+    background: var(--cp-background);
+    color: var(--cp-text);
+}
+
+.cp-gallery-grid img {
+    border-radius: 3px;
+}
+
+.cp-toolbar-controls {
+    gap: 5px;
+}
+
+.cp-toolbar-search {
+    order: 20;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 7px;
+    height: 32px;
+    min-width: 100px;
+    padding: 0 12px;
+    border: 1px solid var(--cp-line);
+    border-radius: 17px;
+    color: var(--cp-muted);
+    background: transparent;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.cp-toolbar-search:hover {
+    background: var(--cp-hover);
+    color: var(--cp-text);
+}
+
+.cp-toolbar-search svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.cp-sidebar .cp-navigation {
+    max-height: 55%;
+}
+
+.cp-detail-panel {
+    flex: 1 1 160px;
+    min-height: 0;
+}
+
+@media (max-width: 1350px) {
+    .cp-toolbar-search {
+        width: 32px;
+        min-width: 32px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .cp-toolbar-search span {
+        display: none;
+    }
+
+    .cp-toolbar-controls {
+        gap: 2px;
+    }
+}
+
+
+/* Golden Gate photo library v2 */
+
+.cp-sidebar-header {
+    height: 46px;
+    min-height: 46px;
+}
+
+.cp-compact .cp-sidebar-header {
+    height: 72px;
+    min-height: 72px;
+    padding-top: 32px;
+}
+
+.cp-gallery-fit [data-thumbnail-container] {
+    background: transparent;
+}
+
+.cp-gallery-fit [data-thumbnail-container] > img,
+.cp-gallery-fit [data-thumbnail-container] > video {
+    border-radius: 4px;
+}
+
+.cp-gallery-fit [data-thumbnail-container] {
+    border-radius: 4px;
+}
+
+.cp-gallery-grid [data-thumbnail-container] .thumb-badge {
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+.cp-content-toolbar {
+    border-bottom-color: var(--cp-line);
+    padding-left: 12px;
+    padding-right: 10px;
+}
+
+.cp-zoom-group {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 34px;
+    padding: 2px;
+    margin: 0 4px;
+    border: 1px solid var(--cp-line);
+    border-radius: 18px;
+    background: var(--cp-hover);
+}
+
+.cp-zoom-group button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--cp-text);
+    font-size: 20px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.cp-zoom-divider {
+    width: 1px;
+    height: 17px;
+    background: var(--cp-line);
+}
+
+.cp-zoom-group button:hover:not(:disabled) {
+    background: var(--cp-selection);
+}
+
+.cp-zoom-group button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.cp-date-segments {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 34px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--cp-line);
+    border-radius: 18px;
+    background: var(--cp-hover);
+}
+
+.cp-date-segments button {
+    height: 26px;
+    padding: 0 15px;
+    background: transparent;
+    border: 0;
+    border-radius: 14px;
+    color: var(--cp-text);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cp-date-segments .cp-date-active {
+    background: var(--cp-selection);
+    font-weight: 600;
+}
+
+.cp-zoom-group button:focus-visible,
+.cp-date-segments button:focus-visible {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: -2px;
+}
+
+.cp-status-compact {
+    border-top: 1px solid var(--cp-line);
+    background: var(--cp-background);
+    color: var(--cp-muted);
+    font-size: 12px;
+}
+
+.cp-status-compact [data-cp-status-fields] {
+    display: none;
+}
+
+.cp-status-compact > div:first-child {
+    justify-content: center;
+}
+
+.cp-viewer {
+    background: var(--cp-background);
+    color: var(--cp-text);
+}
+
+.cp-viewer .btn {
+    box-shadow: none;
+}
+
+.cp-viewer .btn-ghost {
+    border-radius: 8px;
+}
+
+.cp-home .modal-box {
+    border: 1px solid var(--cp-line);
+    border-radius: 14px;
+    background: var(--cp-background);
+    color: var(--cp-text);
+    box-shadow: 0 16px 48px rgba(0,0,0,.24);
+}
+
+@media (max-width: 1650px) {
+    .cp-date-segments button {
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 1450px) {
+    .cp-date-segments {
+        display: none;
+    }
+}
+
+@media (max-width: 1100px) {
+    .cp-zoom-group button {
+        width: 25px;
+    }
+}
+
+
+/* Golden Gate thumbnail interaction */
+
+.cp-gallery-fit .cp-fit-photo:hover {
+    background: transparent !important;
+}
+
+.cp-gallery-fit .cp-fit-photo [data-thumbnail-container] {
+    background: transparent;
+}
+
+.cp-gallery-fit .cp-fit-photo [data-thumbnail-container] > img,
+.cp-gallery-fit .cp-fit-photo [data-thumbnail-container] > video {
+    scale: 1 !important;
+}
+
+.cp-gallery-fit .cp-fit-outline {
+    border-color: transparent !important;
+    background: transparent !important;
+}
+
+.cp-gallery-fit .cp-fit-outline [data-thumbnail-container] > img:first-of-type {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.cp-gallery-fit .cp-fit-outline.cp-fit-selected
+[data-thumbnail-container] > img:first-of-type {
+    outline: 2px solid rgba(52,169,255,.55);
+    outline-offset: -2px;
+}
+
+.cp-gallery-fit .cp-fit-outline.cp-fit-selected.cp-fit-focused
+[data-thumbnail-container] > img:first-of-type {
+    outline-color: var(--cp-accent);
+}
+
+.cp-gallery-fit .cp-fit-photo .thumb-badge {
+    border-radius: 5px;
+}

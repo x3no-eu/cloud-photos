@@ -9,7 +9,7 @@
   >
     <div v-if="originalUnavailable" class="absolute inset-0 z-30 flex items-center justify-center bg-base-200">
       <img v-if="offlinePoster" :src="offlinePoster" class="max-w-full max-h-full object-contain" @error="offlinePoster = ''" />
-      <div v-else class="flex flex-col items-center justify-center text-base-content/50">
+      <div v-else class="flex flex-col items-center justify-center text-base-content/30">
         <IconVideoSlash class="w-8 h-8 mb-2" />
         <span>{{ $t('tooltip.not_found.files') }}</span>
       </div>
@@ -50,7 +50,7 @@
       <div v-if="showSpinner" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20 bg-base-200/20 px-6 text-center">
         <span class="loading loading-spinner loading-lg text-primary opacity-80"></span>
         <div class="mt-4 text-sm font-medium text-base-content/70 drop-shadow-md">{{ loadingLabel }}</div>
-        <div v-if="isCompatibilityProcessing" class="mt-2 flex max-w-md flex-col items-center text-xs text-base-content/50">
+        <div v-if="isCompatibilityProcessing" class="mt-2 flex max-w-md flex-col items-center text-xs text-base-content/60">
           <div>
             {{ $t('video.errors.external_player_recommended') }}
           </div>
@@ -68,8 +68,8 @@
     <div v-if="hasError && !isLoading" class="absolute inset-0 flex flex-col items-center justify-center z-10 px-6 text-center overflow-hidden bg-black/50">
       
       <div class="relative z-20 flex flex-col items-center justify-center">
-        <IconVideoSlash class="w-10 h-10 mb-3 text-white/50" />
-        <div class="max-w-md text-sm whitespace-pre-line text-white/70 font-medium">{{ errorMessage }}</div>
+        <IconVideoSlash class="w-10 h-10 mb-3 text-base-content/30" />
+        <div class="max-w-md text-sm whitespace-pre-line text-base-content/30 font-medium">{{ errorMessage }}</div>
         <div v-if="canOpenExternalApp" class="mt-4 pointer-events-auto">
           <button class="btn btn-primary btn-sm" @click.stop="openInExternalApp">{{ externalOpenLabel }}</button>
         </div>
@@ -114,7 +114,7 @@ const props = defineProps({
   showPlayOverlay: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(['update:isZoomFit', 'message-from-video-viewer', 'slideshow-next', 'scale', 'viewport-change', 'context-menu']);
+const emit = defineEmits(['message-from-video-viewer', 'slideshow-next', 'scale', 'viewport-change', 'context-menu']);
 const { t: $t } = useI18n();
 const toast = useToast();
 
@@ -245,7 +245,6 @@ const playerOptions = computed(() => ({
   disablePictureInPicture: true,
   errorDisplay: false,
   controlBar: {
-    skipButtons: { backward: seekStepSeconds.value, forward: seekStepSeconds.value },
     pictureInPictureToggle: false,
     playbackRateMenuButton: false,
     fullscreenToggle: false,
@@ -253,12 +252,6 @@ const playerOptions = computed(() => ({
     volumePanel: { inline: true },
   },
 }));
-
-// Video.js only renders native skip buttons for these step sizes.
-const seekStepSeconds = computed(() => {
-  const step = config.video.seekStepSeconds;
-  return [5, 10, 30].includes(step) ? step : 5;
-});
 
 const getActivePlayer = () => players.value[activeVideo.value];
 
@@ -320,11 +313,6 @@ function getTransformContainer(player: ReturnType<typeof videojs> | null): HTMLE
   return player?.isFullscreen() && playerElement ? playerElement : videoContainer.value;
 }
 
-function getFitScale(containerWidth: number, containerHeight: number, width: number, height: number) {
-  const fitScale = Math.min(containerWidth / width, containerHeight / height);
-  return config.settings.imageFitMode === 'shrink' ? Math.min(fitScale, 1) : fitScale;
-}
-
 const updateTransform = (options: boolean | { resetRotation?: boolean, recalcScale?: boolean } = false) => {
   const resetRotation = typeof options === 'boolean' ? options : (options.resetRotation ?? false);
   const recalcScale = typeof options === 'boolean' ? options : (options.recalcScale ?? false);
@@ -366,7 +354,7 @@ const updateTransform = (options: boolean | { resetRotation?: boolean, recalcSca
     if (isFit.value && videoWidth && videoHeight && containerWidth && containerHeight) {
       const w = isRotated ? videoHeight : videoWidth;
       const h = isRotated ? videoWidth : videoHeight;
-      scale.value = getFitScale(containerWidth, containerHeight, w, h);
+      scale.value = Math.min(containerWidth / w, containerHeight / h);
     }
   }
 
@@ -389,7 +377,7 @@ const updateTransform = (options: boolean | { resetRotation?: boolean, recalcSca
 
   video.style.transform = `translate(calc(-50% + ${viewportOffset.value.x}px), calc(-50% + ${viewportOffset.value.y}px)) rotate(${rotate.value}deg) scale(${scale.value})`;
 
-  emit('scale', { scale: scale.value, displayScale: scale.value, minScale: 0.1, maxScale: 8 });
+  emit('scale', { scale: scale.value, displayScale: scale.value, minScale: 0.1, maxScale: 10 });
   emit('viewport-change', { scale: scale.value, isZoomFit: isFit.value, fileType: 2 });
 };
 
@@ -412,17 +400,6 @@ const setupPlayer = (index: number) => {
   const el = videoElements.value[index];
   if (!el) return;
   if (!players.value[index]) {
-    videojs.addLanguage(videoJsLang.value, {
-      'Play': $t('video.controls.play'),
-      'Pause': $t('video.controls.pause'),
-      'Replay': $t('video.controls.replay'),
-      'Mute': $t('video.controls.mute'),
-      'Unmute': $t('video.controls.unmute'),
-      'Volume Level': $t('video.controls.volume'),
-      'Progress Bar': $t('video.controls.progress'),
-      'Skip backward {1} seconds': $t('video.controls.seek_backward'),
-      'Skip forward {1} seconds': $t('video.controls.seek_forward'),
-    });
     players.value[index] = videojs(el, playerOptions.value);
     const player = players.value[index]!;
     player.volume(config.video.volume);
@@ -881,7 +858,7 @@ function handlePinchPointerMove(event: PointerEvent) {
   const pts = Array.from(activeTouchPointers.values());
   const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
   if (distance < 1) return;
-  const newScale = Math.max(0.1, Math.min(8, pinchStartScale * (distance / pinchStartDistance)));
+  const newScale = Math.max(0.1, Math.min(10, pinchStartScale * (distance / pinchStartDistance)));
   scale.value = newScale;
   isFit.value = false;
   updateTransform();
@@ -924,11 +901,11 @@ function applyZoomFromWheel(event: WheelEvent) {
   let newScale: number;
   const isPinch = event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaY) < 50;
   if (isPinch) {
-    newScale = Math.max(0.1, Math.min(8, scale.value * Math.exp(-event.deltaY / 96)));
+    newScale = Math.max(0.1, Math.min(10, scale.value * Math.exp(-event.deltaY / 96)));
   } else {
     const zoomFactor = 0.1;
     newScale = event.deltaY < 0
-      ? Math.min(scale.value * (1 + zoomFactor), 8)
+      ? Math.min(scale.value * (1 + zoomFactor), 10)
       : Math.max(scale.value * (1 - zoomFactor), 0.1);
   }
   zoomAtCursor(event, newScale);
@@ -951,7 +928,6 @@ function zoomAtCursor(event: WheelEvent, newScale: number) {
 
 // Coordinates are relative to the viewport center; buttons use (0, 0).
 function zoomAtPosition(x: number, y: number, newScale: number) {
-  newScale = Math.max(0.1, Math.min(8, newScale));
   const ratio = newScale / scale.value;
   viewportOffset.value = {
     x: x - (x - viewportOffset.value.x) * ratio,
@@ -1024,11 +1000,7 @@ watch(() => [props.filePath, props.originalUnavailable], ([newPath]) => {
 
 watch(() => props.rotate, (val) => {
   rotate.value = val;
-  updateTransform({ recalcScale: isFit.value });
-});
-
-watch(() => config.settings.imageFitMode, () => {
-  if (isFit.value) updateTransform({ recalcScale: true });
+  updateTransform();
 });
 
 watch(() => props.isZoomFit, (val) => {
@@ -1071,36 +1043,17 @@ watch(() => props.isActive, (isActive) => {
 });
 
 const zoomIn = () => {
-  zoomAtPosition(0, 0, Math.min(scale.value * 2, 8));
+  zoomAtPosition(0, 0, Math.min(scale.value * 2, 10));
 };
 const zoomOut = () => {
   zoomAtPosition(0, 0, Math.max(scale.value / 2, 0.1));
 };
-const toggleZoomFit = () => {
-  if (props.isSlideShow) return;
-  const nextFit = !isFit.value;
-  if (nextFit === props.isZoomFit) {
-    isFit.value = nextFit;
-    viewportOffset.value = { x: 0, y: 0 };
-    updateTransform({ recalcScale: true });
-  } else {
-    emit('update:isZoomFit', nextFit);
-  }
-};
-const zoomToFit = () => {
-  if (props.isZoomFit) {
-    isFit.value = true;
-    viewportOffset.value = { x: 0, y: 0 };
-    updateTransform({ recalcScale: true });
-  } else emit('update:isZoomFit', true);
-};
-const zoomToPercent = (percent: number) => zoomAtPosition(0, 0, Math.min(8, Math.max(0.1, percent / 100)));
 const zoomActual = () => {
   zoomAtPosition(0, 0, 1);
 };
 const rotateView = (delta = 90) => {
   rotate.value += delta;
-  updateTransform({ recalcScale: isFit.value });
+  updateTransform();
 };
 const togglePlay = () => {
   const player = getActivePlayer();
@@ -1108,15 +1061,6 @@ const togglePlay = () => {
   if (isPlaying.value) player.pause();
   else player.play();
 };
-
-function seekByStep(direction: -1 | 1) {
-  const player = getActivePlayer();
-  if (!player) return;
-  const current = player.currentTime();
-  const duration = player.duration();
-  if (current == null || duration == null || !Number.isFinite(current) || !Number.isFinite(duration) || duration <= 0) return;
-  player.currentTime(Math.min(duration, Math.max(0, current + direction * seekStepSeconds.value)));
-}
 
 function getViewportState() {
   return { scale: scale.value, isZoomFit: isFit.value, fileType: 2 };
@@ -1162,16 +1106,10 @@ function applyViewportState(
     ? sourceWidth / videoWidth
     : (sourceHeight > 0 && videoHeight ? sourceHeight / videoHeight : 1);
 
-  scale.value = Math.max(0.1, Math.min(8, nextScale * sourceScale));
-  // A source pane's Fit scale may not fit this video's dimensions.
-  const isRotatedForFit = rotate.value % 180 !== 0;
-  const fitWidth = isRotatedForFit ? videoHeight : videoWidth;
-  const fitHeight = isRotatedForFit ? videoWidth : videoHeight;
-  const fitScale = fitWidth && fitHeight && containerWidth && containerHeight
-    ? getFitScale(containerWidth, containerHeight, fitWidth, fitHeight)
-    : NaN;
-  isFit.value = viewport.isZoomFit === true && Number.isFinite(fitScale)
-    && Math.abs(scale.value - fitScale) <= fitScale * 0.001;
+  scale.value = Math.max(0.1, Math.min(10, nextScale * sourceScale));
+  if (typeof viewport.isZoomFit !== 'boolean') {
+    isFit.value = false;
+  }
 
   if (hasPosition && videoWidth && videoHeight && containerWidth && containerHeight) {
     const isRotated = rotate.value % 180 !== 0;
@@ -1202,15 +1140,11 @@ function applyViewportState(
 }
 
 defineExpose({
-  toggleZoomFit,
   zoomIn,
   zoomOut,
   zoomActual,
-  zoomToPercent,
-  zoomToFit,
   rotateView,
   togglePlay,
-  seekByStep,
   getViewportState,
   applyViewportState,
   pause: () => {
@@ -1278,7 +1212,7 @@ function handleWheel(event: WheelEvent) {
     if (gestureType.value === 'zoom' || Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
       const zoomFactor = 0.01;
       const delta = -event.deltaY * zoomFactor;
-      zoomAtCursor(event, Math.max(0.1, Math.min(8, scale.value + delta)));
+      zoomAtCursor(event, Math.max(0.1, Math.min(10, scale.value + delta)));
     }
   } else {
     if (config.settings.mouseWheelMode === 0) {
@@ -1314,20 +1248,6 @@ function handleWheel(event: WheelEvent) {
 }
 .video-js .vjs-control-bar {
   background-color: hsl(var(--b2)) !important;
-}
-/* Use the standard transport symbols for the skip controls. */
-.video-js [class*="vjs-skip-backward-"] .vjs-icon-placeholder::before,
-.video-js [class*="vjs-skip-forward-"] .vjs-icon-placeholder::before {
-  content: '';
-  inset: 50% auto auto 50%;
-  width: 14px;
-  height: 10px;
-  background: currentColor;
-  clip-path: polygon(0 0, 50% 50%, 50% 0, 100% 50%, 50% 100%, 50% 50%, 0 100%);
-  transform: translate(-50%, -50%);
-}
-.video-js [class*="vjs-skip-backward-"] .vjs-icon-placeholder::before {
-  transform: translate(-50%, -50%) scaleX(-1);
 }
 .video-js .vjs-big-play-button {
   display: none !important;

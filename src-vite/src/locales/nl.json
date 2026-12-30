@@ -1,9 +1,10 @@
 {
   "sidebar": {
-    "show_sidebar": "Zijbalk tonen",
-    "hide_sidebar": "Zijbalk verbergen",
+    "home": "Start",
     "library": "Bibliotheek",
     "album": "Albums",
+    "search": "Zoeken",
+    "rating": "Beoordelingen",
     "tag": "Tags",
     "calendar": "Kalender",
     "location": "Locaties",
@@ -16,11 +17,15 @@
     "title": "Collecties",
     "add": "Nieuwe collectie",
     "edit_collections": "Collecties bewerken",
+    "recent": "Recente collecties",
     "search": "Collecties zoeken",
+    "enter_new_collection_name": "Naam nieuwe collectie",
     "not_found": "Geen collecties gevonden",
     "name_exists": "Er bestaat al een collectie met deze naam",
     "name_save_failed": "Kan de collectienaam niet opslaan",
     "default_name": "Collectie {index}",
+    "expand": "Uitvouwen",
+    "collapse": "Samenvouwen",
     "rename": "Wijzig naam",
     "reorder": "Volgorde wijzigen",
     "delete": "Verwijderen",
@@ -31,6 +36,7 @@
     "drop_here": "Sleep bestanden hierheen",
     "drop_action": "Toevoegen",
     "drop_title_hint": "Loslaten om toe te voegen",
+    "empty_drop_hint": "Sleep items naar de collectie hierboven om ze toe te voegen.",
     "added_toast": "{count} item(s) toegevoegd aan collectie",
     "add_failed_toast": "Kan items niet toevoegen aan {count} collectie(s)",
     "already_exists_toast": "{count} item(s) al in collectie",
@@ -38,51 +44,16 @@
     "clear_confirm_title": "Collectie leegmaken",
     "clear_confirm_message": "Alle bestanden uit \"{name}\" halen? De bestanden zelf worden niet verwijderd.",
     "clear_confirm_ok": "Leegmaken",
-    "removed_toast": "{count} item(s) uit collectie gehaald",
-    "quick_collection": "Snelle collectie",
-    "set_quick": "Instellen als snelle collectie",
-    "unset_quick": "Snelle collectie opheffen",
-    "quick_not_set": "Geen snelle collectie ingesteld. Gebruik het menu van een collectie.",
-    "quick_added": "Toegevoegd aan collectie \"{name}\"",
-    "quick_added_many": "{count} items toegevoegd aan collectie \"{name}\"",
-    "quick_removed": "Verwijderd uit collectie \"{name}\"",
-    "quick_removed_many": "{count} items verwijderd uit collectie \"{name}\""
+    "removed_toast": "{count} item(s) uit collectie gehaald"
   },
   "library": {
     "all_files": "Alle bestanden",
     "on_this_day": "Op deze dag",
-    "recently_added": "Onlangs toegevoegd",
+    "review": "Beoordelen",
     "database_corrupted": "De database van deze bibliotheek is beschadigd",
-    "database_corrupted_hint": "Probeer over te schakelen naar een andere bibliotheek"
+    "database_corrupted_hint": "Probeer over te schakelen naar een andere bibliotheek."
   },
   "album": {
-    "folder_unscanned": "Nog niet gescand. Open deze map om deze te scannen.",
-    "relink": {
-      "title": "Album opnieuw koppelen",
-      "action": "Opnieuw koppelen",
-      "unavailable_hint": "De huidige locatie is niet beschikbaar. Als de map is verplaatst, gebruik dan Opnieuw koppelen om de locatie bij te werken",
-      "current": "Huidige locatie",
-      "summary": "{files} bestanden · {folders} mappen · {size} (catalogusrecords)",
-      "new_location": "Nieuwe locatie",
-      "change": "Wijzigen…",
-      "choose": "Map kiezen…",
-      "errors": {
-        "changed": "De albumlocatie is gewijzigd. Open Opnieuw koppelen en probeer het nog eens.",
-        "catalog": "De albumgegevens konden niet worden gelezen. Probeer het opnieuw.",
-        "unavailable": "De geselecteerde map of een van de bestanden daarin kon niet worden gelezen. Controleer de toegang en probeer het opnieuw.",
-        "same": "Kies een andere map.",
-        "overlap": "Deze locatie overlapt met een ander album. Kies een andere map.",
-        "scan": "Voltooi of annuleer de albumscan voordat je opnieuw koppelt.",
-        "cancelled": "De controle is geannuleerd.",
-        "failed": "De bewerking kon niet worden voltooid. Probeer het opnieuw."
-      },
-      "comparison": "{matched} bestanden komen overeen, {changed} verschillen in grootte, {missing} ontbreken en {added} zijn nieuw.",
-      "checking": "{checked} bestanden gecontroleerd…",
-      "zero": "Geen bestanden komen overeen. Ik begrijp het en wil opnieuw koppelen aan deze locatie.",
-      "hint": "Koppel dit album opnieuw aan een nieuwe map en behoud de ordening en metagegevens",
-      "saving": "Opnieuw koppelen…",
-      "success": "Albumlocatie bijgewerkt"
-    },
     "drop": {
       "add": "Sleep een map om deze toe te voegen",
       "separate": "Sleep bestanden en mappen afzonderlijk.",
@@ -99,11 +70,13 @@
     "add_smart_album": "Nieuw slim album",
     "folder_unavailable": {
       "title": "Map niet beschikbaar",
-      "description": "Sluit het opslagapparaat opnieuw aan of controleer de maplocatie"
+      "description": "Sluit het opslagapparaat opnieuw aan of controleer de maplocatie."
+    },
+    "folder_not_found": {
+      "title": "Map niet gevonden",
+      "description": "De map is mogelijk verplaatst of verwijderd. Vernieuw de bovenliggende map."
     },
     "edit": {
-      "scan_immediately": "Direct na toevoegen scannen",
-      "scan_immediately_hint": "Als dit is ingeschakeld, worden alle bestanden direct na het toevoegen van het album gescand. Anders wordt bij het openen van een map alleen die map gescand. Je kunt het hele album ook later scannen",
       "title_add": "Nieuw album",
       "title": "Album bewerken",
       "folder": "Map",
@@ -114,20 +87,16 @@
       "images": "Afbeeldingen",
       "videos": "Video's",
       "section_general": "Algemeen",
-      "last_full_scan": "Laatste volledige scan",
-      "not_fully_scanned": "Nog niet volledig gescand",
-      "stats_unavailable": "Statistieken niet beschikbaar",
       "section_scan": "Scanstatus",
+      "scanned_files": "Gescand",
       "indexed_files": "Geïndexeerd",
       "skipped_files": "Overgeslagen",
-      "skipped_files_hint": "Niet-ondersteunde bestanden, zoals tekstbestanden, PDF-documenten en archieven",
+      "merged_files": "Gekoppelde bestanden",
+      "merged_files_hint": "Bijbehorende bestanden van RAW-paren en Live Photos, getoond met de hoofdfoto.",
       "failed_files": "Mislukt",
-      "pending_files": "In afwachting",
       "files_to_scan": "Te scannen",
       "scanning": "Bezig met scannen",
-      "items_count": "{count} items ({size})",
-      "items_count_without_size": "{count} items",
-      "items_counting": "Items tellen...",
+      "scanning_files": "{current}/{total} bestanden ({size})",
       "files_count": "{count} bestanden ({size})",
       "files_count_without_size": "{count} bestanden",
       "section_scan_preview": "Scanvoorbeeld",
@@ -144,20 +113,24 @@
       "file_types_required": "Laat minstens één bestandstype meedoen.",
       "pixel_filter": "Kleine afbeeldingen uitsluiten",
       "filter_off": "Uit",
-      "pixel_hint": "Sluit afbeeldingen uit waarvan zowel de breedte als de hoogte kleiner is dan deze waarde",
+      "pixel_hint": "Sluit afbeeldingen uit waarvan zowel de breedte als de hoogte kleiner is dan deze waarde.",
       "excluded_folders": "Mappen uitsluiten",
-      "excluded_hint": "Kies mappen om uit te sluiten, inclusief alle submappen en bestanden daarin",
+      "excluded_hint": "Kies submappen op het eerste niveau om uit te sluiten, inclusief al hun inhoud.",
       "search_folders": "Mappen zoeken",
       "loading_folders": "Mappen laden…",
       "folders_unavailable": "Mappen zijn niet beschikbaar. Opgeslagen uitsluitingen blijven behouden.",
-      "no_subfolders": "Geen submappen.",
+      "no_subfolders": "Geen submappen op het eerste niveau.",
       "save_update": "Opslaan en bijwerken",
       "save_failed": "Kan de albuminstellingen niet opslaan. Probeer het opnieuw.",
-      "file_types_hint": "Gekozen bestandstypen worden uitgesloten van dit album",
+      "file_types_hint": "Gekozen bestandstypen worden uitgesloten van dit album.",
       "tab_exclusions": "Uitsluitingen"
     },
+    "no_albums": {
+      "title": "Nog geen albums toegevoegd",
+      "description": "Voeg een album met foto's of video's toe om te beginnen"
+    },
     "no_smart_albums": {
-      "description": "Maak slimme albums op basis van eigen zoekregels"
+      "description": "Maak slimme albums op basis van eigen zoekregels."
     },
     "smart_edit": {
       "title_add": "Nieuw slim album",
@@ -181,7 +154,6 @@
       "sort": "Sorteren",
       "order": "Volgorde",
       "delete": "Verwijderen",
-      "remove_title": "Slim album verwijderen",
       "delete_message": "Het slimme album '{name}' wordt verwijderd.",
       "validation_name": "Voer een naam in voor het slimme album.",
       "validation_rule": "Voeg minstens één volledige regel toe.",
@@ -210,16 +182,13 @@
         "collection": "Collectie",
         "camera": "Camera",
         "lens": "Objectief",
-        "location": "Locatie",
-        "person_group": "Persoonsgroep"
+        "location": "Locatie"
       },
       "media_subtypes": {
         "raw_jpeg_pair": "RAW-paar",
         "live_motion_photos": "Live- en bewegende foto's"
       },
       "operators": {
-        "in_period": "in periode",
-        "on": "op",
         "is": "=",
         "is_not": "≠",
         "gt": ">",
@@ -272,12 +241,6 @@
     "original_unavailable": "Het oorspronkelijke bestand is niet beschikbaar",
     "requires_original": "Hiervoor is het oorspronkelijke bestand nodig. Sluit het opslagapparaat opnieuw aan om deze actie te gebruiken."
   },
-  "file_transfer": {
-    "moving": "Items verplaatsen",
-    "copying": "Items kopiëren",
-    "progress": "{processed} / {total} items",
-    "pair_update_failed": "Sommige fotoparen konden niet worden bijgewerkt"
-  },
   "import_files": {
     "title": "Bestanden importeren",
     "media": "Ondersteunde mediabestanden",
@@ -317,17 +280,16 @@
   },
   "welcome": {
     "add_album_title": "Begin met een nieuw album",
-    "add_album_description": "Kies een map en laat Lap je foto's en video's ordenen",
+    "add_album_description": "Kies een map en laat Cloud Photos je foto's en video's ordenen.",
     "smart_album_title": "Ordenen met slimme albums",
-    "smart_album_description": "Gebruik regels om foto's die aan je criteria voldoen automatisch te groeperen",
-    "text_search_title": "Foto's zoeken met woorden",
-    "text_search_description": "Beschrijf een scène, object of moment. De lokale AI van Lap vindt visueel overeenkomende foto's"
+    "smart_album_description": "Gebruik regels om foto's die aan je criteria voldoen automatisch te groeperen.",
+    "collection_title": "Groepeer foto's in collecties",
+    "collection_description": "Groepeer foto's voor een evenement of project — sleep ze er op elk moment in zonder de originelen te verplaatsen."
   },
   "search": {
-    "in_scope": "Zoeken in ‘{scope}’",
     "title": "Zoeken",
-    "similar_images": "Vergelijkbare afbeeldingen",
-    "image_search_placeholder": "Voer zoektermen in…",
+    "similar_images": "Verwante foto's",
+    "image_search_placeholder": "Doorzoek je bibliotheek",
     "matches": "Resultaten",
     "unknown_location": "Onbekende locatie",
     "unknown_camera": "Onbekende camera",
@@ -337,24 +299,28 @@
     "index": {
       "wait_index": "In wachtrij voor scan",
       "indexing": "Scannen... {count}/{total}",
+      "scan_summary": "{indexed} geïndexeerd · {skipped} niet-ondersteund overgeslagen · {failed} mislukt",
       "discovering": "Album scannen... {count}/{total}",
       "preparing_previews": "Voorbeelden genereren... {count}/{total}",
       "preparing_search": "Zoeken voorbereiden... {count}/{total}",
       "complete": "Scan voltooid",
       "complete_with_issues": "Scan voltooid met {count} problemen",
       "paused": "Scannen gepauzeerd",
+      "description": "Miniaturen genereren voor zoeken en snelle weergave. Bij grote albums kan dit enkele minuten duren.",
       "cancel": "Scan annuleren",
       "recovery": {
-        "title": "Vorige scan is onverwacht beëindigd",
-        "continue": "Scannen",
+        "title": "Scannen onderbroken",
+        "continue": "Doorgaan",
         "skip": "Overslaan",
-        "skip_once": "Dit bestand overslaan",
+        "skip_once": "Dit bestand overslaan en doorgaan",
         "file_label": "Laatst gescande bestand",
-        "message": "Lap is onverwacht afgesloten tijdens het scannen van dit album."
+        "message": "De vorige scan is niet normaal afgesloten.",
+        "message_with_file": "De vorige scantaak is niet netjes afgesloten.\n\nLaatst gescande bestand:\n{file}\n\nAls je doorgaat, slaat Cloud Photos dit bestand eenmalig over en hervat het scannen."
       }
     }
   },
   "face_index": {
+    "start": "Gezichten indexeren",
     "indexing": "Gezichten indexeren... {current}/{total}",
     "clustering": "Gezichten groeperen...",
     "faces_found": "{count} gezichten gevonden",
@@ -365,18 +331,18 @@
     "cluster_thumbnail": "Miniaturen genereren...",
     "cancel": "Annuleren",
     "incomplete": "Gezichtsindexering onvolledig ({count} foto's niet verwerkt)",
-    "resume": "Indexeren hervatten",
-    "cluster_incremental_assign": "Nieuwe gezichten toewijzen aan bestaande personen: {current}/{total}",
-    "selected_count": "{count} geselecteerd",
-    "clear_selection": "Selectie wissen"
+    "resume": "Indexeren hervatten"
   },
   "favorite": {
-    "files": "Favorieten"
+    "title": "Favoriet",
+    "files": "Favoriete bestanden",
+    "folders": "Favoriete mappen"
   },
   "rating": {
     "mixed": "Gemengd",
     "title": "Beoordelingen",
     "unrated": "Niet beoordeeld",
+    "all_rated": "Alle beoordeelde",
     "rated": "Beoordeeld",
     "clear_rating": "Beoordeling wissen",
     "five_stars": "5 sterren",
@@ -391,45 +357,25 @@
     "rejected": "Afgewezen",
     "unreviewed": "Niet bekeken"
   },
-  "assign_tags": {
-    "recent_link": "Recent",
-    "title": "Tags toewijzen"
-  },
   "tag": {
-    "multi_filter": "Meerdere selecteren",
-    "exit_multi_filter": "Meervoudige selectie sluiten",
-    "selected_count": "{count} geselecteerd",
-    "match_all_hint": "Alle geselecteerde tags moeten overeenkomen (AND)",
-    "match_any_hint": "Een van de geselecteerde tags moet overeenkomen (OR)",
-    "delete_selected": "Geselecteerde tags verwijderen",
-    "delete_selected_title": "{count} geselecteerde tags verwijderen?",
-    "delete_selected_message": "Geselecteerde tags worden verwijderd. Afbeeldingen blijven behouden.",
-    "delete_selected_with_subtags": "In totaal worden {total} tags inclusief subtags verwijderd. Afbeeldingen blijven behouden.",
-    "selected_files": "{count} geselecteerde bestanden",
     "no_selected_tags": "Geen geselecteerde tags",
-    "no_recent_tags": "Geen recente tags",
     "show_selected_only": "Alleen geselecteerde tags tonen",
     "title": "Tags",
     "delete_tag": "Tag verwijderen",
     "edit_tag": "Tags bewerken",
+    "search_tags": "Tags zoeken",
+    "enter_new_tag_name": "Voer een nieuwe tagnaam in",
     "not_found": "Geen tags gevonden",
     "name_exists": "Er bestaat al een tag met deze naam",
     "name_save_failed": "Kan de tagnaam niet opslaan",
     "move_failed": "Tag kon niet worden verplaatst",
     "delete_failed": "Tag kon niet worden verwijderd",
-    "load_failed": "Kan tagstatus niet laden. Probeer het opnieuw.",
+    "load_failed": "Kan de tagstatus niet laden. Sluit dit venster en probeer het opnieuw.",
     "root": "Hoofdniveau",
     "add_child": "Nieuwe subtag",
     "invalid_name": "Tagnamen mogen geen , ; of {'|'} bevatten.",
     "invalid_move": "Een tag kan niet binnen zijn eigen boom worden verplaatst.",
-    "delete_tree": "Deze tag en de onderliggende tags worden verwijderd. Afbeeldingen blijven behouden.",
-    "suggest": "Voorstellen",
-    "suggest_tooltip": "Bestaande tags aan deze foto koppelen met lokale AI",
-    "suggest_matched": "{count} tag(s) gevonden",
-    "suggest_already_selected": "Alle overeenkomende tags zijn al geselecteerd",
-    "suggest_no_matches": "Geen overeenkomende tags gevonden.",
-    "suggest_multilingual_hint": "Schakel het meertalige model in via Instellingen → Zoeken voor niet-Engelse tags.",
-    "suggest_failed": "Kan tags niet koppelen. Probeer het opnieuw."
+    "delete_tree": "Deze tag en de onderliggende tags worden verwijderd. Afbeeldingen blijven behouden."
   },
   "subject": {
     "title": "Onderwerpen",
@@ -451,6 +397,13 @@
       "months": "Maanden",
       "days": "Dagen"
     },
+    "day": "Dag",
+    "week": "Week",
+    "month": "Maand",
+    "year": "Jaar",
+    "today": "Vandaag",
+    "monthly": "Per maand",
+    "daily": "Per dag",
     "weekdays": [
       "zo",
       "ma",
@@ -459,6 +412,15 @@
       "do",
       "vr",
       "za"
+    ],
+    "weekdays_long": [
+      "zondag",
+      "maandag",
+      "dinsdag",
+      "woensdag",
+      "donderdag",
+      "vrijdag",
+      "zaterdag"
     ],
     "months": [
       "jan",
@@ -490,38 +452,12 @@
     ]
   },
   "toolbar": {
-    "browser_filters": {
-      "title": "Filters",
-      "file_type": "Bestandstype",
-      "favorite": "Favorieten",
-      "rating": "Beoordeling",
-      "culling": "Schiften",
-      "tags": "Tags",
-      "all": "Alles",
-      "favorited": "Favoriet",
-      "not_favorited": "Niet favoriet",
-      "unrated": "Onbeoordeeld",
-      "pick": "Gekozen",
-      "reject": "Afgewezen",
-      "unreviewed": "Niet bekeken",
-      "tagged": "Met tags",
-      "untagged": "Zonder tags",
-      "reset": "Filters resetten",
-      "no_filter": "Geen filter",
-      "rated": "Beoordeeld",
-      "remove": "Filter verwijderen",
-      "clear_all": "Alles wissen",
-      "counting": "Tellen…",
-      "results": "{count} van {total} items",
-      "total_items": "{total} items",
-      "tooltip": "Filteren",
-      "disabled": "Filter uitgeschakeld"
-    },
     "search": {
       "title": "Zoeken",
       "placeholder": "Zoek op bestandsnaam"
     },
     "filter": {
+      "favorites_only": "Alleen favorieten",
       "show_selection_panel": "Selectiepaneel openen",
       "exit_selection_mode": "Selectiemodus beëindigen",
       "select_count": "{count} geselecteerd",
@@ -563,9 +499,16 @@
       "file_type_other": "Overig"
     },
     "tooltip": {
+      "restore": "Herstellen",
       "refresh": "Vernieuwen",
       "info": "Info",
+      "clear_history": "Zoekgeschiedenis wissen",
+      "index_faces": "Gezichten indexeren",
       "sort": "Sorteren",
+      "monthly": "Per maand",
+      "daily": "Per dag",
+      "time_asc": "Tijd oplopend",
+      "time_desc": "Tijd aflopend",
       "back": "Terug",
       "scanning": "Scannen…",
       "scan_paused": "Scan gepauzeerd",
@@ -573,10 +516,15 @@
     }
   },
   "info_panel": {
+    "tabs": [
+      "Info",
+      "Aanpassen"
+    ],
+    "empty_title": "Deze lijst is leeg",
+    "empty_desc": "Voeg items toe of pas het huidige filter aan om ze hier te zien.",
     "select_hint": "Geen items geselecteerd",
     "deselect": "Deselecteren",
     "selection_load_failed": "Kan niet alle items laden voor de selectie. Probeer het opnieuw.",
-    "file_action_unavailable": "Dit bestand is niet meer beschikbaar in het hoofdvenster.",
     "large_batch": {
       "title": "Bulkbewerking bevestigen",
       "content": "Deze bewerking verwerkt {count} items en kan even duren. Doorgaan?",
@@ -586,25 +534,23 @@
       "copy": "Kopiëren",
       "move": "Verplaatsen"
     },
+    "edit_disabled": "Selecteer één foto om te bewerken",
     "type_image": "Afbeelding",
     "type_images": "Afbeeldingen",
     "type_video": "Video",
     "type_videos": "Video's",
     "select_title": "Selectie",
-    "bulk_actions": "Bulkacties",
-    "selected_items": "Geselecteerde items",
     "favorite_all": "Favoriet",
     "unfavorite_all": "Geen favoriet",
+    "action": "Actie",
     "file_actions": "Bestandsacties",
-    "more": "Meer…",
     "organize": "Ordenen",
     "more_actions": "Meer acties",
+    "tag_all": "Taggen",
     "dedup": {
-      "trash_selected": "Geselecteerde naar prullenbak verplaatsen",
-      "delete_selected": "Geselecteerde verwijderen",
       "keep_rules": {
-        "description": "Bestanden worden automatisch bewaard volgens de onderstaande prioriteitsvolgorde",
         "title": "Bewaarregels",
+        "priority_order": "Prioriteitsvolgorde",
         "folders": "Voorkeursmappen",
         "subfolders": "Inclusief submappen. Hoger in de lijst krijgt voorrang",
         "folders_skipped": "Geen ingesteld, overgeslagen",
@@ -628,14 +574,16 @@
       },
       "title": "Duplicaten",
       "tabs": {
-        "exact": "Exact",
-        "similar": "Vergelijkbaar"
+        "exact": "Duplicaten",
+        "similar": "Vergelijkbare afbeeldingen"
       },
       "scanning": "Zoeken naar duplicaten...",
       "error_title": "Kan niet naar duplicaten zoeken",
       "error_desc": "De scan kon niet worden voltooid. Probeer het opnieuw nadat je de bestandslijst hebt bijgewerkt",
       "empty_title": "Geen duplicaten gevonden",
       "empty_desc": "Voeg meer bestanden toe of pas het huidige filterbereik aan",
+      "similar_title": "Vergelijkbare afbeeldingen komen binnenkort",
+      "similar_desc": "Dit tabblad wordt gebruikt voor visueel vergelijkbare afbeeldingen zodra de werkwijze voor exacte duplicaten is uitgebreid",
       "similar": {
         "analyze_images": "Vergelijkbare afbeeldingen analyseren",
         "analyze": "Analyseren",
@@ -648,6 +596,8 @@
         "analyzing": "Vergelijkbare afbeeldingen analyseren",
         "groups_title": "Vergelijkbare sets",
         "results": "Resultaten",
+        "groups_count": "{count} vergelijkbare sets",
+        "load_more": "Meer laden",
         "error_title": "Kan vergelijkbare afbeeldingen niet laden",
         "empty_title": "Geen vergelijkbare afbeeldingen gevonden",
         "reanalyze": "Opnieuw analyseren"
@@ -658,20 +608,22 @@
       "actions_title": "Acties",
       "compare": "Vergelijken",
       "rescan": "Opnieuw scannen",
+      "keep_strategy": "Standaardregel voor behouden",
+      "keep_strategy_options": {
+        "best_quality": "Beste kwaliteit",
+        "oldest_created": "Oudste aanmaakdatum",
+        "oldest_modified": "Oudste wijzigingsdatum"
+      },
       "keep_label": "Behouden",
+      "unkeep_label": "Niet behouden",
+      "delete_selected": "Selectie verwijderen",
       "trash_all": "Alles naar de prullenmand verplaatsen",
       "delete_all": "Alles verwijderen",
+      "move_selected_to_trash": "Naar prullenbak ({count} geselecteerd · {size})",
       "no_removable_files": "Geen verwijderbare items om naar de prullenbak te verplaatsen",
-      "removable_items_summary": "{count} verwijderbare items · {size}",
-      "similar_items_summary": "{count} vergelijkbare items · {size}",
-      "settings": {
-        "matching": "Vergelijking",
-        "ignore_jpeg_metadata": "JPEG-metagegevens negeren",
-        "ignore_jpeg_metadata_hint": "Match JPEG-bestanden met identieke afbeeldingsgegevens, zelfs als EXIF- of XMP-metagegevens verschillen",
-        "exact_title": "Instellingen voor exact",
-        "similar_title": "Instellingen voor vergelijkbaar"
-      },
-      "metadata_differs": "Metagegevens verschillen"
+      "set_keep": "Behouden",
+      "removable_copies_summary": "{count} verwijderbare kopieën · {size}",
+      "similar_items_summary": "{count} vergelijkbare items · {size}"
     }
   },
   "tooltip": {
@@ -681,28 +633,35 @@
     },
     "not_found": {
       "albums": "Geen albums gevonden",
-      "files": "Geen items gevonden",
+      "files": "Geen bestanden gevonden",
       "image_search_failed": "Zoeken op afbeelding niet beschikbaar",
-      "image_search_failed_hint": "Controleer of het zoekmodel voor afbeeldingen beschikbaar is en probeer het opnieuw",
+      "image_search_failed_hint": "Controleer of het zoekmodel voor afbeeldingen beschikbaar is en probeer het opnieuw.",
       "image_search_language_unsupported": "Het standaard zoekmodel ondersteunt alleen Engels",
-      "image_search_language_unsupported_hint": "Kies het meertalige model in Instellingen om in deze taal te zoeken",
+      "image_search_language_unsupported_hint": "Kies het meertalige model in Instellingen om in deze taal te zoeken.",
+      "image_files": "Geen foto's gevonden",
+      "raw_files": "Geen RAW-bestanden gevonden",
+      "video_files": "Geen videobestanden gevonden",
+      "image_raw_files": "Geen foto's of RAW-bestanden gevonden",
+      "image_video_files": "Geen foto's of video's gevonden",
+      "raw_video_files": "Geen RAW- of videobestanden gevonden",
       "folder_files": "Deze map bevat geen bestanden",
+      "folder_files_hint": "Blader door submappen of zet 'Bestanden uit submappen tonen' aan in Instellingen.",
       "folders": "Geen mappen gevonden",
       "favorite_folders": "Geen favoriete mappen gevonden",
       "favorite_folders_hint": "Markeer een map in Albums als favoriet om de bestanden te zien, inclusief submappen",
-      "folder_hidden": "Deze map is verborgen",
-      "folder_hidden_hint": "Toon deze map via het contextmenu om de items hier te zien",
+      "folder_excluded": "Deze map is uitgesloten van zoeken",
+      "folder_excluded_hint": "Neem deze map op via het contextmenu om de bestanden hier te zien.",
       "tag": "Geen tags gevonden",
       "tag_hint": "Voeg tags toe aan je bestanden om ze hier te zien",
       "calendar": "Geen kalenderitems gevonden",
       "calendar_hint": "Voeg foto's met een opnamedatum toe om ze hier te zien",
       "location": "Geen locaties gevonden",
-      "location_hint": "Geen locatiegegevens",
+      "location_hint": "Voeg foto's met locatiegegevens toe om ze hier te zien",
       "person": "Geen personen gevonden",
       "recognized_person": "Geen herkende persoon gevonden",
       "person_hint": "Indexeer gezichten in Albums om hier personen te zien",
       "camera": "Geen camera's gevonden",
-      "camera_hint": "Geen cameragegevens",
+      "camera_hint": "Voeg foto's met cameragegevens toe om ze hier te zien",
       "lens": "Geen objectieven gevonden"
     },
     "set_album_cover": {
@@ -758,18 +717,22 @@
     "items_summary": "{count} items ({size})"
   },
   "menu": {
-    "sort_more": "Meer",
-    "group_by": "Groeperen op",
     "select": {
       "all": "Alles selecteren",
       "none": "Niets selecteren",
       "invert": "Selectie omkeren"
     },
     "home": {
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "pin": "Vastzetten",
+      "unpin": "Losmaken"
     },
     "library": {
-      "manage": "Bibliotheken beheren..."
+      "add": "Nieuwe bibliotheek...",
+      "edit": "Bibliotheek bewerken...",
+      "manage": "Bibliotheken beheren...",
+      "remove": "Bibliotheek verwijderen",
+      "default": "Standaardbibliotheek"
     },
     "album": {
       "add": "Nieuw album",
@@ -778,8 +741,8 @@
       "scan": "Album scannen",
       "reorder": "Volgorde wijzigen",
       "pause_scan": "Scannen pauzeren",
-      "unhide_folder": "Map tonen",
-      "hide_folder": "Map verbergen",
+      "include_in_search": "Opnemen in zoeken",
+      "exclude_from_search": "Uitsluiten van zoeken",
       "remove": "Verwijderen",
       "delete_folder": "Map verwijderen",
       "refresh_folders": "Mappen vernieuwen"
@@ -790,12 +753,15 @@
       "copy": "Kopiëren naar klembord",
       "paste": "Plakken",
       "edit_image": "Bewerken...",
+      "open_image_in_app": "Foto openen in {app}...",
+      "open_video_in_app": "Video openen in {app}...",
+      "open_selected_images_in_app": "Foto's openen in {app}...",
       "compare_selected_images": "Vergelijken...",
+      "open_selected_videos_in_app": "Video's openen in {app}...",
       "open_in_app": "Openen in externe app...",
       "manage_app": "Apps beheren...",
-      "find_similar_images": "Vergelijkbare afbeeldingen zoeken",
+      "find_similar_images": "Verwante foto's zoeken",
       "find_person_images": "Deze persoon zoeken",
-      "explore_same_folder": "Dezelfde map verkennen",
       "print": "Afdrukken...",
       "rename": "Wijzig naam...",
       "move_to": "Verplaatsen naar...",
@@ -804,6 +770,7 @@
       "move_within_library": "Verplaatsen binnen bibliotheek...",
       "move_to_folder": "Verplaatsen naar map...",
       "copy_to_folder": "Kopiëren naar map...",
+      "move_to_trash": "Naar prullenbak",
       "delete": "Verwijderen",
       "reveal_in_finder": "Toon in Finder...",
       "reveal_in_file_explorer": "Toon in Verkenner...",
@@ -817,12 +784,13 @@
       "save_xmp": "Metadata opslaan in XMP",
       "xmp_save_success": "XMP-metadata opgeslagen voor {count} bestand(en)",
       "xmp_save_failed": "XMP opslaan mislukt voor {count} bestand(en)",
-      "read_xmp": "Metadata lezen uit XMP",
-      "xmp_read_confirm_title": "Metadata lezen uit XMP",
-      "xmp_read_confirm": "Catalogusmetadata voor {count} geselecteerde bestand(en) overschrijven met waarden uit hun XMP-bestanden?",
-      "xmp_read_success": "XMP-metadata gelezen voor {count} bestand(en)",
-      "xmp_read_failed": "Kan XMP niet lezen voor {count} bestand(en)",
-      "xmp_read_not_found": "Geen XMP-bestand gevonden"
+      "comment": "Beschrijving…"
+    },
+    "calendar": {
+      "monthly": "Per maand",
+      "daily": "Per dag",
+      "time_asc": "Tijd oplopend",
+      "time_desc": "Tijd aflopend"
     },
     "location": {
       "search": "Locaties zoeken"
@@ -840,26 +808,7 @@
       "index_faces": "Gezichten indexeren",
       "reset_index": "Index resetten",
       "unnamed": "Naamloze persoon",
-      "search": "Personen zoeken",
-      "show_hidden": "Verborgen personen tonen",
-      "hide_hidden": "Verborgen personen verbergen",
-      "merge": "Personen samenvoegen",
-      "merge_selected": "Geselecteerde samenvoegen ({count})",
-      "hide": "Persoon verbergen",
-      "update_failed": "Persoon kon niet worden bijgewerkt",
-      "rename": "Naam wijzigen",
-      "favorite": "Favoriet",
-      "unfavorite": "Geen favoriet",
-      "favorite_only": "Alleen favoriete personen",
-      "min_unnamed_filter": "Naamloze personen filteren",
-      "min_unnamed_all": "Alle naamloze personen",
-      "min_unnamed_count": "{count}+ foto's",
-      "set_birthday": "Verjaardag instellen",
-      "set_birthday_hint": "Wordt gebruikt om de leeftijd op foto's te tonen op basis van de opnamedatum",
-      "birth_year": "Geboortejaar",
-      "birth_month": "Geboortemaand (optioneel)",
-      "birth_month_none": "Niet ingesteld",
-      "clear_birthday": "Wissen"
+      "search": "Personen zoeken"
     },
     "tag": {
       "rename": "Wijzig naam",
@@ -872,7 +821,12 @@
       "unfavorite": "Geen favoriet",
       "tag": "Tags...",
       "collection": "Collecties...",
+      "comment": "Beschrijving…",
       "rotate": "Weergave draaien"
+    },
+    "sort": {
+      "sort_by_name": "Sorteren op naam",
+      "sort_by_count": "Sorteren op aantal"
     }
   },
   "msgbox": {
@@ -890,8 +844,8 @@
       "file_name_invalid": "Een naam mag de volgende tekens niet bevatten: \\ / : * ? \" < > |."
     },
     "reset_faces": {
-      "title": "Gezichtsindex resetten",
-      "content": "Weet je zeker dat je ALLE gezichtsgegevens in de huidige bibliotheek wilt resetten? Benoemde personen en handmatige bewerkingen gaan verloren. Dit kan niet ongedaan worden gemaakt.",
+      "title": "Index resetten",
+      "content": "Weet je zeker dat je ALLE gezichtsgegevens wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "ok": "Resetten"
     },
     "clear_search_history": {
@@ -913,12 +867,12 @@
       "no_files": "Er konden geen bestanden worden geïmporteerd. Controleer of je ondersteunde fotobestanden sleept."
     },
     "manage_libraries": {
-      "items": "Items",
-      "size": "Grootte",
-      "description": "Beheer werk-, privé- en andere foto's en video's in aparte bibliotheken",
       "title": "Bibliotheken beheren",
       "libraries": "Bibliotheken",
-      "default": "Standaard",
+      "name": "Naam",
+      "visible": "Zichtbaar",
+      "action": "Actie",
+      "default": "Standaardbibliotheek",
       "current": "Huidige bibliotheek",
       "show": "Tonen",
       "hide": "Verbergen",
@@ -929,20 +883,32 @@
       "add_new": "Nieuwe bibliotheek",
       "add": "Toevoegen",
       "placeholder": "Voer een bibliotheeknaam in",
+      "max_limit_reached": "Maximum aantal bibliotheken bereikt",
+      "created_at_lower": "aangemaakt op",
       "calculating_stats": "Bibliotheekgrootte berekenen...",
       "unable_to_load": "Kan niet laden",
-      "cache_size": "miniaturencache {size}",
-      "summary": "{libraries} bibliotheken · {items} items ({size})"
+      "library_file_path": "Pad bibliotheekbestand",
+      "library_file_size": "Grootte bibliotheekbestand",
+      "created_at": "Aangemaakt op",
+      "cache_size": "miniaturencache {size}"
     },
     "remove_library": {
       "title": "Bibliotheek verwijderen",
-      "content": "'{library}' verwijderen? Je originele bestanden worden niet verwijderd. De bibliotheekdatabase wordt permanent verwijderd.",
-      "ok": "Verwijderen"
+      "content": "Weet je zeker dat je '{library}' wilt verwijderen? Het databasebestand wordt definitief verwijderd.",
+      "ok": "Verwijderen",
+      "success": "De bibliotheek '{library}' is verwijderd.",
+      "error": "Kan bibliotheek niet verwijderen."
     },
     "remove_album": {
       "title": "Album verwijderen",
       "content": "Het album '{album}' wordt verwijderd. De bestanden zelf worden niet verwijderd.",
       "ok": "Verwijderen"
+    },
+    "rename_folder": {
+      "title": "Wijzig mapnaam",
+      "content": "Voer de nieuwe naam voor de map in:",
+      "ok": "Wijzig naam",
+      "error": "Kan de mapnaam niet wijzigen."
     },
     "new_folder": {
       "title": "Nieuwe map",
@@ -992,7 +958,6 @@
       "error": "Kan de bestandsnaam niet wijzigen."
     },
     "batch_rename": {
-      "rename": "Wijzig naam",
       "title": "Batch hernoemen",
       "name": "Naam",
       "placeholder": "Nieuwe naam",
@@ -1013,7 +978,8 @@
       "title": "{count} bestand permanent verwijderen? | {count} bestanden permanent verwijderen?",
       "confirm": "{count} bestand verwijderen | {count} bestanden verwijderen",
       "irreversible": "Dit kan niet ongedaan worden gemaakt.",
-      "mixed_hint": "Geldt alleen voor RAW-paren. Andere geselecteerde items worden altijd volledig verwijderd."
+      "mixed_hint": "Geldt alleen voor RAW-paren. Andere geselecteerde items worden altijd volledig verwijderd.",
+      "trash_unavailable": "Deze bestanden konden niet naar de prullenmand worden verplaatst. Mogelijk is er geen prullenmand beschikbaar op dit station."
     },
     "raw_pair_delete": {
       "scope": "Te verwijderen RAW-paardbestanden",
@@ -1026,31 +992,39 @@
     "folder_delete_contents": "Dit omvat alle bestanden en submappen.",
     "move_to_trash": {
       "title": "Naar prullenbak",
+      "file_content": "Het bestand '{file}' wordt naar de prullenbak verplaatst.",
       "files_content": "{count} geselecteerde items worden naar de prullenbak verplaatst.",
       "removable_files_content": "Alle {count} verwijderbare items worden naar de prullenbak verplaatst.",
       "folder_content": "De map '{folder}' wordt naar de prullenbak verplaatst.",
       "ok": "Naar prullenbak",
       "file_success": "Het bestand '{file}' is naar de prullenbak verplaatst.",
-      "files_success": "{count} bestanden zijn naar de prullenbak verplaatst.",
+      "files_success": "{count} geselecteerde items zijn naar de prullenbak verplaatst.",
       "folder_success": "De map '{folder}' is naar de prullenbak verplaatst.",
+      "file_error": "Kan het bestand niet naar de prullenbak verplaatsen.",
       "files_error": "Kan de geselecteerde items niet naar de prullenbak verplaatsen.",
       "folder_error": "Kan de map niet naar de prullenbak verplaatsen."
     },
     "permanent_delete": {
       "title": "Definitief verwijderen",
+      "file_content": "Het bestand '{file}' wordt definitief verwijderd.",
       "files_content": "{count} geselecteerde items worden definitief verwijderd.",
       "removable_files_content": "Alle {count} verwijderbare items worden definitief verwijderd.",
       "folder_content": "De map '{folder}' wordt definitief verwijderd.",
+      "ok": "Verwijderen",
       "file_success": "Het bestand '{file}' is definitief verwijderd.",
-      "files_success": "{count} bestanden zijn definitief verwijderd.",
+      "files_success": "{count} geselecteerde items zijn definitief verwijderd.",
       "folder_success": "De map '{folder}' is definitief verwijderd.",
+      "file_error": "Kan het bestand niet definitief verwijderen.",
       "files_error": "Kan de geselecteerde items niet definitief verwijderen.",
       "folder_error": "Kan de map niet definitief verwijderen."
     },
     "trash_failed": {
-      "hint": "Gebruik {shortcut} om afzonderlijk permanent te verwijderen.",
       "title": "Naar prullenbak mislukt",
-      "folder_partial_warning": "Bij de vorige poging is mogelijk een deel van de inhoud naar de prullenbak verplaatst."
+      "file_content": "Het bestand '{file}' kon niet naar de prullenbak worden verplaatst.\n\nWil je het in plaats daarvan definitief verwijderen?",
+      "files_content": "{count} geselecteerde items konden niet naar de prullenbak worden verplaatst.\n\nWil je ze in plaats daarvan definitief verwijderen?",
+      "folder_content": "De map '{folder}' kon niet naar de prullenbak worden verplaatst.\n\nWil je deze in plaats daarvan definitief verwijderen?\n\nDeze actie kan niet via de prullenbak van het systeem ongedaan worden gemaakt.",
+      "folder_partial_warning": "Bij de vorige poging is mogelijk een deel van de inhoud naar de prullenbak verplaatst.",
+      "ok": "Definitief verwijderen"
     },
     "open_external_many": {
       "title": "{count} bestanden openen in een externe app?",
@@ -1058,14 +1032,27 @@
       "ok": "Toch openen"
     },
     "new_tag": {
-      "title": "Nieuwe tag"
+      "title": "Nieuwe tag",
+      "ok": "Aanmaken",
+      "error": "Kan tag niet aanmaken."
     },
     "delete_tag": {
       "title": "‘{tag}’ verwijderen?",
-      "ok": "Verwijderen"
+      "content": "De tag '{tag}' wordt verwijderd.",
+      "ok": "Verwijderen",
+      "success": "De tag '{tag}' is verwijderd.",
+      "error": "Kan tag niet verwijderen."
+    },
+    "edit_comment": {
+      "title": "Beschrijving bewerken",
+      "placeholder": "Voer een beschrijving in",
+      "ok": "Opslaan"
     },
     "select_folder": {
       "error": "Kan map niet kiezen."
+    },
+    "select_file": {
+      "error": "Kan bestand niet kiezen."
     },
     "file_refresh": {
       "metadata_failed": "Importeren van metagegevens mislukt: {count}",
@@ -1079,9 +1066,6 @@
       "failed": "Mislukt: {count}"
     },
     "image_editor": {
-      "discard_changes": "Wijzigingen negeren",
-      "discard_changes_confirm": "Niet-opgeslagen wijzigingen negeren?",
-      "revert_original": "Terug naar origineel",
       "title": "Bewerken",
       "tab_edit": "Algemeen",
       "tab_adjust": "Aanpassen",
@@ -1133,7 +1117,7 @@
       "crop_shape_portrait": "Staand",
       "crop_hint": "Start de bijsnijmodus om een beeldverhouding te kiezen en de foto te kaderen.",
       "crop_applied_hint": "Bijsnijden toegepast. Klik op Herstellen om het te bekijken of aan te passen.",
-      "zoom": "Zoomen",
+      "zoom": "Zoom",
       "aspect_ratio": "Beeldverhouding",
       "zoom_in": "Inzoomen",
       "zoom_out": "Uitzoomen",
@@ -1189,13 +1173,11 @@
       "style": "Stijl",
       "export": "Exporteren: {size}",
       "random_rotation": "Willekeurig draaien",
-      "border_color": "Randkleur",
       "border_width": "Randdikte",
       "page": "Pagina",
       "page_size": "Formaat",
       "page_screen": "Scherm 16:9",
       "page_square": "Vierkant",
-      "margin": "Marge",
       "orientation": "Oriëntatie",
       "landscape": "Liggend",
       "portrait": "Staand",
@@ -1213,20 +1195,13 @@
     }
   },
   "file_info": {
-    "reveal_selection": "Geselecteerd bestand in huidige weergave tonen",
-    "add_metadata": "{field} toevoegen…",
     "metadata_placeholders": {
       "e_title": "Korte titel",
       "e_headline": "Kop voor publicatie",
       "comments": "Beschrijf de inhoud of voeg context toe",
       "e_artist": "Naam",
       "e_artist_hint": "Eén per regel",
-      "e_copyright": "© {year} Naam",
-      "e_sublocation": "Locatie, herkenningspunt of wijk",
-      "e_city": "Stad",
-      "e_state": "Provincie of staat",
-      "e_country": "Land of regio",
-      "e_country_code": "ISO-code (bijv. NL, US)"
+      "e_copyright": "© {year} Naam"
     },
     "edit_metadata_no_fields": "Selecteer minstens één veld onder Organisatie bij Velden aanpassen voordat je metadata bewerkt.",
     "edit_metadata": "Metadata bewerken",
@@ -1234,10 +1209,12 @@
     "paths_copied": "{count} bestandspad(en) naar klembord gekopieerd",
     "copy_path": "Bestandspad kopiëren",
     "copy_path_failed": "Bestandspad kopiëren mislukt",
+    "video_only": "(alleen video's)",
     "field_preset": "Zichtbare velden",
     "fields_default": "Standaard",
     "fields_all": "Alles tonen",
     "fields_custom": "Aangepast",
+
     "hide_empty_fields": "Lege velden automatisch verbergen",
     "customize_fields": "Velden aanpassen",
     "title": "Informatie",
@@ -1245,8 +1222,10 @@
     "thumbnail": "Miniatuur",
     "change_thumbnail": "Miniatuur wijzigen",
     "histogram": "Histogram",
+    "preview_size": "Miniatuurgrootte",
     "general": "Algemeen",
-    "metadata": "Metagegevens",
+    "metadata": "Metadata",
+    "location": "Locatie",
     "map": "Kaart",
     "open_apple_maps": "Openen in Apple Kaarten",
     "empty_title": "Geen bestand geselecteerd",
@@ -1256,25 +1235,51 @@
     "folder": "Map",
     "dimension": "Afmetingen",
     "size": "Grootte",
+    "duration": "Duur",
+    "unknown_duration": "Onbekend",
     "created_at": "Aangemaakt op",
     "modified_at": "Gewijzigd op",
     "last_scan_time": "Laatst gescand",
+    "marks": "Markeringen",
     "camera": "Camera",
+    "camera_make": "Cameramerk",
+    "camera_model": "Cameramodel",
     "taken_at": "Opgenomen op",
+    "taken_by": "Gemaakt door",
+    "software": "Software",
+    "artist": "Maker",
+    "copyright": "Copyright",
+    "description": "Beschrijving",
     "lens": "Objectief",
+    "lens_make": "Objectiefmerk",
+    "lens_model": "Objectiefmodel",
+    "exposure_bias": "Belichtingscorrectie",
+    "exposure_time": "Sluitertijd",
+    "aperture": "Diafragma",
+    "focal_length": "Brandpuntsafstand",
+    "iso": "ISO",
+    "flash": "Flitser",
+    "color_type": "Kleurtype",
+    "bit_depth": "Bitdiepte",
+    "alpha_channel": "Alfakanaal",
+    "gps_latitude": "Breedtegraad",
+    "gps_longitude": "Lengtegraad",
+    "gps_altitude": "Hoogte",
     "geo_location": "Locatie",
+    "tags": "Tags",
     "comment": "Beschrijving",
     "capture_settings": "Belichting",
     "organization": "Organisatie",
     "file": "Bestand",
     "capture": "Opname",
     "source_metadata": "Overige informatie",
+    "source_description": "Oorspronkelijke beschrijving",
+    "coordinates": "Coördinaten",
     "detail_fields": {
-      "highlightCorrection": "Hooglichtcorrectie",
       "title": "Titel",
       "headline": "Koptekst",
       "creator": "Maker",
-      "copyright": "Auteursrecht",
+      "copyright": "Copyright",
       "credit": "Naamsvermelding",
       "source": "Bron",
       "usageTerms": "Gebruiksvoorwaarden",
@@ -1291,92 +1296,25 @@
       "directionRef": "Noordreferentie",
       "iccProfile": "ICC-profiel",
       "colorSpace": "Kleurruimte",
-      "bitDepth": "Bitdiepte",
-      "filmSimulation": "Filmsimulatie",
-      "dynamicRange": "Dynamisch bereik",
-      "highlightTone": "Hooglichten",
-      "shadowTone": "Schaduwen",
-      "saturation": "Kleur",
-      "sharpness": "Scherpte",
-      "noiseReduction": "Ruisonderdrukking",
-      "clarity": "Duidelijkheid",
-      "whiteBalanceShift": "WB-verschuiving",
-      "grainEffect": "Korreleffect",
-      "colorChromeEffect": "Color Chrome",
-      "colorChromeFxBlue": "Color Chrome Blauw",
-      "focusMode": "Focusmodus",
-      "driveMode": "Opnamemodus",
-      "imageStabilization": "Stabilisatie",
-      "pictureStyle": "Beeldstijl",
-      "pictureControl": "Picture Control",
-      "creativeStyle": "Creatieve stijl",
-      "pictureProfile": "Beeldprofiel",
-      "pictureEffect": "Beeldeffect",
-      "photoStyle": "Fotostijl",
-      "autoLightingOptimizer": "Auto Lighting Optimizer",
-      "highlightTonePriority": "Prioriteit lichte tonen",
-      "activeDLighting": "Actieve D-Lighting",
-      "dynamicRangeOptimizer": "D-Range Optimizer",
-      "intelligentDRange": "Intelligente D-Range",
-      "pictureMode": "Beeldmodus",
-      "artFilter": "Kunstfilter",
-      "gradation": "Gradatie",
-      "imageTone": "Beeldtoon",
-      "dynamicRangeExpansion": "Hooglichtcorrectie",
-      "shadowCorrection": "Schaduwcorrectie",
-      "contrast": "Contrast",
-      "shutterCount": "Aantal sluitercycli",
-      "sublocation": "Sublocatie",
-      "city": "Stad",
-      "state": "Provincie / Staat",
-      "country": "Land",
-      "countryCode": "Landcode"
+      "bitDepth": "Bitdiepte"
     },
     "metadata_details_retry": "Metagegevens konden niet worden gelezen. Klik om opnieuw te proberen.",
     "true_north": "Ware noorden",
-    "magnetic_north": "Magnetische noorden",
-    "camera_settings": "Camera-instellingen",
-    "show_camera_parameters": "Cameraparameters tonen",
-    "camera_settings_hint": "Toont de cameraparameters die in de foto zijn opgeslagen. De beschikbare velden verschillen per fabrikant",
-    "all_brands": "Alle",
-    "clear": "Wissen",
-    "edit_taken_at": "Opnamedatum…",
-    "edit_location": "Locatie…",
-    "add_taken_at": "Opnamedatum toevoegen…",
-    "invalid_date": "Voer een geldige datum en tijd in.",
-    "capture_edit": {
-      "mode_set": "Waarde instellen",
-      "mode_shift": "Tijd verschuiven",
-      "shift_forward": "+ Vooruit",
-      "shift_backward": "− Achteruit",
-      "days": "Dagen",
-      "hours": "Uren",
-      "minutes": "Minuten",
-      "seconds": "Seconden",
-      "pick_gps_hint": "Klik op de kaart of sleep de speld",
-      "search_location_placeholder": "Zoek stad of regio…",
-      "latitude": "Breedtegraad",
-      "longitude": "Lengtegraad",
-      "altitude": "Hoogte",
-      "no_location_results": "Geen overeenkomende locaties"
-    },
-    "edit_location_title": "Locatie bewerken",
-    "add_gps": "GPS toevoegen…",
-    "add_location": "Locatie toevoegen…",
-    "reset": "Herstellen",
-    "reset_to_original_hint": "Oorspronkelijke waarde uit bestand herstellen"
+    "magnetic_north": "Magnetische noorden"
   },
   "map": {
+    "show_map": "Kaart tonen",
+    "hide_map": "Kaart verbergen",
     "zoom_in": "Inzoomen",
     "zoom_out": "Uitzoomen",
     "zoom_center": "Centreren",
     "standard": "Standaard",
     "satellite": "Satelliet",
+    "heatmap": "Hittekaart",
     "photo_count": "{count} foto's",
     "no_photos_in_view": "Geen foto's",
     "photos_in_view": "{count} foto's in dit gebied",
-    "show_gpx": "GPX-tracks tonen",
-    "hide_gpx": "GPX-tracks verbergen"
+    "photos_in_view_limited": "Eerste {count} foto's getoond - zoom in voor meer"
   },
   "format": {
     "relative_time": {
@@ -1396,7 +1334,9 @@
     "live": "LIVE",
     "motion": "MOTION",
     "title": "Fotoviewer",
-    "media_server_unavailable": "De originele foto’s en video’s konden niet worden geladen. Start Lap opnieuw om het nogmaals te proberen.",
+    "loading": "Laden...",
+    "loading_original": "Originele foto laden...",
+    "media_server_unavailable": "De originele foto’s en video’s konden niet worden geladen. Start Cloud Photos opnieuw om het nogmaals te proberen.",
     "failed": "Kan foto niet laden. Het bestand ontbreekt of is beschadigd.",
     "raw_render_unavailable": "Kan deze RAW niet renderen; ingesloten voorbeeld getoond.",
     "af_unavailable": "Geen ondersteunde AF-gegevens voor deze afbeelding",
@@ -1408,8 +1348,7 @@
       "zoom_in": "Inzoomen",
       "zoom_out": "Uitzoomen",
       "zoom_fit": "Passend in venster",
-      "zoom_fit_shrink_only": "Verkleinen tot vensterformaat",
-      "zoom_fit_short": "Pas.",
+      "zoom_actual": "Ware grootte",
       "af_area": "AF-gebieden tonen",
       "fullscreen": "Volledig scherm",
       "exit_fullscreen": "Volledig scherm verlaten",
@@ -1417,38 +1356,20 @@
       "unpin": "Werkbalk losmaken",
       "close": "Sluiten",
       "sync_viewport_on": "Zoomen en verschuiven koppelen",
-      "sync_viewport_off": "Zoomen en verschuiven ontkoppelen",
-      "show_histograms": "Histogrammen tonen",
-      "hide_histograms": "Histogrammen verbergen",
-      "show_faces": "Gezichtsroosters tonen",
-      "hide_faces": "Gezichtsroosters verbergen",
-      "add_face": "Gezicht toevoegen",
-      "cancel_add_face": "Stop met het toevoegen van gezichten",
-      "open_library": "Bibliotheek openen"
-    },
-    "no_faces": "Geen gezichten gedetecteerd in deze foto"
+      "sync_viewport_off": "Zoomen en verschuiven ontkoppelen"
+    }
   },
   "video": {
-    "controls": {
-      "play": "Afspelen",
-      "pause": "Pauzeren",
-      "replay": "Opnieuw afspelen",
-      "mute": "Dempen",
-      "unmute": "Dempen opheffen",
-      "volume": "Volumeniveau",
-      "progress": "Afspeelvoortgang",
-      "seek_backward": "Video terugspoelen",
-      "seek_forward": "Video vooruitspoelen"
-    },
     "loading": "Video laden...",
     "loading_compatible": "Compatibele weergave voorbereiden...",
+    "failed": "Video kan niet worden afgespeeld",
     "errors": {
       "playback_failed": "Afspelen mislukt",
       "aborted": "Laden van video is geannuleerd",
       "network": "Netwerkfout bij het laden van de video",
       "decode": "Fout bij het decoderen van de video",
       "format": "Niet-ondersteund videoformaat of het bestand is beschadigd.",
-      "external_player_recommended": "Deze video moet eerst worden omgezet voordat hij hier kan worden afgespeeld. Voor lange video's raadt Lap aan een externe speler te gebruiken in plaats van te wachten op de verwerking op de achtergrond.",
+      "external_player_recommended": "Deze video moet eerst worden omgezet voordat hij hier kan worden afgespeeld. Voor lange video's raadt Cloud Photos aan een externe speler te gebruiken in plaats van te wachten op de verwerking op de achtergrond.",
       "unsafe_webview": "Dit videoformaat wordt niet ondersteund voor afspelen.",
       "open_in_external_app": "Openen in externe speler",
       "open_in_external_app_named": "Video openen in {app}...",
@@ -1471,6 +1392,45 @@
         "Systeem volgen"
       ],
       "theme": "Thema",
+      "theme_options_light": [
+        "Standaard",
+        "Cupcake",
+        "Bumblebee",
+        "Emerald",
+        "Corporate",
+        "Retro",
+        "Cyberpunk",
+        "Valentine",
+        "Garden",
+        "Lofi",
+        "Pastel",
+        "Fantasy",
+        "Wireframe",
+        "Cmyk",
+        "Autumn",
+        "Acid",
+        "Lemonade",
+        "Winter",
+        "Nord",
+        "Caramellatte",
+        "Silk"
+      ],
+      "theme_options_dark": [
+        "Standaard",
+        "Synthwave",
+        "Halloween",
+        "Forest",
+        "Aqua",
+        "Black",
+        "Luxury",
+        "Dracula",
+        "Business",
+        "Night",
+        "Coffee",
+        "Dim",
+        "Sunset",
+        "Abyss"
+      ],
       "select_language": "Kies taal",
       "date_time_format": "Datum- en tijdnotatie",
       "date_time_format_options": [
@@ -1487,51 +1447,7 @@
       ],
       "show_tool_tip": "Knopuitleg tonen",
       "show_status_bar": "Statusbalk tonen",
-      "auto_check_updates": "Automatisch controleren op updates",
-      "theme_names": {
-        "light": "Standaard",
-        "cupcake": "Cupcake",
-        "bumblebee": "Hommel",
-        "emerald": "Smaragd",
-        "corporate": "Bedrijf",
-        "retro": "Retro",
-        "cyberpunk": "Cyberpunk",
-        "valentine": "Valentijn",
-        "garden": "Tuin",
-        "lofi": "Lo-Fi",
-        "pastel": "Pastel",
-        "fantasy": "Fantasie",
-        "wireframe": "Draadframe",
-        "cmyk": "CMYK",
-        "autumn": "Herfst",
-        "acid": "Zuur",
-        "lemonade": "Limonade",
-        "winter": "Winter",
-        "nord": "Nord",
-        "caramellatte": "Karamellatte",
-        "silk": "Zijde",
-        "dark": "Standaard",
-        "synthwave": "Synthwave",
-        "halloween": "Halloween",
-        "forest": "Bos",
-        "aqua": "Aqua",
-        "black": "Zwart",
-        "luxury": "Luxe",
-        "dracula": "Dracula",
-        "business": "Zaken",
-        "night": "Nacht",
-        "coffee": "Koffie",
-        "dim": "Gedimd",
-        "sunset": "Zonsondergang",
-        "abyss": "Afgrond"
-      },
-      "theme_edit": "Thema bewerken…",
-      "theme_edit_title": "Thema bewerken - {theme}",
-      "theme_colors": {
-        "primary": "Accent",
-        "background": "Achtergrond",
-        "text": "Tekst"
-      }
+      "auto_check_updates": "Automatisch controleren op updates"
     },
     "raw": {
       "title": "RAW",
@@ -1551,44 +1467,19 @@
       "preview_mode": "RAW-voorbeeldmodus"
     },
     "metadata": {
-      "section_defaults": "Standaardwaarden",
-      "default_creator": "Standaardmaker",
-      "default_copyright": "Standaardcopyright",
-      "defaults_hint": "Lege velden Maker en Copyright invullen bij het bewerken van metagegevens",
-      "tasks_title": "XMP-opslagtaken",
-      "saved": "Alle wijzigingen opgeslagen.",
-      "more_failures": "De eerste {count} items worden getoond. Meer items verschijnen zodra deze zijn opgelost.",
-      "section_write": "Metagegevens opslaan",
-      "auto_write": "Automatisch opslaan naar XMP",
-      "auto_write_hint": "Toekomstige wijzigingen opslaan in XMP-bestanden naast de originelen",
-      "write_status": "Huidige bibliotheek: {pending} in afwachting, {failed} vereisen aandacht",
-      "conflict_hint": "XMP lezen vervangt de metagegevens in Lap. XMP overschrijven slaat je wijzigingen uit Lap op",
-      "retry": "Opnieuw proberen",
-      "read_external": "XMP lezen",
-      "overwrite": "XMP overschrijven",
-      "pending_short": "XMP opslaan · {count}",
-      "failed_short": "XMP · {count} niet opgeslagen",
       "title": "Metagegevens",
       "section_import": "Metagegevens importeren",
       "import": "Uit EXIF, IPTC en XMP",
-      "import_hint": "Importeer favorieten, beoordelingen, schiftmarkeringen, tags en beschrijvingen bij scans en vernieuwingen, met behoud van lokale wijzigingen",
-      "section_xmp": "XMP-sidecars",
-      "group_mapping": "Wijs persoonsgroepen toe aan XMP-trefwoorden",
-      "group_mapping_hint": "Schrijf groepslidmaatschappen als hiërarchische trefwoorden, zoals People{'|'}Familie{'|'}Alice, zonder bestaande trefwoorden te vervangen.",
-      "group_mapping_saved": "XMP-toewijzing van persoonsgroepen opgeslagen",
-      "group_mapping_failed": "Kan de XMP-toewijzing van de persoonsgroep niet bijwerken",
-      "sidecar_naming": "Naamgeving nieuwe XMP-sidecars",
-      "sidecar_naming_hint": "Alleen voor nieuwe XMP-bestanden; bestaande bestanden behouden hun naam.",
-      "sidecar_naming_extension": "photo.ext.xmp",
-      "sidecar_naming_basename": "photo.xmp",
-      "google_takeout": "Google Foto's JSON-sidecars lezen",
-      "google_takeout_hint": "Vult tijdens het scannen ontbrekende opnamedatum, GPS, beschrijving en favorieten aan uit Google Takeout JSON-bestanden (alleen-lezen)."
+      "import_hint": "Importeer favorieten, beoordelingen, schiftmarkeringen, tags en beschrijvingen bij scans en vernieuwingen, met behoud van lokale wijzigingen."
     },
     "browse": {
-      "show_subfolder_files": "Submappen tonen",
+      "section_album": "Albummap",
+      "show_subfolder_files": "Bestanden uit submappen tonen",
+      "show_subfolder_files_hint": "De mapweergave toont ook bestanden in onderliggende mappen",
       "group_raw_jpeg_pairs": "RAW-paren groeperen",
       "group_raw_jpeg_pairs_hint": "Toon bij elkaar horende RAW- en JPEG/HEIC-bestanden als één item",
-      "folder_sort": "Submappen sorteren",
+      "folder_sort": "Mapvolgorde",
+      "folder_sort_hint": "Sorteervolgorde voor mappen onder albums",
       "folder_sort_options": [
         "Naam (A tot Z)",
         "Naam (Z tot A)",
@@ -1606,8 +1497,8 @@
       ]
     },
     "grid": {
-      "title": "Browser",
-      "section_grid": "Miniaturen",
+      "title": "Indeling",
+      "section_grid": "Raster",
       "style": "Stijl",
       "style_options": [
         "Kaartweergave",
@@ -1622,14 +1513,7 @@
         "Bijsnijden tot vullend",
         "Uitrekken tot vullend"
       ],
-      "spacing": "Miniatuurafstand",
-      "spacing_options": [
-        "Compact",
-        "Comfortabel",
-        "Ruim"
-      ],
       "thumbnail_corners": "Hoeken van miniaturen",
-      "hover_info_tooltip": "Tooltip met informatie bij hoveren",
       "thumbnail_corner_options": [
         "Thema volgen",
         "Vierkant"
@@ -1645,11 +1529,9 @@
         "Locatie",
         "Camera",
         "Objectief",
-        "Belichting",
-        "Tags",
-        "Personen"
+        "Belichting"
       ],
-      "show_thumbnail_badges": "Badges op miniaturen",
+      "show_thumbnail_badges": "Badges op miniaturen tonen",
       "thumbnail_badge_options": [
         "(Leeg)",
         "Bestandsformaat",
@@ -1660,7 +1542,7 @@
         "Belichting"
       ],
       "filmstrip_view": {
-        "title": "Filmstrook",
+        "title": "Filmstrip",
         "preview_position": "Positie filmstrip",
         "preview_position_options": [
           "Boven",
@@ -1669,24 +1551,18 @@
           "Rechts"
         ]
       },
-      "section_map": "Kaartweergave",
-      "map_marker_size": "Grootte fotomarkeringen",
+      "section_map": "Kaart",
+      "map_marker_size": "Grootte kaartmarkeringen",
       "map_marker_size_options": [
         "Klein",
         "Gemiddeld",
         "Groot",
         "Extra groot"
-      ],
-      "group_sequences": "Burst- en timelapsereeksen groeperen",
-      "group_sequences_hint": "Stapel bursts, brackets en timelapses (3+ frames) in één kaart."
+      ]
     },
     "image_view": {
       "title": "Viewer",
       "section_navigation": "Navigatie",
-      "fit_mode": "Aanpassingsmodus",
-      "fit_mode_shrink": "Alleen verkleinen",
-      "fit_mode_hint": "Kleine afbeeldingen blijven op 100% bij ‘Alleen verkleinen’.",
-      "show_navigator": "Navigator tonen",
       "mouse_wheel": "Muiswiel",
       "mouse_wheel_options": [
         "Vorige / volgende foto (Ctrl om te zoomen)",
@@ -1716,16 +1592,14 @@
         "Lichtgrijs",
         "Wit"
       ],
+      "section_slideshow": "Diavoorstelling",
       "slide_show_interval": "Interval diavoorstelling: {second} seconde(n)",
       "slide_show_transition": "Overgang diavoorstelling",
       "slide_show_transition_options": [
         "Schuiven",
         "Vervagen",
-        "Geen",
-        "Zoomen",
-        "Ken Burns"
+        "Geen"
       ],
-      "slide_show_transition_duration": "Duur van overgang",
       "section_video": "Video",
       "auto_play_video": "Video automatisch afspelen",
       "loop_video": "Video herhalen"
@@ -1744,6 +1618,7 @@
       "multilingual_model_download_message": "Het meertalige zoekmodel voor foto's is niet geïnstalleerd. Download het om te kunnen zoeken in meer dan 50 talen.",
       "download": "Downloaden",
       "downloading_multilingual_model": "Meertalig model downloaden",
+      "multilingual_model_download_success": "Het meertalige zoekmodel is klaar. Start Cloud Photos opnieuw om het te gebruiken.",
       "multilingual_model_download_failed": "Kan het meertalige zoekmodel niet downloaden",
       "similarity": "Zoekovereenkomst",
       "similarity_hint": "Bepaalt de visuele overeenkomsten bij zoeken op trefwoord",
@@ -1773,7 +1648,7 @@
         "viewing": "Bekijken",
         "file_actions": "Bestandsacties",
         "selection": "Selectie",
-        "metadata": "Metagegevens"
+        "metadata": "Metadata"
       },
       "actions": {
         "toggle_sidebar": "Zijbalk tonen/verbergen",
@@ -1840,27 +1715,25 @@
         "rotate": "Weergave draaien (rechtsom)",
         "rotate_counterclockwise": "Weergave draaien (linksom)",
         "thumbnail_increase": "Miniaturen vergroten",
-        "thumbnail_decrease": "Miniaturen verkleinen",
-        "toggle_faces": "Gezichtsroosters wisselen",
-        "quick_collection": "Toevoegen / verwijderen uit snelle collectie"
+        "thumbnail_decrease": "Miniaturen verkleinen"
       }
     },
     "advanced": {
-      "file_delete_section": "Gedrag",
       "file_delete_behavior": "Bij het verwijderen van bestanden",
       "file_delete_trash_hint": "Verplaats één bestand zonder bevestiging naar de prullenmand",
       "file_delete_permanent_hint": "Permanent verwijderen vereist altijd bevestiging",
+      "file_delete_section": "Bestanden verwijderen",
       "title": "Geavanceerd",
       "external_app": {
+        "section_external_apps": "Externe apps",
         "manage_external_apps": "Externe apps beheren",
-        "description": "Kies externe apps om afbeeldingen en video's te openen",
-        "external_image_editor": "Afbeelding openen in",
+        "external_image_editor": "Foto openen in",
         "external_video_app": "Video openen in",
-        "no_apps_added": "Nog geen apps toegevoegd",
-        "add_app": "App toevoegen",
-        "remove_app": "Verwijderen",
+        "external_app_not_selected": "Geen app gekozen",
+        "choose_app": "Kiezen",
+        "clear_app": "Wissen",
         "default_app": "Standaard",
-        "set_default": "Als standaard instellen"
+        "set_default_app": "Als standaard instellen"
       },
       "section_diagnostics": "Diagnose",
       "debug_mode": "Debugmodus",
@@ -1879,22 +1752,11 @@
         "tianditu_token_status_empty": "Niet ingesteld"
       },
       "thumbnail_cache": {
-        "cleanup": {
-          "title": "Ongebruikte cache opschonen",
-          "hint": "Ongebruikte miniaturen uit de genoemde bibliotheken verwijderen",
-          "button": "Opschonen",
-          "progress": "{current} / {total} verwerken · {name}",
-          "freed": "{size} vrijgemaakt.",
-          "empty": "Geen ongebruikte miniatuurcache om op te schonen.",
-          "failed": "Deze bibliotheken konden niet worden opgeschoond:",
-          "list_error": "De bibliotheeklijst kon niet worden geladen."
-        },
         "rolling_back": "Terugdraaien…",
         "cancelled": "Geannuleerd. De oorspronkelijke cache is behouden.",
-        "new_location_label": "Nieuwe locatie",
         "new_location": "Nieuwe locatie: {path}",
         "migrating": "Miniaturen worden verplaatst…",
-        "migration_hint": "Miniaturen van alle bibliotheken worden verplaatst. De nieuwe locatie wordt pas actief na een geslaagde migratie. Bij annuleren blijft de huidige cachelocatie behouden",
+        "migration_hint": "Miniaturen van alle bibliotheken worden verplaatst. De nieuwe locatie wordt pas actief na een geslaagde migratie. Bij annuleren blijft de huidige cachelocatie behouden.",
         "migration_progress": "Migratievoortgang",
         "ready": "Klaar om te migreren",
         "start": "Starten",
@@ -1919,16 +1781,14 @@
       }
     },
     "database": {
-      "current_location_label": "Huidige locatie",
-      "new_location_label": "Nieuwe locatie",
-      "start_move": "Starten",
+      "title": "Opslag",
       "section_storage": "Onderhoud bibliotheekgegevens",
       "current_location": "Gegevenslocatie wijzigen",
       "system_default": "Systeemstandaard",
-      "change_location": "Wijzigen...",
+      "change_location": "Wijzigen",
       "change_location_confirm": "Map kiezen",
       "prechange_title": "Gegevenslocatie wijzigen",
-      "prechange_message": "In de bibliotheekgegevens staan metadata, favorieten, beoordelingen, tags en andere ordeningsgegevens. De standaardlocatie van het systeem wordt aanbevolen. Verplaats je de gegevens, gebruik dan een lokale map voor betere prestaties",
+      "prechange_message": "In de bibliotheekgegevens staan metadata, favorieten, beoordelingen, tags en andere ordeningsgegevens. De standaardlocatie van het systeem wordt aanbevolen. Verplaats je de gegevens, gebruik dan een lokale map voor betere prestaties.",
       "restore_default_location": "Standaardlocatie herstellen",
       "restore_default_confirm_title": "Standaardlocatie herstellen",
       "restore_default_confirm_message": "Alle bibliotheekgegevens worden teruggezet naar de standaardlocatie.",
@@ -1938,21 +1798,22 @@
       "cleanup_warning": "De bibliotheekgegevens zijn verplaatst, maar sommige oude bestanden konden niet worden verwijderd:",
       "change_success": "De bibliotheekgegevens zijn verplaatst",
       "restore_default_success": "De bibliotheekgegevens zijn teruggezet naar de standaardlocatie",
-      "backup": "Back-up...",
+      "backup": "Back-up",
       "backup_title": "Back-up van bibliotheken",
       "backup_hint": "Sla de geselecteerde bibliotheekdatabases op in een ZIP-back-upbestand",
       "backup_dialog_title": "Back-up van bibliotheken",
-      "backup_select_hint": "Kies de bibliotheken voor het back-upbestand",
+      "backup_select_hint": "Kies de bibliotheken voor het back-upbestand:",
       "backup_estimated_size": "Geschatte grootte: {size}",
       "backup_select_all": "Alles selecteren",
       "backup_creating": "Back-up maken...",
       "backup_success": "Back-up opgeslagen in {path} ({size})",
-      "restore": "Terugzetten...",
+      "restore": "Terugzetten",
       "restore_title": "Terugzetten vanuit back-up",
       "restore_hint": "Bibliotheken terugzetten vanuit een ZIP-back-upbestand",
       "restore_dialog_title": "Terugzetten vanuit back-up",
       "restore_select_file": "Back-upbestand kiezen",
       "restore_file_info": "Back-up: {path}",
+      "restore_created_at": "Aangemaakt: {date}",
       "restore_libraries": "{count} bibliotheken ({size})",
       "restore_new_library": "Nieuwe bibliotheek",
       "restore_conflict": "Bestaat al → wordt hernoemd",
@@ -1972,22 +1833,22 @@
         "Hoog",
         "Gemiddeld (aanbevolen)",
         "Laag (ruim)"
-      ],
-      "enable_hint": "Vind en groepeer vergelijkbare gezichten in je bibliotheek."
+      ]
     },
     "about": {
       "title": "Over",
       "package": {
+        "name": "Pakketnaam",
+        "description": "Beschrijving",
         "app_description": "Een offline-first fotobeheerder voor grote lokale bibliotheken",
         "version": "Versie",
         "build_time": "Buildtijd",
+        "author": "Auteur",
         "license": "Licentie",
         "link": "Link",
         "website": "Website",
-        "github": "GitHub",
+        "github": "Ster geven op GitHub",
         "feedback": "Feedback",
-        "sponsor": "Sponsor",
-        "sponsor_action": "Help Lap steeds beter te worden",
         "privacy": "Privacy"
       },
       "section_updates": "Updates",
@@ -2007,87 +1868,9 @@
         "update_installed_waiting_restart": "Update geïnstalleerd. Start de app opnieuw.",
         "release_note": "Release-opmerkingen",
         "restart": "Herstarten",
-        "platform_unavailable": "De update is nog niet beschikbaar voor jouw platform. Probeer het later opnieuw.",
         "failed_check": "Kan niet controleren op updates",
         "failed_install": "Kan update niet installeren"
       }
-    },
-    "people": {
-      "title": "Personen",
-      "maintenance": "Onderhoud",
-      "reset_index": "Gezichtsindex resetten",
-      "reset_index_hint": "Verwijder alle gezichtsgegevens en indexeer opnieuw. Benoemde personen en correcties gaan verloren. Gebruik dit alleen als de index beschadigd is.",
-      "reset_index_action": "Gezichtsindex resetten",
-      "reset_index_success": "Gezichtsindex gereset",
-      "reset_index_failed": "Gezichtsindex kon niet worden gereset"
     }
-  },
-  "merge_person": {
-    "title": "Personen samenvoegen",
-    "description": "Kies de persoon om te behouden; de anderen worden erin samengevoegd.",
-    "photo_count": "{count} foto's",
-    "keep": "Behouden",
-    "result_hint": "Behouden persoon: {name} · totaal foto's {count}",
-    "warning": "Samenvoegen is onomkeerbaar. Bevestig voordat je doorgaat.",
-    "merging": "Samenvoegen...",
-    "confirm": "Samenvoegen",
-    "failed": "Personen konden niet worden samengevoegd"
-  },
-  "face_overlay": {
-    "ignored": "Genegeerd",
-    "add_name": "Naam toevoegen",
-    "rename": "Naam wijzigen",
-    "reassign": "Naar een andere persoon verplaatsen",
-    "remove": "Niet deze persoon",
-    "ignore": "Gezicht negeren",
-    "restore": "Gezicht herstellen",
-    "set_cover": "Als omslag instellen",
-    "save": "Opslaan",
-    "failed": "Gezicht kon niet worden bijgewerkt",
-    "cover_updated": "Omslag van persoon bijgewerkt",
-    "manual_face_placeholder": "Naam van persoon",
-    "add_face_failed": "Kan gezicht niet toevoegen",
-    "menu": "Acties",
-    "enter_name": "Voer een naam in",
-    "create_name": "Maak “{name}” aan",
-    "view_all_photos": "Bekijk alle foto's van {name}",
-    "rename_person": "Naam persoon wijzigen",
-    "age_years": "{count} jaar",
-    "age_months": "{count} mnd.",
-    "not_person": "Niet {name}",
-    "not_same_person": "Niet dezelfde persoon",
-    "ignore_this_face": "Negeer dit gezicht",
-    "undo": "Ongedaan maken",
-    "merge": "Samenvoegen",
-    "merge_confirm": "{count} gezichten samenvoegen in {name}? Dit kan niet ongedaan worden gemaakt.",
-    "action_failed": "Er is iets misgegaan. Probeer het opnieuw",
-    "removed_from_person": "Verwijderd uit {name}",
-    "ignored_this_face": "Gezicht genegeerd",
-    "moved_to_person": "Verplaatst naar {name}"
-  },
-  "person_group": {
-    "all": "Allemaal",
-    "add": "Nieuwe groep",
-    "rename": "Groep hernoemen",
-    "delete": "Groep verwijderen",
-    "delete_title": "Groep verwijderen",
-    "delete_message": "De groep “{name}” verwijderen? Mensen worden niet verwijderd.",
-    "name_placeholder": "Groepsnaam",
-    "name_required": "Voer een groepsnaam in",
-    "save_failed": "Kan de groep niet opslaan",
-    "delete_failed": "Kan de groep niet verwijderen",
-    "assign": "Groepen...",
-    "assign_title": "Persoonsgroepen",
-    "assign_description": "Kies groepen voor {count} geselecteerde personen.",
-    "update_failed": "Kan groepen niet updaten",
-    "load_failed": "Kan groepslidmaatschappen niet laden",
-    "empty": "Nog geen groepen",
-    "saved": "Groepen bijgewerkt",
-    "view_photos_hint": "Toon alle foto's uit deze groep en filter mensen",
-    "remove": "Groep verwijderen"
-  },
-  "sequence": {
-    "title": "Reeks",
-    "frames": "{count} frames"
   }
 }

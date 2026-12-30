@@ -1,2 +1,2 @@
-CFBundleDisplayName = "Lap";
+CFBundleDisplayName = "Cloud Photos";
 NSAppleEventsUsageDescription = "Finder перемещает файлы в Корзину, чтобы их можно было вернуть на исходное место.";

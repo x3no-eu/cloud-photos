@@ -13,10 +13,10 @@ import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { emit } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { getStandaloneLaunchPath } from '@/common/api';
 import { useConfigStore } from '@/stores/configStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useUIStore } from '@/stores/uiStore';
+import { clearIndexRecoveryInfo } from '@/common/api';
 import { isMac, SCALE_VALUES } from '@/common/utils';
 import { useAppTheme } from '@/composables/useAppearance';
 import { matchesShortcut } from '@/common/shortcuts';
@@ -31,16 +31,12 @@ const isMainWindow = getCurrentWebviewWindow().label === 'main';
 let unlistenMainCloseRequested = null;
 let isHandlingMainClose = false;
 
-// Auto-save library state when any config changes (main window only —
-// secondary windows hold a point-in-time snapshot and must not overwrite
-// newer state persisted by the main window).
-if (isMainWindow) {
-  watch(() => libConfig.$state, () => {
-    if (libConfig._initialized) {
-      libConfig.save();
-    }
-  }, { deep: true });
-}
+// Auto-save library state when any config changes
+watch(() => libConfig.$state, () => {
+  if (libConfig._initialized) {
+    libConfig.save();
+  }
+}, { deep: true });
 
 watch(
   () => Number(config.settings.scale || 1),
@@ -87,6 +83,12 @@ onMounted(async () => {
 
           try {
             if (libConfig._initialized) {
+              // Mark scanning as paused so it won't auto-resume on restart
+              if (libConfig.index.status === 1) {
+                libConfig.index.status = 2;
+              }
+              // Normal close → clear recovery trace (crash leaves it intact)
+              await clearIndexRecoveryInfo();
               await libConfig.save();
             }
           } finally {
@@ -101,6 +103,11 @@ onMounted(async () => {
         if (isMac) {
           await win.hide();
         } else if (libConfig._initialized) {
+          // Mark scanning as paused so it won't auto-resume on restart
+          if (libConfig.index.status === 1) {
+            libConfig.index.status = 2;
+          }
+          await clearIndexRecoveryInfo();
           await libConfig.save();
         }
       });
@@ -108,15 +115,11 @@ onMounted(async () => {
   }
 
   // Show the themed loading screen while library and first-content loading run.
-  // Skip showing the main window when launched directly into standalone viewer mode.
   if (isMainWindow) {
-    const standalonePath = await getStandaloneLaunchPath();
-    if (!standalonePath) {
-      await nextTick();
-      await win.show();
-      performance.mark('startup-window-shown');
-      void invoke('record_startup_stage', { stage: 'window-shown' }).catch(console.error);
-    }
+    await nextTick();
+    await win.show();
+    performance.mark('startup-window-shown');
+    void invoke('record_startup_stage', { stage: 'window-shown' }).catch(console.error);
   }
 
   // Initialize library state from backend
@@ -170,7 +173,6 @@ const handleKeyDown = (event) => {
   if (
     uiStore.isInputActive('MessageBox') ||
     uiStore.isInputActive('FileInfo-rename') ||
-    uiStore.isInputActive('FileInfo-metadata') ||
     uiStore.isInputActive('AlbumFolder-new') ||
     uiStore.isInputActive('AlbumFolder-rename')
   ) return;

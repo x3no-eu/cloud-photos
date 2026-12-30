@@ -1,17 +1,27 @@
 <template>
   <DedupSettings
     v-if="showKeepRules"
-    :mode="activeTab === 'similar' ? 'similar' : 'exact'"
-    @cancel="closeDedupSettings"
+    @cancel="showKeepRules = false"
   />
   <div class="w-full h-full rounded-box bg-base-200 flex flex-col overflow-hidden">
-    <PanelHeader
-      card
-      :tabs="dedupTabs"
-      :modelValue="activeTab"
-      @update:modelValue="val => val === 'duplicates' ? selectDuplicatesTab() : openSimilarTab()"
-    >
-      <template #actions>
+    <div class="my-2 px-2 flex items-center justify-between w-full shrink-0">
+      <div class="flex items-center text-sm font-semibold gap-1">
+        <button
+          class="px-1 cursor-pointer"
+          :class="activeTab === 'duplicates' ? 'text-primary/70' : 'hover:text-base-content'"
+          @click="selectDuplicatesTab"
+        >
+          {{ $t('info_panel.dedup.tabs.exact') }}
+        </button>
+        <button
+          class="px-1 cursor-pointer"
+          :class="activeTab === 'similar' ? 'text-primary/70' : 'hover:text-base-content'"
+          @click="openSimilarTab()"
+        >
+          {{ $t('info_panel.dedup.tabs.similar') }}
+        </button>
+      </div>
+      <div class="flex items-center gap-1">
         <TButton
           v-if="activeTab === 'duplicates'"
           :icon="IconRefresh"
@@ -30,10 +40,10 @@
         />
         <TButton
           :icon="IconAdjustments"
-          :tooltip="$t(activeTab === 'similar' ? 'info_panel.dedup.settings.similar_title' : 'info_panel.dedup.settings.exact_title')"
+          :tooltip="$t('info_panel.dedup.keep_rules.title')"
           :buttonSize="'small'"
           :disabled="isDedupLoading || similarLoading"
-          @click="openDedupSettings"
+          @click="showKeepRules = true"
         />
         <TButton
           :icon="IconClose"
@@ -41,29 +51,24 @@
           :buttonSize="'small'"
           @click.stop="$emit('close')"
         />
-      </template>
-    </PanelHeader>
+      </div>
+    </div>
 
     <div
-      class="px-2 flex-1 min-h-0 overflow-hidden flex flex-col"
+      class="mb-2 px-2 flex-1 min-h-0 overflow-hidden flex flex-col"
     >
       <template v-if="activeTab === 'similar'">
+        <p v-if="similarEligibleCountLoading" class="px-3 py-1 text-xs" role="status">{{ $t('tooltip.loading') }}</p>
         <div v-if="similarLoading" class="p-4 flex-1 flex items-center justify-center">
-          <div class="text-center text-base-content/50 space-y-3 w-full max-w-65">
-            <p class="text-xs font-medium" role="status">{{ similarProgressLabel }}</p>
-            <template v-if="showSimilarProgress">
-              <progress class="progress progress-primary w-full" :value="similarStatus.current" :max="Math.max(1, similarStatus.total)"></progress>
-              <button class="btn btn-sm" @click="cancelSimilar">{{ $t('info_panel.dedup.similar.cancel') }}</button>
-            </template>
-          </div>
-        </div>
-        <div v-else-if="viewLoading || similarEligibleCountLoading || similarRestoring" class="p-4 flex-1 flex items-center justify-center">
-          <div class="text-center text-base-content/50 max-w-65">
-            <p class="text-xs font-medium" role="status">{{ $t('tooltip.loading') }}</p>
+          <div class="text-center text-base-content/30 space-y-3 max-w-65">
+            <span class="loading loading-spinner text-primary w-8 h-8 mx-auto"></span>
+            <p class="text-xs font-medium">{{ similarProgressLabel }}</p>
+            <progress class="progress progress-primary w-full" :value="similarStatus.current" :max="Math.max(1, similarStatus.total)"></progress>
+            <button class="btn btn-sm" @click="cancelSimilar">{{ $t('info_panel.dedup.similar.cancel') }}</button>
           </div>
         </div>
         <div v-else-if="similarError" class="p-4 flex-1 flex items-center justify-center">
-          <div class="text-center text-base-content/50 space-y-3 max-w-65">
+          <div class="text-center text-base-content/30 space-y-3 max-w-65">
             <p class="text-xs font-medium">{{ $t('info_panel.dedup.similar.error_title') }}</p>
             <PanelActionButton
               class="mx-auto"
@@ -76,45 +81,54 @@
           </div>
         </div>
         <div v-else-if="similarGroups.length === 0" class="p-4 flex-1 flex items-center justify-center">
-          <div class="text-center text-base-content/50 space-y-3 max-w-65">
+          <div class="text-center text-base-content/30 space-y-3 max-w-65">
             <p v-if="!viewHasFiles || noEligibleSimilarPhotos || similarHasScanned" class="text-sm" role="status">
               {{ $t(!viewHasFiles || noEligibleSimilarPhotos
                 ? 'info_panel.dedup.similar.no_eligible_photos'
                 : 'info_panel.dedup.similar.empty_title') }}
             </p>
             <PanelActionButton v-if="!similarHasScanned && viewHasFiles && !noEligibleSimilarPhotos" primary :disabled="!canRequestSimilarAnalysis" @click="requestSimilarAnalysis()">
-              <span class="px-4">{{ $t('info_panel.dedup.similar.analyze_images') }}</span>
+              {{ $t('info_panel.dedup.similar.analyze_images') }}
             </PanelActionButton>
           </div>
         </div>
         <div v-else class="flex min-h-0 flex-1 flex-col">
-          <p v-if="noEligibleSimilarPhotos" class="text-center text-sm text-base-content/50" role="status">
+          <p v-if="noEligibleSimilarPhotos" class="mb-2 text-center text-sm text-base-content/60" role="status">
             {{ $t('info_panel.dedup.similar.no_eligible_photos') }}
           </p>
+          <section class="mb-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-box border border-base-content/10 bg-base-100/40 px-3 py-2" :aria-label="$t('info_panel.dedup.tabs.similar')">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-base-content/30">
+                {{ $t('info_panel.dedup.similar.results') }}
+              </div>
+              <div class="text-xs text-base-content/60">
+                {{ $t('info_panel.dedup.similar_items_summary', {
+                  count: similarPhotoCount.toLocaleString(),
+                  size: formatFileSize(similarPhotoBytes),
+                }) }}
+              </div>
+            </div>
+          </section>
           <div ref="similarSplitPaneRef" class="flex min-h-0 flex-1 flex-col">
           <div
-            class="ui-section min-h-0 shrink-0 flex flex-col"
+            class="min-h-0 shrink-0 flex flex-col border-t border-base-content/5 px-1 py-3 space-y-3"
             :style="{ height: `${config.dedup.duplicateSetsHeight}%` }"
           >
-              <div class="ui-section-header">
-                <span >{{ $t('info_panel.dedup.similar.groups_title') }}</span>
-                <span class="ml-auto text-xs text-base-content/70">
-                  {{ $t('info_panel.dedup.similar_items_summary', {
-                    count: similarPhotoCount.toLocaleString(),
-                    size: formatFileSize(similarPhotoBytes),
-                  }) }}
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] uppercase tracking-widest font-bold text-base-content/30">
+                  {{ $t('info_panel.dedup.similar.groups_title') }}
+                </span>
+                <span class="ml-auto sidebar-item-count">
+                  {{ similarTotalGroups.toLocaleString() }}
                 </span>
               </div>
             <div ref="similarGroupsScrollRef" class="min-h-0 flex-1 overflow-y-auto py-1" @scroll="loadMoreSimilarGroups">
-            <div class="rounded-box border border-base-content/10 bg-base-100/30 p-1">
-            <div ref="similarGroupsGridRef" class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${similarThumbnailColumns}, 5rem)` }">
+            <div class="mx-2 grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
               <button
                 v-for="group in visibleSimilarGroups"
                 :key="group.id"
-                class="group/thumb relative h-20 min-w-0 overflow-hidden rounded-box border cursor-pointer"
-                :class="selectedSimilarGroupId === group.id
-                  ? 'border-primary ring-2 ring-primary ring-inset'
-                  : 'border-base-content/5'"
+                class="group/thumb relative h-20 min-w-0 overflow-hidden rounded-box cursor-pointer"
+                :class="selectedSimilarGroupId === group.id ? 'ring-2 ring-primary' : ''"
                 :data-similar-group-id="group.id"
                 @click="selectSimilarGroup(group)"
               >
@@ -126,7 +140,6 @@
               </button>
             </div>
             </div>
-            </div>
           </div>
           <div
             v-if="activeSimilarGroup"
@@ -135,9 +148,11 @@
           >
             <div class="h-1 w-full splitter-indicator splitter-horizontal" :class="{ 'splitter-dragging': isDraggingDuplicateSplitter }"></div>
           </div>
-          <div v-if="activeSimilarGroup" class="mt-2 ui-section min-h-0 flex-1 overflow-y-auto">
-            <div class="ui-section-header">
-              <span >{{ $t('info_panel.dedup.actions_title') }}</span>
+          <div v-if="activeSimilarGroup" class="min-h-0 flex-1 overflow-y-auto px-1 py-3 space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] uppercase tracking-widest font-bold text-base-content/30">
+                {{ $t('info_panel.dedup.actions_title') }}
+              </span>
               <span v-if="selectedSimilarCount > 0" class="ml-auto text-xs text-base-content/70">
                 {{ $t('toolbar.filter.select_count', { count: selectedSimilarCount.toLocaleString() }) }} · {{ formatFileSize(selectedSimilarBytes) }}
               </span>
@@ -153,23 +168,22 @@
                 {{ $t('info_panel.dedup.compare') }}
               </PanelActionButton>
               <PanelActionButton :icon="IconTrash" :disabled="selectedSimilarCount === 0" danger @click="trashSelectedSimilar(activeSimilarGroup.id)">
-                {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'info_panel.dedup.delete_selected' : 'info_panel.dedup.trash_selected') }}
+                {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'menu.file.delete' : 'msgbox.move_to_trash.title') }}
               </PanelActionButton>
             </div>
-            <div class="rounded-box border border-base-content/10 bg-base-100/30 p-1">
             <TransitionGroup
               :key="activeSimilarGroup.id"
               tag="div"
               name="dedup-item"
               move-class="transition-transform duration-200 ease-out"
-              class="space-y-1"
+              class="space-y-2.5"
             >
               <div
                 v-for="item in activeSimilarGroup.items"
                 :key="item.file_id"
                 role="button"
                 tabindex="0"
-                class="group/row w-full rounded-box px-2 py-2 text-left transition-colors cursor-pointer"
+                class="group/row w-full rounded-box p-2.5 border text-left transition-colors cursor-pointer"
                 :class="getDedupItemClass(item.file_id, item.is_keep !== 1 && isSimilarSelected(activeSimilarGroup.id, item.file_id))"
                 @click="handleSimilarSelection(item.file_id)"
                 @dblclick="handleSimilarSelection(item.file_id, true)"
@@ -188,18 +202,18 @@
                     />
                   </label>
                   <div v-else class="w-4 shrink-0 flex items-center justify-center">
-                  <IconShield class="w-4 h-4 text-base-content/30 cursor-default" aria-hidden="true" />
+                  <IconShield class="w-3.5 h-3.5 text-base-content/40" aria-hidden="true" />
                 </div>
                   <div class="w-10 h-10 rounded-box overflow-hidden shrink-0">
                     <img v-if="item.file?.thumbnail" :src="item.file.thumbnail" class="w-full h-full object-cover" />
                     <div v-else class="w-full h-full skeleton"></div>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1 text-xs font-medium text-base-content/70">
-                      <span class="truncate" :title="item.file?.name">{{ item.file?.name }}</span>
+                    <div class="flex items-center gap-1 text-xs font-semibold text-base-content/70">
+                      <span class="truncate">{{ item.file?.name }}</span>
                       <span
                         v-if="dedupPairBadge(item)"
-                        class="inline-flex shrink-0 items-center gap-0.5 rounded bg-base-content/10 px-1 text-xs font-medium text-base-content/50"
+                        class="inline-flex shrink-0 items-center gap-0.5 rounded bg-base-content/10 px-1 text-[9px] font-medium text-base-content/60"
                       >
                         <IconLivePhoto v-if="isDedupLivePhoto(item)" class="h-3 w-3 shrink-0" aria-hidden="true" />
                         {{ dedupPairBadge(item) }}
@@ -207,24 +221,24 @@
                       <IconExclamation v-if="isOriginalUnavailable(item.file)" class="w-3.5 h-3.5 shrink-0 text-warning" />
                     </div>
                     <div
-                      class="text-xs text-base-content/50 truncate"
+                      class="text-[11px] text-base-content/30 truncate"
                       :title="formatDedupFolderPath(item.file)"
                     >
                       {{ formatDedupFolderPath(item.file) }}
                     </div>
-                    <div v-if="keepRules.preferredSize !== 'ignore'" class="text-xs text-base-content/50 truncate">
+                    <div v-if="keepRules.preferredSize !== 'ignore'" class="text-[11px] text-base-content/30 truncate">
                       <template v-if="item.file?.width && item.file?.height">
                         {{ item.file.width }} × {{ item.file.height }}
                       </template>
                       <template v-else>—</template>
                       · {{ formatFileSize(getMediaItemSize(item.file)) }}
                     </div>
-                    <div v-else-if="item.file?.[preferredDateField] > 0" class="text-xs text-base-content/50">
+                    <div v-else-if="item.file?.[preferredDateField] > 0" class="text-[11px] text-base-content/30">
                       {{ $t(`file_info.${preferredDateField}`) }}: {{ formatTimestamp(item.file[preferredDateField], 'date_time') }}
                     </div>
                   </div>
                   <div class="shrink-0 w-16 min-h-10 flex flex-col items-center justify-center gap-0.5">
-                    <span v-if="item.is_keep === 1" class="thumb-badge cursor-default">KEEP</span>
+                    <span v-if="item.is_keep === 1" class="thumb-badge">KEEP</span>
                     <PanelActionButton
                       v-else
                       size="small"
@@ -237,56 +251,54 @@
                       {{ $t('info_panel.dedup.keep_label') }}
                     </PanelActionButton>
                     <div class="flex items-center gap-0.5" @click.stop>
-                      <TButton
-                        :icon="IconFlagFilled"
-                        :icon-classes="getSimilarCullingIconClass(item.file, 1)"
-                        :tooltip="$t('culling.picks')"
-                        :buttonSize="'small'"
+                      <button
+                        class="btn btn-ghost btn-xs min-h-0 h-5 w-5 p-0"
+                        :class="getSimilarCullingIconClass(item.file, 1)"
+                        :title="$t('culling.picks')"
+                        :aria-label="$t('culling.picks')"
                         @click.stop="setSimilarCullingFlag(item, 1)"
-                      />
-                      <TButton
-                        :icon="IconFlagOff"
-                        :icon-classes="getSimilarCullingIconClass(item.file, 2)"
-                        :tooltip="$t('culling.rejected')"
-                        :buttonSize="'small'"
+                      >
+                        <IconFlagFilled class="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        class="btn btn-ghost btn-xs min-h-0 h-5 w-5 p-0"
+                        :class="getSimilarCullingIconClass(item.file, 2)"
+                        :title="$t('culling.rejected')"
+                        :aria-label="$t('culling.rejected')"
                         @click.stop="setSimilarCullingFlag(item, 2)"
-                      />
-                      <TButton
-                        :icon="IconFlag"
-                        :icon-classes="getSimilarCullingIconClass(item.file, 0)"
-                        :tooltip="$t('culling.unreviewed')"
-                        :buttonSize="'small'"
+                      >
+                        <IconFlagOff class="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        class="btn btn-ghost btn-xs min-h-0 h-5 w-5 p-0"
+                        :class="getSimilarCullingIconClass(item.file, 0)"
+                        :title="$t('culling.unreviewed')"
+                        :aria-label="$t('culling.unreviewed')"
                         @click.stop="setSimilarCullingFlag(item, 0)"
-                      />
+                      >
+                        <IconFlag class="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             </TransitionGroup>
-            </div>
           </div>
           </div>
         </div>
       </template>
       <template v-else>
-      <div v-if="isDedupLoading || viewLoading || !dedupScanKey" class="p-4 flex-1 flex items-center justify-center">
-        <div class="text-center text-base-content/50 space-y-3 w-full max-w-65">
-          <p class="text-xs font-medium" role="status">{{ dedupProgressLabel }}</p>
-          <template v-if="showDedupProgress">
-            <progress
-              class="progress progress-primary w-full"
-              :value="dedupStatus.processed"
-              :max="Math.max(1, dedupStatus.total)"
-            ></progress>
-            <button class="btn btn-sm" @click="cancelDedupScan">{{ $t('msgbox.cancel') }}</button>
-          </template>
+      <div v-if="isDedupLoading" class="p-4 flex-1 flex items-center justify-center">
+        <div class="text-center text-base-content/30 space-y-3 max-w-65">
+          <span class="loading loading-spinner text-primary w-8 h-8 mx-auto"></span>
+          <p class="text-xs font-medium">{{ $t('info_panel.dedup.scanning') }}</p>
         </div>
       </div>
 
       <div v-else-if="dedupScanError" class="p-4 flex-1 flex items-center justify-center">
-        <div class="text-center text-base-content/50 space-y-3 max-w-65">
+        <div class="text-center text-base-content/30 space-y-3 max-w-65">
           <p class="text-xs font-medium">{{ $t('info_panel.dedup.error_title') }}</p>
-          <p class="text-xs text-base-content/50">{{ $t('info_panel.dedup.error_desc') }}</p>
+          <p class="text-xs text-base-content/30">{{ $t('info_panel.dedup.error_desc') }}</p>
           <PanelActionButton
             class="mx-auto"
             :icon="IconRefresh"
@@ -299,33 +311,46 @@
       </div>
 
       <div v-else-if="duplicateGroups.length === 0" class="p-4 flex-1 flex items-center justify-center">
-        <div class="text-center text-base-content/50 space-y-3 max-w-65">
-          <p v-if="!dedupScanCancelled" class="text-sm">{{ $t('info_panel.dedup.empty_title') }}</p>
-          <PanelActionButton
-            v-if="dedupScanCancelled"
-            class="mx-auto"
-            :icon="IconRefresh"
-            primary
-            @click="refreshDuplicates"
-          >
-            {{ $t('info_panel.dedup.rescan') }}
-          </PanelActionButton>
+        <div class="text-center text-base-content/30 space-y-3 max-w-65">
+          <p class="text-sm">{{ $t('info_panel.dedup.empty_title') }}</p>
+          <!-- <p class="text-xs">{{ $t('info_panel.dedup.empty_desc') }}</p> -->
         </div>
       </div>
 
       <div v-else class="flex min-h-0 flex-1 flex-col">
-      <div ref="dedupSplitPaneRef" class="flex min-h-0 flex-1 flex-col">
-        <div
-          class="ui-section min-h-0 shrink-0 flex flex-col"
-          :style="{ height: `${config.dedup.duplicateSetsHeight}%` }"
-        >
-          <div class="ui-section-header">
-            <span >{{ $t('info_panel.dedup.groups_title') }}</span>
-            <span class="ml-auto text-xs text-base-content/70">
-              {{ $t('info_panel.dedup.removable_items_summary', {
+        <section class="mb-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-box border border-base-content/10 bg-base-100/40 px-3 py-2" aria-label="Bulk duplicate actions">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-base-content/30">
+              {{ $t('info_panel.dedup.reclaimable_size') }}
+            </div>
+            <div class="text-xs text-base-content/60">
+              {{ $t('info_panel.dedup.removable_copies_summary', {
                 count: totalDuplicateFileCount.toLocaleString(),
                 size: formatFileSize(totalReclaimableBytes),
               }) }}
+            </div>
+          </div>
+          <PanelActionButton
+            class="ml-auto"
+            :icon="IconTrash"
+            danger
+            :disabled="totalDuplicateFileCount === 0 || duplicateAccessPending || hasUnavailableDuplicates"
+            @click="trashAllDuplicates"
+          >
+            {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'info_panel.dedup.delete_all' : 'info_panel.dedup.trash_all') }}
+          </PanelActionButton>
+        </section>
+      <div ref="dedupSplitPaneRef" class="flex min-h-0 flex-1 flex-col">
+        <div
+          class="min-h-0 shrink-0 flex flex-col border-t border-base-content/5 px-1 py-3 space-y-3"
+          :style="{ height: `${config.dedup.duplicateSetsHeight}%` }"
+        >
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] uppercase tracking-widest font-bold text-base-content/30">
+              {{ $t('info_panel.dedup.groups_title') }}
+            </span>
+            <span class="ml-auto sidebar-item-count">
+              {{ totalGroupCount.toLocaleString() }}
             </span>
           </div>
           <div v-if="skippedCloudOnlyCount > 0" class="px-1 text-xs text-base-content/50">
@@ -336,16 +361,13 @@
             class="min-h-0 flex-1 overflow-y-auto py-1"
             @scroll="loadMoreDuplicateThumbnails"
           >
-            <div class="rounded-box border border-base-content/10 bg-base-100/30 p-1">
-            <div ref="duplicateGroupsGridRef" class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${duplicateThumbnailColumns}, 5rem)` }">
+            <div class="mx-2 grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
               <button
               v-for="group in visibleDuplicateGroups"
               :key="group.id"
               :data-duplicate-group-id="group.id"
-              class="group/thumb relative h-20 min-w-0 overflow-hidden rounded-box border cursor-pointer"
-                :class="selectedGroupId === group.id
-                  ? 'border-primary ring-2 ring-primary ring-inset'
-                  : 'border-base-content/5'"
+              class="group/thumb relative h-20 min-w-0 overflow-hidden rounded-box cursor-pointer"
+                :class="selectedGroupId === group.id ? 'ring-2 ring-primary' : ''"
                 @click="selectDuplicateGroup(group)"
               >
                 <img
@@ -364,8 +386,16 @@
                 >
                   {{ dedupPairBadge(group.keepItem) }}
                 </div>
+                <div
+                  class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-1.5 pb-1 pt-4 text-left text-[10px] leading-tight text-white/90 opacity-0 transition-opacity group-hover/thumb:opacity-100"
+                  :class="{ 'opacity-100': selectedGroupId === group.id }"
+                >
+                  <div>{{ formatFileSize(group.keepItem ? getMediaItemSize(group.keepItem.file) : group.file_size) }}</div>
+                  <div v-if="group.keepItem?.file?.width && group.keepItem?.file?.height" class="text-white/70">
+                    {{ group.keepItem.file.width }} x {{ group.keepItem.file.height }}
+                  </div>
+                </div>
               </button>
-            </div>
             </div>
           </div>
         </div>
@@ -376,14 +406,10 @@
         >
           <div class="h-1 w-full splitter-indicator splitter-horizontal" :class="{ 'splitter-dragging': isDraggingDuplicateSplitter }"></div>
         </div>
-        <div v-if="activeGroup" class="mt-2 ui-section min-h-0 flex-1 overflow-y-auto">
-          <div class="ui-section-header">
-            <span >{{ $t('info_panel.dedup.actions_title') }}</span>
-            <span
-              v-if="activeGroup.has_different_metadata"
-              class="ml-2 rounded-box border border-warning/30 bg-warning/10 px-1.5 text-xs font-medium text-warning"
-            >
-              {{ $t('info_panel.dedup.metadata_differs') }}
+        <div v-if="activeGroup" class="min-h-0 flex-1 overflow-y-auto px-1 py-3 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] uppercase tracking-widest font-bold text-base-content/30">
+              {{ $t('info_panel.dedup.actions_title') }}
             </span>
             <span v-if="selectedDeleteCount > 0" class="ml-auto text-xs text-base-content/70">
               {{ $t('toolbar.filter.select_count', { count: selectedDeleteCount.toLocaleString() }) }} · {{ formatFileSize(selectedDeleteBytes) }}
@@ -403,31 +429,22 @@
               danger
               @click="trashSelectedDuplicates(activeGroup.id)"
             >
-              {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'info_panel.dedup.delete_selected' : 'info_panel.dedup.trash_selected') }}
-            </PanelActionButton>
-            <PanelActionButton
-              :icon="IconTrash"
-              danger
-              :disabled="totalDuplicateFileCount === 0 || duplicateAccessPending || hasUnavailableDuplicates"
-              @click="trashAllDuplicates"
-            >
-              {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'info_panel.dedup.delete_all' : 'info_panel.dedup.trash_all') }}
+              {{ $t(config.settings.fileDeleteBehavior === 'permanent' ? 'menu.file.delete' : 'msgbox.move_to_trash.title') }}
             </PanelActionButton>
           </div>
-          <div class="rounded-box border border-base-content/10 bg-base-100/30 p-1">
           <TransitionGroup
             :key="activeGroup.id"
             tag="div"
             name="dedup-item"
             move-class="transition-transform duration-200 ease-out"
-            class="space-y-1"
+            class="space-y-2.5"
           >
             <div
               v-for="item in activeGroup.items"
               :key="item.file_id"
               role="button"
               tabindex="0"
-              class="group/row w-full rounded-box px-2 py-2 text-left transition-colors cursor-pointer"
+              class="group/row w-full rounded-box p-2.5 border text-left transition-colors cursor-pointer"
               :class="getDedupItemClass(item.file_id, item.is_keep !== 1 && isDupSelected(activeGroup.id, item.file_id), item.raw_pair_primary_id)"
               @click="handleDuplicateSelection(item)"
               @dblclick="handleDuplicateSelection(item, true)"
@@ -446,18 +463,18 @@
                   />
                 </label>
                 <div v-else class="w-4 shrink-0 flex items-center justify-center">
-                  <IconShield class="w-3.5 h-3.5 text-base-content/30" aria-hidden="true" />
+                  <IconShield class="w-3.5 h-3.5 text-base-content/40" aria-hidden="true" />
                 </div>
                 <div class="w-10 h-10 rounded-box overflow-hidden shrink-0">
                   <img v-if="item.file?.thumbnail" :src="item.file.thumbnail" class="w-full h-full object-cover" />
                   <div v-else class="w-full h-full skeleton"></div>
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1 text-xs font-medium text-base-content/70">
-                    <span class="truncate" :title="item.file?.name">{{ item.file?.name }}</span>
+                  <div class="flex items-center gap-1 text-xs font-semibold text-base-content/70">
+                    <span class="truncate">{{ item.file?.name }}</span>
                     <span
                       v-if="dedupPairBadge(item)"
-                      class="inline-flex shrink-0 items-center gap-0.5 rounded bg-base-content/10 px-1 text-xs font-medium text-base-content/50"
+                      class="inline-flex shrink-0 items-center gap-0.5 rounded bg-base-content/10 px-1 text-[9px] font-medium text-base-content/60"
                     >
                       <IconLivePhoto v-if="isDedupLivePhoto(item)" class="h-3 w-3 shrink-0" aria-hidden="true" />
                       {{ dedupPairBadge(item) }}
@@ -465,22 +482,17 @@
                     <IconExclamation v-if="isOriginalUnavailable(item.file)" class="w-3.5 h-3.5 shrink-0 text-warning" />
                   </div>
                   <div
-                    class="text-xs text-base-content/50 truncate"
+                    class="text-[11px] text-base-content/30 truncate"
                     :title="formatDedupFolderPath(item.file)"
                   >
                     {{ formatDedupFolderPath(item.file) }}
                   </div>
-                  <div v-if="item.file?.[preferredDateField] > 0 || (activeGroup.has_different_metadata && item.file?.size)" class="text-xs text-base-content/50">
-                    <template v-if="item.file?.[preferredDateField] > 0">
-                      {{ $t(`file_info.${preferredDateField}`) }}: {{ formatTimestamp(item.file[preferredDateField], 'date_time') }}
-                    </template>
-                    <template v-if="activeGroup.has_different_metadata && item.file?.size">
-                      <span v-if="item.file?.[preferredDateField] > 0"> · </span>{{ formatFileSize(item.file.size) }}
-                    </template>
+                  <div v-if="item.file?.[preferredDateField] > 0" class="text-[11px] text-base-content/30">
+                    {{ $t(`file_info.${preferredDateField}`) }}: {{ formatTimestamp(item.file[preferredDateField], 'date_time') }}
                   </div>
                 </div>
                 <div class="shrink-0 w-16 min-h-10 flex items-center justify-center">
-                  <span v-if="item.is_keep === 1" class="thumb-badge cursor-default">KEEP</span>
+                  <span v-if="item.is_keep === 1" class="thumb-badge">KEEP</span>
                   <PanelActionButton
                     v-else-if="item.can_set_keep !== false"
                     size="small"
@@ -496,7 +508,6 @@
               </div>
             </div>
           </TransitionGroup>
-          </div>
         </div>
       </div>
       </div>
@@ -515,8 +526,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, watchEffect, onMounted, onUnmounted, nextTick, PropType } from 'vue';
-import PanelHeader from '@/components/PanelHeader.vue';
+import { computed, ref, watch, onMounted, onUnmounted, nextTick, PropType } from 'vue';
 import { listen } from '@tauri-apps/api/event';
 import { useI18n } from 'vue-i18n';
 import {
@@ -570,10 +580,6 @@ const dedupPaneGlobalState = ((globalThis as any).__lapDedupPaneState ||= {
 
 const thumbnailPlaceholder = new URL('@/assets/images/image-file.png', import.meta.url).href;
 const { t } = useI18n();
-const dedupTabs = computed(() => [
-  { value: 'duplicates', label: t('info_panel.dedup.tabs.exact') },
-  { value: 'similar', label: t('info_panel.dedup.tabs.similar') },
-]);
 
 const props = defineProps({
   selectedFileId: {
@@ -589,7 +595,6 @@ const props = defineProps({
     default: '',
   },
   panelOpen: Boolean,
-  viewLoading: Boolean,
   viewHasFiles: Boolean,
   sourceVersion: { type: Number, default: 0 },
   similarityThreshold: {
@@ -631,17 +636,6 @@ const activeTab = ref<'duplicates' | 'similar'>(
 const similarLoading = ref(false);
 const similarRestoring = ref(false);
 const showKeepRules = ref(false);
-let ignoreJpegMetadataOnOpen = false;
-function openDedupSettings() {
-  ignoreJpegMetadataOnOpen = Boolean(config.dedup.ignoreJpegMetadata);
-  showKeepRules.value = true;
-}
-function closeDedupSettings() {
-  showKeepRules.value = false;
-  if (Boolean(config.dedup.ignoreJpegMetadata) !== ignoreJpegMetadataOnOpen) {
-    void triggerBackendDedup(true);
-  }
-}
 const keepRules = computed(() => ({
   preferFormat: config.dedup.keepRules?.preferFormat ?? 'raw',
   preferredDate: config.dedup.keepRules?.preferredDate ?? 'modifiedEarliest',
@@ -675,46 +669,6 @@ const canRequestSimilarAnalysis = computed(() =>
 const unlistenSimilarProgress = ref<null | (() => void)>(null);
 const unlistenCullingStatus = ref<null | (() => void)>(null);
 const dedupScanError = ref(false);
-const dedupScanCancelled = ref(false);
-const dedupStatus = ref<{ processed: number; total: number }>({ processed: 0, total: 0 });
-const PROGRESS_SHOW_DELAY_MS = 300;
-const showDedupProgress = ref(false);
-const showSimilarProgress = ref(false);
-const dedupProgressLabel = computed(() => {
-  const base = t('info_panel.dedup.scanning');
-  if (showDedupProgress.value && dedupStatus.value.total > 0) {
-    return `${base} (${dedupStatus.value.processed.toLocaleString()} / ${dedupStatus.value.total.toLocaleString()})`;
-  }
-  return base;
-});
-watch(
-  () => isDedupLoading.value && !props.viewLoading && dedupStatus.value.total > 0,
-  (active, _, onCleanup) => {
-    if (!active) {
-      showDedupProgress.value = false;
-      return;
-    }
-    const timer = setTimeout(() => {
-      showDedupProgress.value = true;
-    }, PROGRESS_SHOW_DELAY_MS);
-    onCleanup(() => clearTimeout(timer));
-  },
-  { immediate: true },
-);
-watch(
-  () => similarLoading.value && Number(similarStatus.value?.total || 0) > 0,
-  (active, _, onCleanup) => {
-    if (!active) {
-      showSimilarProgress.value = false;
-      return;
-    }
-    const timer = setTimeout(() => {
-      showSimilarProgress.value = true;
-    }, PROGRESS_SHOW_DELAY_MS);
-    onCleanup(() => clearTimeout(timer));
-  },
-  { immediate: true },
-);
 const unlistenDedupProgress = ref<null | (() => void)>(null);
 const queuedDedupScan = ref(false);
 const scanGeneration = ref(0);
@@ -732,10 +686,6 @@ const isPollingDedupStatus = ref(false);
 const loadedDuplicateGroupCount = ref(DEDUP_THUMBNAIL_PAGE_SIZE);
 const duplicateGroupsScrollRef = ref<HTMLElement | null>(null);
 const similarGroupsScrollRef = ref<HTMLElement | null>(null);
-const duplicateGroupsGridRef = ref<HTMLElement | null>(null);
-const similarGroupsGridRef = ref<HTMLElement | null>(null);
-const duplicateThumbnailColumns = ref(1);
-const similarThumbnailColumns = ref(1);
 const dedupSplitPaneRef = ref<HTMLElement | null>(null);
 const similarSplitPaneRef = ref<HTMLElement | null>(null);
 const isDraggingDuplicateSplitter = ref(false);
@@ -953,8 +903,8 @@ function getDedupItemClass(fileId: number, isDuplicateSelected = false, rawPrima
   //     : 'border-error/30 hover:bg-error/5';
   // }
   return isActive
-    ? 'text-base-content bg-base-100 hover:bg-base-100 selected-item'
-    : 'text-base-content/70 hover:bg-base-100/30 hover:text-base-content';
+    ? 'border-primary/70 bg-primary/10'
+    : 'border-base-content/10 hover:bg-primary/5';
 }
 
 function toggleDupSelected(groupId: number, fileId: number) {
@@ -1696,17 +1646,6 @@ async function handleDedupScanSettled(allowWhileStarting = false) {
     showDedupScanError();
     return;
   }
-  if (status.state === 'idle' && dedupScanCancelled.value) {
-    rawGroups.value = [];
-    emitDedupStatuses();
-    selectedGroupId.value = null;
-    totalGroupCount.value = 0;
-    totalDuplicateFileCount.value = 0;
-    totalReclaimableBytes.value = 0;
-    isDedupLoading.value = false;
-    return;
-  }
-  dedupScanCancelled.value = false;
   skippedCloudOnlyCount.value = Number(status.skipped || 0);
   await fetchGroups();
   if (gen !== scanGeneration.value) return;
@@ -1725,12 +1664,6 @@ function ensureDedupStatusPolling() {
     isPollingDedupStatus.value = true;
     try {
       const status = await dedupGetScanStatus();
-      if (status) {
-        dedupStatus.value = {
-          processed: Number(status.processed || 0),
-          total: Number(status.total || 0),
-        };
-      }
       totalGroupCount.value = Math.max(Number(status?.groups || 0), rawGroups.value.length);
       if (status?.state && status.state !== 'running' && !status?.isScanning) {
         await handleDedupScanSettled();
@@ -1747,31 +1680,10 @@ function refreshDuplicates() {
   void triggerBackendDedup(true);
 }
 
-async function cancelDedupScan() {
-  scanGeneration.value++;
-  queuedDedupScan.value = false;
-  dedupScanCancelled.value = true;
-  dedupPaneGlobalState.lastScanKey = '';
-  stopDedupStatusPolling();
-  try {
-    await dedupCancelScan();
-  } catch (error) {
-    console.error('cancelDedupScan error:', error);
-  }
-  rawGroups.value = [];
-  emitDedupStatuses();
-  selectedGroupId.value = null;
-  totalGroupCount.value = 0;
-  totalDuplicateFileCount.value = 0;
-  totalReclaimableBytes.value = 0;
-  isDedupLoading.value = false;
-}
-
 async function triggerBackendDedup(force = false) {
   if (!props.dedupScanKey) {
     stopDedupStatusPolling();
-    isDedupLoading.value = true;
-    dedupStatus.value = { processed: 0, total: 0 };
+    isDedupLoading.value = false;
     return;
   }
 
@@ -1779,33 +1691,30 @@ async function triggerBackendDedup(force = false) {
   isStartingDedupScan.value = true;
   isDedupLoading.value = true;
   dedupScanError.value = false;
-  dedupScanCancelled.value = false;
-  dedupStatus.value = { processed: 0, total: 0 };
 
   try {
     const status = await dedupGetScanStatus();
     totalGroupCount.value = Math.max(Number(status?.groups || 0), rawGroups.value.length);
 
-    const scanKey = `${props.dedupScanKey}|ignore-jpeg-meta:${Boolean(config.dedup.ignoreJpegMetadata)}`;
     if (status?.state === 'running' || status?.isScanning) {
       queuedDedupScan.value = true;
       await dedupCancelScan();
       ensureDedupStatusPolling();
       return;
-    } else if (!force && dedupPaneGlobalState.lastScanKey === scanKey) {
+    } else if (!force && dedupPaneGlobalState.lastScanKey === props.dedupScanKey) {
       await fetchGroups();
       isDedupLoading.value = false;
       if (activeTab.value === 'similar') await openSimilarTab();
       return;
     }
 
+    const scanKey = props.dedupScanKey;
     const hasFileIdScope = props.dedupFileIds !== null;
     await dedupStartScan(
       hasFileIdScope ? null : (props.dedupQueryParams || null),
       hasFileIdScope ? null : props.dedupCollectionId,
       props.dedupFileIds,
       keepRules.value,
-      Boolean(config.dedup.ignoreJpegMetadata),
     );
     selectedDupIdsByGroup.value.clear();
     dedupPaneGlobalState.lastScanKey = scanKey;
@@ -1887,25 +1796,6 @@ watch(selectedSimilarGroupId, async (groupId, prevGroupId) => {
   await hydrateSimilarThumbnails(similarGroups.value, groupId);
 });
 
-
-watchEffect((onCleanup) => {
-  const observers: ResizeObserver[] = [];
-  const observe = (element: HTMLElement | null, columns: typeof similarThumbnailColumns) => {
-    if (!element) return;
-    const update = () => {
-      // 5rem thumbnail + 0.5rem gap; keep a fixed size and only change columns.
-      columns.value = Math.max(1, Math.floor((element.clientWidth + 8) / 88));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    observers.push(observer);
-  };
-  observe(similarGroupsGridRef.value, similarThumbnailColumns);
-  observe(duplicateGroupsGridRef.value, duplicateThumbnailColumns);
-  onCleanup(() => observers.forEach(observer => observer.disconnect()));
-});
-
 onMounted(async () => {
   unlistenAlbumAccessChanged = await listen('album-accessibility-changed', async (event: any) => {
     const { libraryId, albumId, available } = event.payload || {};
@@ -1925,15 +1815,8 @@ onMounted(async () => {
   await nextTick();
 
   unlistenDedupProgress.value = await listenDedupScanProgress(async (event: any) => {
-    const payload = event?.payload;
-    const state = payload?.state;
-    if (payload) {
-      dedupStatus.value = {
-        processed: Number(payload.processed || 0),
-        total: Number(payload.total || 0),
-      };
-    }
-    totalGroupCount.value = Math.max(Number(payload?.groups || 0), totalGroupCount.value);
+    const state = event?.payload?.state;
+    totalGroupCount.value = Math.max(Number(event?.payload?.groups || 0), totalGroupCount.value);
     if (state === 'running') {
       ensureDedupStatusPolling();
       return;
@@ -1974,8 +1857,7 @@ onMounted(async () => {
   });
 
   if (!props.dedupScanKey) {
-    dedupScanReady = true;
-    isDedupLoading.value = true;
+    isDedupLoading.value = false;
     return;
   }
 

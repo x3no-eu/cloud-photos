@@ -59,7 +59,6 @@ pub struct FaceBox {
 pub struct FaceData {
     pub bbox: FaceBox,
     pub embedding: Vec<f32>,
-    pub blur_score: f32,
 }
 
 struct Anchor {
@@ -108,88 +107,31 @@ impl FaceEngine {
             ));
         }
 
-        // Load Detection Model (RetinaFace — dynamic output shapes, keep on CPU for compatibility)
-        self.detection_model = Some(Self::load_session(&detection_model_path, "face detection", false)?);
-
-        // Load Embedding Model (MobileFaceNet — fixed 112x112 input, safe for CoreML/DirectML)
-        self.embedding_model = Some(Self::load_session(&embedding_model_path, "face embedding", true)?);
-
-        Ok(())
-    }
-
-    fn load_session(
-        path: &std::path::Path,
-        model_name: &str,
-        use_hw_accel: bool,
-    ) -> Result<Session, String> {
-        if use_hw_accel {
-            #[cfg(target_os = "macos")]
-            {
-                let hw_result = Session::builder()
-                    .and_then(|b| b.with_optimization_level(GraphOptimizationLevel::Level3))
-                    .and_then(|b| b.with_intra_threads(4))
-                    .and_then(|b| {
-                        b.with_execution_providers([
-                            ort::execution_providers::CoreMLExecutionProvider::default()
-                                .with_model_format(
-                                    ort::execution_providers::coreml::CoreMLModelFormat::MLProgram,
-                                )
-                                .with_compute_units(
-                                    ort::execution_providers::coreml::CoreMLComputeUnits::All,
-                                )
-                                .build(),
-                        ])
-                    })
-                    .and_then(|b| b.commit_from_file(path));
-                match hw_result {
-                    Ok(session) => {
-                        println!("AI {} model loaded with CoreML acceleration", model_name);
-                        return Ok(session);
-                    }
-                    Err(error) => {
-                        eprintln!(
-                            "CoreML {} model load failed, falling back to CPU: {}",
-                            model_name, error
-                        );
-                    }
-                }
-            }
-
-            #[cfg(target_os = "windows")]
-            {
-                let hw_result = Session::builder()
-                    .and_then(|b| b.with_optimization_level(GraphOptimizationLevel::Level3))
-                    .and_then(|b| b.with_intra_threads(4))
-                    .and_then(|b| b.with_memory_pattern(false))
-                    .and_then(|b| {
-                        b.with_execution_providers([
-                            ort::execution_providers::DirectMLExecutionProvider::default().build(),
-                        ])
-                    })
-                    .and_then(|b| b.commit_from_file(path));
-                match hw_result {
-                    Ok(session) => {
-                        println!("AI {} model loaded with DirectML acceleration", model_name);
-                        return Ok(session);
-                    }
-                    Err(error) => {
-                        eprintln!(
-                            "DirectML {} model load failed, falling back to CPU: {}",
-                            model_name, error
-                        );
-                    }
-                }
-            }
-        }
-
-        Session::builder()
+        // Load Detection Model (RetinaFace)
+        let detection_model = Session::builder()
             .map_err(|e| e.to_string())?
             .with_optimization_level(GraphOptimizationLevel::Level3)
             .map_err(|e| e.to_string())?
             .with_intra_threads(4)
             .map_err(|e| e.to_string())?
-            .commit_from_file(path)
-            .map_err(|e| format!("Failed to load {} model: {}", model_name, e))
+            .commit_from_file(&detection_model_path)
+            .map_err(|e| format!("Failed to load detection model: {}", e))?;
+
+        self.detection_model = Some(detection_model);
+
+        // Load Embedding Model (MobileFaceNet)
+        let embedding_model = Session::builder()
+            .map_err(|e| e.to_string())?
+            .with_optimization_level(GraphOptimizationLevel::Level3)
+            .map_err(|e| e.to_string())?
+            .with_intra_threads(4)
+            .map_err(|e| e.to_string())?
+            .commit_from_file(&embedding_model_path)
+            .map_err(|e| format!("Failed to load embedding model: {}", e))?;
+
+        self.embedding_model = Some(embedding_model);
+
+        Ok(())
     }
 
     pub fn is_loaded(&self) -> bool {
@@ -201,15 +143,13 @@ impl FaceEngine {
         let original_width = img.width() as f32;
         let original_height = img.height() as f32;
 
-        // SCRFD/RetinaFace expects input divisible by 32 (stride 32).
-        // For small images (like thumbnails), use their native size rounded up.
+        // RetinaFace typically expects 640x640 input, but works with any size divisible by 32 (stride 32).
+        // Optimization: For small images (like thumbnails ~512px), use their native size slightly rounded up.
         // For large images, downscale to 640px max dimension.
         let max_dim = original_width.max(original_height);
-        if max_dim <= 0.0 || !max_dim.is_finite() {
-            return Ok(Vec::new());
-        }
         let target_size = if max_dim < 640.0 {
-            (((max_dim as u32).saturating_add(31)) / 32).max(1) * 32
+            // Round up to nearest multiple of 32
+            ((max_dim as u32 + 31) / 32) * 32
         } else {
             640
         };
@@ -244,9 +184,9 @@ impl FaceEngine {
 
         if let Some(slice) = array.as_slice_mut() {
             let area = (target_size as usize) * (target_size as usize);
-            let offset_r = 0;
+            let offset_b = 0;
             let offset_g = area;
-            let offset_b = area * 2;
+            let offset_r = area * 2;
             let target_w = target_size as usize;
 
             for (x, y, pixel) in rgb_img.enumerate_pixels() {
@@ -256,9 +196,9 @@ impl FaceEngine {
 
                 let idx = (y as usize) * target_w + (x as usize);
 
-                slice[offset_r + idx] = r;
-                slice[offset_g + idx] = g;
                 slice[offset_b + idx] = b;
+                slice[offset_g + idx] = g;
+                slice[offset_r + idx] = r;
             }
         } else {
             // Fallback if array is not contiguous (should not happen with default init)
@@ -267,9 +207,9 @@ impl FaceEngine {
                 let g = (pixel[1] as f32 - 127.5) / 128.0;
                 let b = (pixel[2] as f32 - 127.5) / 128.0;
 
-                array[[0, 0, y as usize, x as usize]] = r;
-                array[[0, 1, y as usize, x as usize]] = g;
-                array[[0, 2, y as usize, x as usize]] = b;
+                array[[0, 0, y as usize, x as usize]] = b; // Blue
+                array[[0, 1, y as usize, x as usize]] = g; // Green
+                array[[0, 2, y as usize, x as usize]] = r; // Red
             }
         }
 
@@ -296,7 +236,7 @@ impl FaceEngine {
                 (2, 5, 8), // Stride 32
             ];
 
-            let confidence_threshold = 0.5;
+            let confidence_threshold = 0.6;
 
             for (i, &stride) in strides.iter().enumerate() {
                 let (score_idx, box_idx, _) = indices[i];
@@ -408,30 +348,18 @@ impl FaceEngine {
     ) -> Result<Vec<f32>, String> {
         // Crop face region with some padding
         let padding = 0.2;
-        if img.width() == 0 || img.height() == 0
-            || !bbox.x.is_finite() || !bbox.y.is_finite()
-            || !bbox.width.is_finite() || !bbox.height.is_finite()
-            || bbox.width <= 0.0 || bbox.height <= 0.0
-        {
-            return Err("Invalid face bounding box".to_string());
-        }
-        let x = ((bbox.x - bbox.width * padding).max(0.0) as u32).min(img.width().saturating_sub(1));
-        let y = ((bbox.y - bbox.height * padding).max(0.0) as u32).min(img.height().saturating_sub(1));
-        let w = (bbox.width * (1.0 + 2.0 * padding)).max(1.0) as u32;
-        let h = (bbox.height * (1.0 + 2.0 * padding)).max(1.0) as u32;
+        let x = (bbox.x - bbox.width * padding).max(0.0) as u32;
+        let y = (bbox.y - bbox.height * padding).max(0.0) as u32;
+        let w = (bbox.width * (1.0 + 2.0 * padding)) as u32;
+        let h = (bbox.height * (1.0 + 2.0 * padding)) as u32;
 
-        let max_x = x.saturating_add(w).min(img.width());
-        let max_y = y.saturating_add(h).min(img.height());
-        let crop_w = max_x.saturating_sub(x);
-        let crop_h = max_y.saturating_sub(y);
-        if crop_w == 0 || crop_h == 0 {
-            return Err("Empty face crop".to_string());
-        }
+        let max_x = (x + w).min(img.width());
+        let max_y = (y + h).min(img.height());
 
         // Optimize: check if we can reuse the crop or if we need to resize
         // MobileFaceNet expects 112x112
         let target_size = 112;
-        let face_crop = img.crop_imm(x, y, crop_w, crop_h);
+        let face_crop = img.crop_imm(x, y, max_x - x, max_y - y);
         let rgb_buf;
         let rgb_face = if face_crop.width() == target_size && face_crop.height() == target_size {
             if let Some(buf) = face_crop.as_rgb8() {
@@ -576,7 +504,6 @@ impl FaceEngine {
             results.push(FaceData {
                 bbox: face,
                 embedding,
-                blur_score,
             });
         }
 
@@ -629,17 +556,6 @@ impl FaceEngine {
 
         // Variance
         m2 / (count as f32)
-    }
-
-    /// Quality score used to choose covers and representative samples:
-    /// 0.4 * confidence + 0.3 * sharpness + 0.3 * face size, each normalized.
-    pub(crate) fn quality_score(confidence: f32, blur_score: f32, face_min_side: f32) -> f32 {
-        let sharpness =
-            (blur_score / t_common::QUALITY_BLUR_SCORE_NORM).clamp(0.0, 1.0);
-        let size = (face_min_side / t_common::QUALITY_FACE_SIDE_NORM).clamp(0.0, 1.0);
-        t_common::QUALITY_CONFIDENCE_WEIGHT * confidence.clamp(0.0, 1.0)
-            + t_common::QUALITY_SHARPNESS_WEIGHT * sharpness
-            + t_common::QUALITY_SIZE_WEIGHT * size
     }
 
     /// Non-maximum suppression
@@ -702,14 +618,12 @@ pub fn run_face_indexing(
     let cancel_token = cancel_token_struct.0.clone();
     let status_token = status_token_struct.0.clone();
     let progress_token = progress_token_struct.0.clone();
-    // Use provided epsilon or the shared clustering threshold.
-    let epsilon = cluster_epsilon.unwrap_or(t_common::CLUSTER_DISTANCE_THRESHOLD);
-
-    let scan_library_id = crate::t_config::current_library_id()?;
+    // Use provided epsilon or default to 0.42
+    let epsilon = cluster_epsilon.unwrap_or(0.42);
 
     // Check if already running
     {
-        let mut running = status_token.lock().unwrap_or_else(|e| e.into_inner());
+        let mut running = status_token.lock().unwrap();
         if *running {
             return Err("Face indexing is already running".to_string());
         }
@@ -717,36 +631,28 @@ pub fn run_face_indexing(
     }
 
     // Reset cancellation flag
-    *cancel_token.lock().unwrap_or_else(|e| e.into_inner()) = false;
+    *cancel_token.lock().unwrap() = false;
 
     // Reset progress
     {
-        let mut progress = progress_token.lock().unwrap_or_else(|e| e.into_inner());
+        let mut progress = progress_token.lock().unwrap();
         progress.current = 0;
         progress.total = 0;
         progress.faces_found = 0;
         progress.phase = "indexing".to_string();
     }
 
-    struct FaceStatusGuard(Arc<Mutex<bool>>);
-    impl Drop for FaceStatusGuard {
-        fn drop(&mut self) {
-            let mut running = self.0.lock().unwrap_or_else(|e| e.into_inner());
-            *running = false;
-        }
-    }
-
     tauri::async_runtime::spawn(async move {
-        let _status_guard = FaceStatusGuard(status_token.clone());
         // 1. Initialization
         let reset_status = || {
-            let mut running = status_token.lock().unwrap_or_else(|e| e.into_inner());
-            *running = false;
+            if let Ok(mut running) = status_token.lock() {
+                *running = false;
+            }
         };
 
         // Load models if not already loaded
         {
-            let mut engine = face_state.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut engine = face_state.0.lock().unwrap();
             if !engine.is_loaded() {
                 if let Err(e) = engine.load_models(&app_handle) {
                     eprintln!("Failed to load face models: {}", e);
@@ -795,8 +701,6 @@ pub fn run_face_indexing(
         let total_files = processed_count + files.len();
         let mut total_faces = existing_faces_count;
         let mut current = processed_count;
-        let index_start = std::time::Instant::now();
-        let initial_processed = processed_count;
 
         // Init progress
         {
@@ -838,9 +742,7 @@ pub fn run_face_indexing(
         };
 
         for (file_id, file_path, width, height) in files {
-            if *cancel_token.lock().unwrap_or_else(|e| e.into_inner())
-                || crate::t_config::current_library_id().ok().as_deref() != Some(scan_library_id.as_str())
-            {
+            if *cancel_token.lock().unwrap() {
                 cancelled = true;
                 break;
             }
@@ -849,18 +751,12 @@ pub fn run_face_indexing(
 
             // Optimization: Try to use thumbnail first
             // We need to know if we used a thumbnail to scale the bbox
-            let thumb = crate::t_cmds::with_current_library(&scan_library_id, || {
-                t_sqlite::AThumb::fetch(file_id)
-            });
-            if crate::t_config::current_library_id().ok().as_deref() != Some(scan_library_id.as_str()) {
-                cancelled = true;
-                break;
-            }
+            let thumb = t_sqlite::AThumb::fetch(file_id);
             // Reading the online-only original would download it; retry once it is local.
             if !matches!(&thumb, Ok(Some(t)) if t.thumb_data.is_some()) && crate::t_utils::is_cloud_only_path(&file_path) {
                 continue;
             }
-            let mut engine = face_state.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut engine = face_state.0.lock().unwrap();
             let load_original = |engine: &mut FaceEngine| {
                 if !crate::t_utils::content_readable(&file_path) {
                     return Err("Skipped: the original is not local".to_string());
@@ -913,27 +809,13 @@ pub fn run_face_indexing(
                             })
                             .to_string();
 
-                            let quality_score = FaceEngine::quality_score(
-                                face_data.bbox.confidence,
-                                face_data.blur_score,
-                                face_data.bbox.width.min(face_data.bbox.height),
-                            );
                             match t_sqlite::Face::add_with_conn(
                                 &db_conn,
                                 file_id,
                                 &bbox_json,
                                 &face_data.embedding,
                             ) {
-                                Ok(face_id) => {
-                                    if let Err(e) = db_conn.execute(
-                                        "UPDATE faces SET quality_score = ?1, embedding_version = 1
-                                         WHERE id = ?2",
-                                        rusqlite::params![quality_score, face_id],
-                                    ) {
-                                        eprintln!("Failed to store face quality: {}", e);
-                                    }
-                                    total_faces += 1;
-                                }
+                                Ok(_) => total_faces += 1,
                                 Err(e) => eprintln!("Failed to store face: {}", e),
                             }
                         }
@@ -968,19 +850,6 @@ pub fn run_face_indexing(
                     }),
                 );
             }
-            let session_done = current.saturating_sub(initial_processed);
-            if session_done > 0 && (session_done % 100 == 0 || current == total_files) {
-                let elapsed = index_start.elapsed().as_secs_f64();
-                let rate = if elapsed > 0.0 { session_done as f64 / elapsed } else { 0.0 };
-                println!(
-                    "[face-index] progress={}/{} faces={} elapsed={:.1}s ({:.1} img/s)",
-                    current, total_files, total_faces, elapsed, rate
-                );
-            }
-            if current % 20 == 0 {
-                // Give foreground reads and edits a scheduling opportunity.
-                std::thread::yield_now();
-            }
         }
 
         if cancelled {
@@ -998,7 +867,7 @@ pub fn run_face_indexing(
 
         // 4. Clustering
         {
-            let mut progress = progress_token.lock().unwrap_or_else(|e| e.into_inner());
+            let mut progress = progress_token.lock().unwrap();
             progress.phase = "clustering".to_string();
         }
 
@@ -1013,34 +882,30 @@ pub fn run_face_indexing(
         );
 
         let cancel_token_cluster = cancel_token.clone();
-        let cluster_library_id = scan_library_id.clone();
-        let total_persons = match crate::t_cmds::with_current_library(&scan_library_id, || {
-            t_cluster::cluster_faces(
-                epsilon,
-                |progress| {
-                    let _ = app_handle.emit(
-                        "cluster_progress",
-                        serde_json::json!({
-                            "phase": progress.phase,
-                            "current": progress.current,
-                            "total": progress.total,
-                        }),
-                    );
-                },
-                || {
-                    *cancel_token_cluster.lock().unwrap_or_else(|e| e.into_inner())
-                        || crate::t_config::current_library_id().ok().as_deref() != Some(cluster_library_id.as_str())
-                },
-            )
-        }) {
+        let total_persons = match t_cluster::cluster_faces(
+            epsilon,
+            |progress| {
+                let _ = app_handle.emit(
+                    "cluster_progress",
+                    serde_json::json!({
+                        "phase": progress.phase,
+                        "current": progress.current,
+                        "total": progress.total,
+                    }),
+                );
+            },
+            || {
+                // Check if user has cancelled
+                *cancel_token_cluster.lock().unwrap()
+            },
+        ) {
             Ok(count) => count,
             Err(e) => {
                 eprintln!("Clustering failed: {}", e);
                 0
             }
         };
-        let cancelled_during_cluster = *cancel_token.lock().unwrap_or_else(|e| e.into_inner())
-            || crate::t_config::current_library_id().ok().as_deref() != Some(scan_library_id.as_str());
+        let cancelled_during_cluster = *cancel_token.lock().unwrap();
 
         // 5. Finished
         let _ = app_handle.emit(
@@ -1055,20 +920,4 @@ pub fn run_face_indexing(
     });
 
     Ok(())
-}
-
-#[cfg(test)]
-mod quality_score_tests {
-    use super::*;
-
-    #[test]
-    fn quality_score_uses_confidence_sharpness_and_face_size() {
-        let score = FaceEngine::quality_score(0.5, 250.0, 100.0);
-        assert!((score - 0.5).abs() < 1e-6);
-        // Sharpness and size are capped at 1.0 each.
-        let best = FaceEngine::quality_score(1.0, 5_000.0, 5_000.0);
-        assert!((best - 1.0).abs() < 1e-6);
-        let low = FaceEngine::quality_score(0.0, 0.0, 0.0);
-        assert_eq!(low, 0.0);
-    }
 }

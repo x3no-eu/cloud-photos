@@ -1,7 +1,7 @@
 {
-  "productName": "Lap",
-  "version": "0.4.2",
-  "identifier": "com.julyx10.lap",
+  "productName": "Cloud Photos",
+  "version": "0.4.3",
+  "identifier": "local.cloudphotos",
   "build": {
     "beforeBuildCommand": "pnpm --dir ../src-vite build",
     "beforeDevCommand": "pnpm --dir ../src-vite dev",
@@ -9,12 +9,12 @@
     "frontendDist": "../src-vite/dist"
   },
   "app": {
-    "withGlobalTauri": false,
+    "withGlobalTauri": true,
     "macOSPrivateApi": true,
     "windows": [
       {
         "label": "main",
-        "title": "",
+        "title": "Cloud Photos",
         "width": 1200,
         "height": 800,
         "resizable": true,
@@ -26,21 +26,6 @@
       }
     ],
     "security": {
-      "csp": {
-        "default-src": "'self'",
-        "script-src": "'self'",
-        "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' data: blob: asset: http://asset.localhost thumb: preview: http://thumb.localhost http://preview.localhost http://127.0.0.1:* https://tile.openstreetmap.org https://server.arcgisonline.com https://*.tianditu.gov.cn",
-        "media-src": "'self' data: blob: asset: http://asset.localhost http://127.0.0.1:*",
-        "connect-src": "'self' data: blob: ipc: http://ipc.localhost asset: http://asset.localhost thumb: preview: http://thumb.localhost http://preview.localhost http://127.0.0.1:*",
-        "font-src": "'self' data:",
-        "worker-src": "'self' blob:",
-        "object-src": "'none'",
-        "base-uri": "'none'",
-        "frame-src": "'none'",
-        "form-action": "'none'"
-      },
-      "dangerousDisableAssetCspModification": ["style-src"],
       "capabilities": [
         "default"
       ],
@@ -66,27 +51,12 @@
     "macOS": {
       "entitlements": "Entitlements.plist"
     },
-    "fileAssociations": [
-      {
-        "ext": ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "jxl", "tif", "tiff", "bmp"],
-        "name": "Image File",
-        "role": "Viewer"
-      },
-      {
-        "ext": ["dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"],
-        "name": "RAW Image File",
-        "role": "Viewer"
-      },
-      {
-        "ext": ["mp4", "mov", "mkv", "webm"],
-        "name": "Video File",
-        "role": "Viewer"
-      }
-    ],
     "active": true,
-    "category": "Photography",
-    "targets": "all",
-    "createUpdaterArtifacts": true,
+    "category": "Graphics and Design",
+    "targets": [
+      "app"
+    ],
+    "createUpdaterArtifacts": false,
     "icon": [
       "icons/icon.png",
       "icons/icon.ico",
@@ -98,12 +68,5 @@
       "../THIRD_PARTY_NOTICES.txt": "licenses/THIRD_PARTY_NOTICES.txt"
     }
   },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://github.com/julyx10/lap/releases/latest/download/latest.json"
-      ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUzMEQ0QzM2RTRDOUNEMjUKUldRbHpjbmtOa3dOVXlBYm0rYk9lY2FtVGpzWTJ2NkRqdUtSOEN4eUxwRlVTaUlVbkJ4aHhQS3gK"
-    }
-  }
+  "plugins": {}
 }

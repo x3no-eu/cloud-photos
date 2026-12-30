@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: December 19, 2026
+Last updated: May 2, 2026
 
 ## Overview
 
@@ -45,13 +45,14 @@ Lap includes Aptabase, a privacy-first analytics service, in its backend. It is 
 
 Aptabase runs only on the Rust backend. The frontend does not record or send any user behavior events — no clicks, no navigation tracking, no feature usage analytics.
 
-When enabled, Lap sends a single app-lifecycle event:
+When enabled, Lap sends exactly two app-lifecycle events:
 
 - App started
+- App exited
 
-This event carries only the Lap version, device platform, and operating system. No coarse region or IP-derived location is stored or surfaced by the analytics service.
+Each event carries only the Lap version, device platform, and operating system. No coarse region or IP-derived location is stored or surfaced by the analytics service.
 
-This event is strictly anonymous. It contains no user identifiers, session IDs, or device fingerprints. Aptabase does not use cookies or tracking pixels, and events are not correlated across sessions.
+These events are strictly anonymous. They contain no user identifiers, session IDs, or device fingerprints. Aptabase does not use cookies or tracking pixels, and events are not correlated across sessions.
 
 **Lap does not and will never send** your photos, videos, folder paths, filenames, search queries, tags, ratings, comments, EXIF data, embeddings, face clusters, thumbnails, previews, database contents, or any other library data.
 

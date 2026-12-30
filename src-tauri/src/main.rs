@@ -10,8 +10,7 @@
  * author:  julyx10
  * date:    2024-08-08
  */
-use tauri::{Emitter, Manager};
-use tauri_plugin_aptabase::EventTracker;
+use tauri::Manager;
 
 mod metadata;
 mod t_ai;
@@ -29,14 +28,11 @@ mod t_heif;
 mod t_http;
 mod t_affinity;
 mod t_image;
-mod t_image_edits;
-mod t_dng_preview;
 mod t_af_area;
 mod t_jpeg;
 mod t_jxl;
 mod t_lens;
 mod t_libraw;
-mod t_log;
 mod t_raw_display;
 mod t_menu;
 mod t_migration;
@@ -56,62 +52,23 @@ mod t_video;
 /// The main function is the entry point for the Tauri application.
 #[tokio::main]
 async fn main() {
-    let context = tauri::generate_context!();
-    t_config::set_app_identifier(&context.config().identifier);
-    t_log::init();
+    std::panic::set_hook(Box::new(|panic_info| {
+        eprintln!("Unhandled panic: {}", panic_info);
+    }));
 
     let startup = t_startup::StartupState::default();
     let builder = tauri::Builder::default();
     let builder = t_protocol::register_protocols(builder);
 
-    let aptabase_enabled = option_env!("APTABASE_KEY")
-        .filter(|k| !k.is_empty())
-        .is_some();
-
-    let builder = match option_env!("APTABASE_KEY").filter(|k| !k.is_empty()) {
-        Some(key) => builder.plugin(tauri_plugin_aptabase::Builder::new(key).build()),
-        None => builder,
-    };
-
-    let window_state_flags = tauri_plugin_window_state::StateFlags::all()
-        & !tauri_plugin_window_state::StateFlags::VISIBLE;
-    // Windows preview fullscreen is temporary and is owned by the frontend.
-    // Restoring it here can leave the window in fullscreen state at startup.
-    #[cfg(target_os = "windows")]
-    let window_state_flags =
-        window_state_flags & !tauri_plugin_window_state::StateFlags::FULLSCREEN;
-
-    #[cfg(target_os = "windows")]
-    let builder = builder.plugin(
-        tauri::plugin::Builder::<_, ()>::new("fullscreen-client-area")
-            .on_window_ready(|window| {
-                if matches!(window.label(), "main" | "imageviewer" | "standalone-viewer") {
-                    if let Err(error) = window.hwnd().map_err(std::io::Error::other)
-                        .and_then(windows_fullscreen::install)
-                    {
-                        eprintln!("Failed to install fullscreen client area handler: {error}");
-                    }
-                }
-            })
-            .build(),
-    );
-
-    let standalone_launch_path = std::env::args()
-        .skip(1)
-        .find(|arg| {
-            !arg.starts_with('-') && {
-                let p = std::path::Path::new(arg);
-                p.is_file() && t_cmds::classify_standalone_file_type(p).is_some()
-            }
-        });
-    let is_standalone_launch = standalone_launch_path.is_some();
 
     let run_result = builder
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 // Let the frontend show the window after its first themed render.
-                .with_state_flags(window_state_flags)
-                .with_denylist(&["standalone-viewer"])
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
                 .build(),
         )
         .plugin(tauri_plugin_shell::init())
@@ -119,11 +76,8 @@ async fn main() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
+
         .manage(startup)
-        .manage(t_cmds::StandaloneLaunchState(std::sync::Mutex::new(
-            standalone_launch_path.clone(),
-        )))
         .manage(t_video::VideoManager::default())
         .manage(t_ai::AiState(std::sync::Mutex::new(t_ai::AiEngine::new())))
         .manage(t_face::FaceState(std::sync::Arc::new(
@@ -151,15 +105,16 @@ async fn main() {
         )))
         .manage(t_dedup::DedupState::default())
         .manage(t_similar::SimilarState::default())
-        .setup(move |_app| {
+        .setup(|_app| {
             t_startup::mark(&_app.handle(), "setup-started");
             t_video::init_ffmpeg_path(&_app.handle());
+            t_config::set_app_identifier(&_app.config().identifier);
             t_menu::install_app_menu(&_app.handle())?;
 
             #[cfg(not(target_os = "macos"))]
             if let Some(window) = _app.get_webview_window("main") {
                 if let Err(e) = window.set_decorations(false) {
-                    t_log::warn("window", &format!("Failed to disable main window decorations: {e}"));
+                    eprintln!("Failed to disable main window decorations: {}", e);
                 }
             }
 
@@ -172,49 +127,26 @@ async fn main() {
             t_startup::mark(&_app.handle(), "database-started");
             // Create the database on startup
             match t_sqlite::create_db() {
-                Ok(()) => {
-                    t_startup::mark(&_app.handle(), "database-ready");
-                    if let Ok(cfg) = t_config::load_app_config() {
-                        metadata::xmp::set_xmp_sidecar_use_basename(
-                            cfg.xmp_sidecar_naming == "basename",
-                        );
-                        metadata::google_takeout::set_google_takeout_import_enabled(
-                            cfg.import_google_takeout_json,
-                        );
-                    }
-                    if !is_standalone_launch {
-                        if let Ok(library_id) = t_config::current_library_id() {
-                            t_utils::spawn_background_embedding_worker(_app.handle().clone(), library_id);
-                        }
-                    }
-                }
+                Ok(()) => t_startup::mark(&_app.handle(), "database-ready"),
                 Err(error) => {
                     t_startup::mark(&_app.handle(), "database-failed");
-                    t_log::error("startup", &format!("Failed to initialize database: {error}"));
+                    eprintln!("Failed to initialize database: {}", error);
                 }
             }
-
-            metadata::xmp::writeback::start(_app.handle().clone());
 
             // Cleanup video cache
             t_video::init_video_cache(&_app.handle());
 
             if !t_sqlite::is_database_corrupted() {
                 if let Err(e) = t_utils::restore_album_scopes(&_app.handle()) {
-                    t_log::warn("startup", &format!("Failed to restore asset scopes: {e}"));
+                    eprintln!("Failed to restore asset scopes: {}", e);
                 }
             }
             if let Err(error) = t_http::init_original_media_server(_app.handle()) {
-                t_log::error("startup", &format!("Failed to initialize original media server: {error}"));
+                eprintln!("Failed to initialize original media server: {error}");
             }
 
             t_startup::mark(&_app.handle(), "setup-ready");
-            if is_standalone_launch {
-                if let Some(main_win) = _app.get_webview_window("main") {
-                    let _ = main_win.hide();
-                }
-                open_standalone_viewer_window(&_app.handle());
-            }
 
             // Open devtools in development mode
             // #[cfg(debug_assertions)] // only include this block in debug builds
@@ -264,8 +196,7 @@ async fn main() {
         .on_menu_event(|app, event| {
             t_menu::handle_menu_event(app, event);
         })
-        .invoke_handler(t_log::trace_invokes(tauri::generate_handler![
-            t_log::log_frontend_error,
+        .invoke_handler(tauri::generate_handler![
             t_startup::record_startup_stage,
             t_startup::finish_startup,
             t_startup::get_ai_initialization_status,
@@ -273,12 +204,6 @@ async fn main() {
             t_drag::cancel_file_drag,
             // library
             t_cmds::get_app_config,
-            t_cmds::get_standalone_launch_path,
-            t_cmds::list_standalone_directory_files,
-            t_cmds::get_standalone_file_metadata,
-            t_cmds::load_gpx_tracks,
-            t_cmds::open_main_window,
-            t_cmds::get_system_theme,
             t_cmds::get_system_region_locale,
             t_cmds::get_supported_format_extensions,
             t_cmds::get_ffmpeg_backed_image_extensions,
@@ -300,7 +225,6 @@ async fn main() {
             t_cmds::switch_library,
             t_cmds::is_database_corrupted,
             t_cmds::get_library_info,
-            t_cmds::get_thumbnail_cache_size,
             t_cmds::save_library_state,
             t_cmds::get_library_state,
             t_cmds::get_current_library_state,
@@ -309,13 +233,9 @@ async fn main() {
             t_cmds::get_all_album_folders,
             t_cmds::generate_directory_thumbnails,
             t_cmds::get_album,
-            t_cmds::preview_album_relink,
-            t_cmds::cancel_album_relink,
-            t_cmds::relink_album,
             t_cmds::check_album_accessibility,
             t_cmds::recount_album,
             t_cmds::get_album_visible_counts,
-            t_cmds::get_album_scan_counts,
             t_cmds::add_album,
             t_cmds::edit_album,
             t_cmds::remove_album,
@@ -324,6 +244,7 @@ async fn main() {
             t_cmds::index_album,
             t_cmds::cancel_indexing,
             t_cmds::get_index_recovery_info,
+            t_cmds::clear_index_recovery_info,
             // folder
             t_cmds::select_folder,
             t_cmds::fetch_folder,
@@ -389,8 +310,6 @@ async fn main() {
             t_cmds::get_folder_thumb_count,
             // file operations
             t_cmds::edit_image,
-            t_image_edits::load_image_versions,
-            t_image_edits::change_image_version,
             t_cmds::render_montage,
             t_cmds::copy_edited_image,
             t_cmds::copy_images,
@@ -416,11 +335,6 @@ async fn main() {
             t_cmds::delete_db_file,
             t_cmds::batch_delete_files,
             // file metadata
-            t_cmds::preview_geo_location,
-            t_cmds::get_geo_i18n,
-            t_cmds::search_geo_locations,
-            t_cmds::preview_native_capture,
-            t_cmds::edit_capture_metadata,
             t_cmds::edit_file_metadata,
             t_cmds::clean_unused_thumbnail_cache,
             t_cmds::get_file_thumb,
@@ -456,18 +370,7 @@ async fn main() {
             // xmp
             t_cmds::get_xmp_import_settings,
             t_cmds::set_xmp_import_settings,
-            t_cmds::get_xmp_person_group_mapping,
-            t_cmds::set_xmp_person_group_mapping,
-            t_cmds::get_xmp_sidecar_naming,
-            t_cmds::set_xmp_sidecar_naming,
-            t_cmds::get_google_takeout_import,
-            t_cmds::set_google_takeout_import,
             t_cmds::save_xmp_metadata,
-            t_cmds::has_xmp_sidecar,
-            t_cmds::read_xmp_metadata,
-            t_cmds::get_xmp_writeback_status,
-            t_cmds::set_xmp_auto_write,
-            t_cmds::resolve_xmp_writeback,
             // tag
             t_cmds::get_all_tags,
             t_cmds::get_tag_counts,
@@ -477,9 +380,7 @@ async fn main() {
             t_cmds::get_tag_subtree_info,
             t_cmds::rename_tag,
             t_cmds::delete_tag,
-            t_cmds::delete_tags,
             t_cmds::get_tags_for_file,
-            t_cmds::get_card_labels,
             t_cmds::add_tag_to_file,
             t_cmds::remove_tag_from_file,
             t_cmds::get_tag_selection_counts,
@@ -503,7 +404,6 @@ async fn main() {
             t_cmds::download_multilingual_image_search_model,
             t_cmds::cancel_multilingual_image_search_model_download,
             t_cmds::generate_embedding,
-            t_cmds::suggest_tags_for_file,
             t_cmds::search_similar_images,
             // person (face recognition)
             t_cmds::index_faces,
@@ -513,27 +413,7 @@ async fn main() {
             t_cmds::get_face_stats,
             t_cmds::get_persons,
             t_cmds::get_persons_page,
-            t_cmds::get_person_groups,
-            t_cmds::create_person_group,
-            t_cmds::rename_person_group,
-            t_cmds::delete_person_group,
-            t_cmds::reorder_person_groups,
-            t_cmds::set_person_groups,
-            t_cmds::get_person_group_memberships,
-            t_cmds::merge_persons,
-            t_cmds::remove_faces_from_person,
-            t_cmds::reassign_faces,
-            t_cmds::add_manual_face,
-            t_cmds::get_face_action_undo_snapshot,
-            t_cmds::undo_face_action,
-            t_cmds::ignore_faces,
-            t_cmds::set_person_hidden,
-            t_cmds::set_person_pinned,
-            t_cmds::set_person_cover_face,
-            t_cmds::get_file_faces,
-            t_cmds::search_person_names,
             t_cmds::rename_person,
-            t_cmds::set_person_birth_date,
             t_cmds::delete_person,
             t_cmds::get_faces_for_file,
             t_af_area::get_af_areas,
@@ -566,47 +446,19 @@ async fn main() {
             t_cmds::backup_databases,
             t_cmds::parse_backup_file,
             t_cmds::restore_databases,
-        ]))
-        .build(context);
+        ])
+        .build(tauri::generate_context!());
 
     match run_result {
         Ok(app) => {
             app.run(move |app_handle, event| match event {
                 tauri::RunEvent::Ready => {
-                    t_log::info("app", "Application ready");
-                    if aptabase_enabled {
-                        let _ = app_handle.track_event("app_started", None);
-                    }
+
                 }
                 tauri::RunEvent::Exit { .. } => {
-                    t_log::info("app", "Application exiting");
-                    metadata::xmp::writeback::shutdown();
-                    t_utils::clear_active_index_markers_on_exit();
-                    t_log::flush_pending();
+
                 }
 
-                // macOS: opening a media file via Finder "Open With" or default app.
-                #[cfg(target_os = "macos")]
-                tauri::RunEvent::Opened { urls } => {
-                    if let Some(path) = urls.into_iter().find_map(|url| {
-                        let p = url.to_file_path().ok()?;
-                        (p.is_file() && t_cmds::classify_standalone_file_type(&p).is_some())
-                            .then(|| p.to_string_lossy().into_owned())
-                    }) {
-                        if let Some(state) = app_handle.try_state::<t_cmds::StandaloneLaunchState>() {
-                            if let Ok(mut guard) = state.0.lock() {
-                                *guard = Some(path.clone());
-                            }
-                        }
-                        if let Some(win) = app_handle.get_webview_window("standalone-viewer") {
-                            let _ = win.emit("standalone-open-file", path);
-                            let _ = win.show();
-                            let _ = win.set_focus();
-                        } else {
-                            open_standalone_viewer_window(app_handle);
-                        }
-                    }
-                }
                 // macOS: clicking the Dock icon of a running app reopens it.
                 // When the main window is hidden (closed-to-hide), show it again.
                 #[cfg(target_os = "macos")]
@@ -620,92 +472,7 @@ async fn main() {
             });
         }
         Err(err) => {
-            t_log::error("app", &format!("Error while running application: {err}"));
-            t_log::flush_pending();
+            eprintln!("Error while running application: {}", err);
         }
-    }
-}
-
-fn open_standalone_viewer_window(app_handle: &tauri::AppHandle) {
-    if let Some(win) = app_handle.get_webview_window("standalone-viewer") {
-        let _ = win.show();
-        let _ = win.unminimize();
-        let _ = win.set_focus();
-        return;
-    }
-    let builder = tauri::WebviewWindowBuilder::new(
-        app_handle,
-        "standalone-viewer",
-        tauri::WebviewUrl::App("/image-viewer?standalone=1".into()),
-    )
-    .title("Lap")
-    .inner_size(1200.0, 800.0)
-    .min_inner_size(800.0, 600.0)
-    .resizable(true)
-    .visible(false);
-    #[cfg(target_os = "macos")]
-    let builder = builder
-        .decorations(true)
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true)
-        .accept_first_mouse(true);
-    #[cfg(not(target_os = "macos"))]
-    let builder = builder.decorations(false).transparent(true);
-    match builder.build() {
-        Ok(window) => {
-            let handle = app_handle.clone();
-            window.on_window_event(move |event| {
-                if let tauri::WindowEvent::Destroyed = event {
-                    let main_visible = handle
-                        .get_webview_window("main")
-                        .and_then(|w| w.is_visible().ok())
-                        .unwrap_or(false);
-                    if !main_visible {
-                        handle.exit(0);
-                    }
-                }
-            });
-        }
-        Err(err) => {
-            t_log::error("window", &format!("Failed to open standalone viewer window: {err}"));
-        }
-    }
-}
-
-#[cfg(target_os = "windows")]
-mod windows_fullscreen {
-    use windows::Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
-        UI::{
-            Shell::{DefSubclassProc, SetWindowSubclass},
-            WindowsAndMessaging::{GetWindowLongW, GWL_STYLE, WM_NCCALCSIZE, WS_CAPTION},
-        },
-    };
-
-    pub(super) fn install(hwnd: HWND) -> std::io::Result<()> {
-        if unsafe { SetWindowSubclass(hwnd, Some(fullscreen_client_area), 1, 0) }.as_bool() {
-            Ok(())
-        } else {
-            Err(std::io::Error::last_os_error())
-        }
-    }
-
-    unsafe extern "system" fn fullscreen_client_area(
-        hwnd: HWND,
-        message: u32,
-        wparam: WPARAM,
-        lparam: LPARAM,
-        _: usize,
-        _: usize,
-    ) -> LRESULT {
-        if message == WM_NCCALCSIZE && wparam.0 != 0 {
-            let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
-            // Tao keeps WS_CAPTION for normal undecorated windows and removes it
-            // for fullscreen. Skip Tao's maximized work-area clipping in that mode.
-            if style & WS_CAPTION.0 == 0 {
-                return LRESULT(0);
-            }
-        }
-        unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
     }
 }

@@ -190,91 +190,12 @@ export function useAppUpdater(localeMsg: Ref<any>, options: AppUpdaterOptions = 
     }
   }
 
-  async function checkForUpdates(manual = false) {
-    if (isCheckingUpdate.value || isInstallingUpdate.value) return;
-
-    if (!manual) {
-      const lastCheck = localStorage.getItem(UPDATE_CHECK_KEY);
-      if (lastCheck && Date.now() - Number(lastCheck) < UPDATE_CHECK_INTERVAL) {
-        return;
-      }
-    }
-
-    isCheckingUpdate.value = true;
-    checkError.value = '';
-    resetPendingUpdateState();
-    resetDownloadProgress();
-
-    try {
-      const update = await checkWithTimeout();
-      localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
-      if (!update) {
-        if (manual && !silent) {
-          toast.info(localeMsg.value.settings.about.auto_update.latest_version, { placement: toastPlacement });
-        }
-        return;
-      }
-
-      updateAvailable.value = true;
-      updateVersion.value = update.version;
-      currentUpdate = update;
-      if (!silent) {
-        toast.info(
-          localeMsg.value.settings.about.auto_update.new_version_available.replace('{version}', update.version),
-          { placement: toastPlacement }
-        );
-      }
-    } catch (error: unknown) {
-      const rawMessage = extractRawErrorMessage(error);
-      const platformUnavailable = /None of the fallback platforms .* were found in the response `platforms` object/i.test(rawMessage)
-        || /the platform `[^`]+` was not found in the response `platforms` object/i.test(rawMessage);
-      const message = platformUnavailable
-        ? localeMsg.value.settings.about.auto_update.platform_unavailable
-        : getErrorMessage(error, localeMsg.value.settings.about.auto_update.failed_check);
-      console.error('Failed to check for updates:', error);
-      checkError.value = message;
-      if (manual && !silent) {
-        toast.error(message, { placement: toastPlacement });
-      }
-    } finally {
-      isCheckingUpdate.value = false;
-    }
+  async function checkForUpdates(_manual = false) {
+    return;
   }
 
   async function installAvailableUpdate() {
-    if (isInstallingUpdate.value) return;
-
-    if (isUpdateReadyToRestart.value) {
-      try {
-        await relaunch();
-      } catch (error: unknown) {
-        const message = getErrorMessage(error, localeMsg.value.settings.about.auto_update.failed_install);
-        console.error('Failed to relaunch after update:', error);
-        toast.error(message, { placement: toastPlacement });
-      }
-      return;
-    }
-
-    if (!currentUpdate) return;
-
-    try {
-      isInstallingUpdate.value = true;
-      resetDownloadProgress();
-      if (!silent) {
-        toast.info(localeMsg.value.settings.about.auto_update.downloading_update, { placement: toastPlacement });
-      }
-      await currentUpdate.downloadAndInstall(handleDownloadEvent);
-      markUpdateReadyToRestart();
-      toast.success(localeMsg.value.settings.about.auto_update.update_installed_waiting_restart, { placement: toastPlacement });
-    } catch (error: unknown) {
-      resetDownloadProgress();
-      const message = getErrorMessage(error, localeMsg.value.settings.about.auto_update.failed_install);
-      console.error('Failed to install update:', error);
-      toast.error(message, { placement: toastPlacement });
-    } finally {
-      resetDownloadProgress();
-      isInstallingUpdate.value = false;
-    }
+    return;
   }
 
   async function handleUpdateAction() {
@@ -292,7 +213,7 @@ export function useAppUpdater(localeMsg: Ref<any>, options: AppUpdaterOptions = 
     await checkForUpdates(true);
   }
 
-  loadReleaseNoteState();
+
 
   return {
     updateAvailable,

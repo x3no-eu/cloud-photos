@@ -2,7 +2,6 @@
   <div ref="dropdown" class="relative inline-block text-left">
 
     <!-- Dropdown Trigger -->
-    <slot name="trigger" :toggle="toggleDropdown">
     <button tabindex="-1"
       :title="title"
       class="flex items-center outline-none rounded-box transition-colors duration-300 whitespace-nowrap"
@@ -25,14 +24,13 @@
       <slot name="trigger-suffix" />
       <IconArrowDown v-if="!iconOnly" class="w-3 h-3 shrink-0 opacity-50" />
     </button>
-    </slot>
 
     <!-- Dropdown Menu -->
     <teleport to="body">
       <transition name="fade">
         <div v-if="isDropDown"
           ref="menu"
-          class="menu mt-1 ui-popover absolute z-500"
+          class="menu mt-1 text-base-content/70 bg-base-200/80 backdrop-blur-md border border-base-content/30 absolute rounded-box shadow-lg z-500"
           :style="menuStyle"
         >
           <!-- menu group 1 -->
@@ -182,10 +180,6 @@ watch(() => props.defaultIndex, (value) => {
 
 watch(() => props.defaultExtendIndex, (value) => {
   extendIndex.value = value;
-});
-
-watch(() => props.disabled, (disabled) => {
-  if (disabled) isDropDown.value = false;
 });
 
 onMounted(() => {

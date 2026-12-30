@@ -1,0 +1,2 @@
+CFBundleDisplayName = "Cloud Photos";
+NSAppleEventsUsageDescription = "Finder przenosi pliki do Kosza, aby można było je przywrócić.";

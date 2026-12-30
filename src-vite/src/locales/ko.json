@@ -1,9 +1,10 @@
 {
   "sidebar": {
-    "show_sidebar": "사이드바 보이기",
-    "hide_sidebar": "사이드바 숨기기",
+    "home": "홈",
     "library": "라이브러리",
     "album": "앨범",
+    "search": "검색",
+    "rating": "평점",
     "tag": "태그",
     "calendar": "달력",
     "location": "위치",
@@ -16,21 +17,26 @@
     "title": "컬렉션",
     "add": "새 컬렉션",
     "edit_collections": "컬렉션 편집",
+    "recent": "최근 사용한 컬렉션",
     "search": "컬렉션 검색",
+    "enter_new_collection_name": "새 컬렉션 이름",
     "not_found": "컬렉션을 찾을 수 없습니다",
     "name_exists": "같은 이름의 컬렉션이 이미 있습니다",
     "name_save_failed": "컬렉션 이름을 저장할 수 없습니다",
     "default_name": "컬렉션 {index}",
+    "expand": "펼치기",
+    "collapse": "접기",
     "rename": "이름 변경",
     "reorder": "순서 변경",
-    "delete": "제거",
-    "delete_confirm_title": "컬렉션 제거",
-    "delete_confirm_message": "\"{name}\"을 제거할까요? 컬렉션의 파일은 삭제되지 않습니다.",
-    "delete_confirm_ok": "제거",
+    "delete": "삭제",
+    "delete_confirm_title": "컬렉션 삭제",
+    "delete_confirm_message": "\"{name}\"을 삭제할까요? 컬렉션의 파일은 삭제되지 않습니다.",
+    "delete_confirm_ok": "삭제",
     "empty_content": "컬렉션이 비어 있습니다",
     "drop_here": "여기에 파일 드롭",
     "drop_action": "추가",
     "drop_title_hint": "추가하려면 드롭",
+    "empty_drop_hint": "항목을 컬렉션으로 드래그하여 추가하세요.",
     "added_toast": "{count}개 항목을 컬렉션에 추가했습니다",
     "add_failed_toast": "{count}개 컬렉션에 항목을 추가할 수 없습니다",
     "already_exists_toast": "{count}개 항목이 이미 컬렉션에 있습니다",
@@ -38,51 +44,16 @@
     "clear_confirm_title": "컬렉션 비우기",
     "clear_confirm_message": "\"{name}\"에서 모든 파일을 제거하시겠습니까? 파일 자체는 삭제되지 않습니다.",
     "clear_confirm_ok": "비우기",
-    "removed_toast": "{count}개 항목을 컬렉션에서 제거했습니다",
-    "quick_collection": "빠른 컬렉션",
-    "set_quick": "빠른 컬렉션으로 설정",
-    "unset_quick": "빠른 컬렉션 해제",
-    "quick_not_set": "빠른 컬렉션이 설정되지 않았습니다. 컬렉션 메뉴에서 설정하세요.",
-    "quick_added": "\"{name}\" 컬렉션에 추가됨",
-    "quick_added_many": "{count}개 항목을 \"{name}\" 컬렉션에 추가함",
-    "quick_removed": "\"{name}\" 컬렉션에서 제거됨",
-    "quick_removed_many": "{count}개 항목을 \"{name}\" 컬렉션에서 제거함"
+    "removed_toast": "{count}개 항목을 컬렉션에서 제거했습니다"
   },
   "library": {
     "all_files": "모든 파일",
     "on_this_day": "과거의 오늘",
-    "recently_added": "최근 추가됨",
+    "review": "검토",
     "database_corrupted": "이 라이브러리의 데이터베이스가 손상되었습니다",
-    "database_corrupted_hint": "다른 라이브러리로 전환해 보세요"
+    "database_corrupted_hint": "다른 라이브러리로 전환해 보세요."
   },
   "album": {
-    "folder_unscanned": "아직 스캔되지 않았습니다. 이 폴더를 열어 스캔하세요.",
-    "relink": {
-      "title": "앨범 다시 연결",
-      "action": "다시 연결",
-      "unavailable_hint": "현재 위치를 사용할 수 없습니다. 폴더가 이동한 경우 다시 연결을 사용하여 위치를 업데이트하세요",
-      "current": "현재 위치",
-      "summary": "{files} 파일 · {folders} 폴더 · {size} (카탈로그 레코드)",
-      "new_location": "새 위치",
-      "change": "변경…",
-      "choose": "폴더 선택…",
-      "errors": {
-        "changed": "앨범 위치가 변경되었습니다. 다시 연결 창을 열고 다시 시도하세요.",
-        "catalog": "앨범 기록을 읽을 수 없습니다. 다시 시도하세요.",
-        "unavailable": "선택한 폴더 또는 해당 폴더의 파일을 읽을 수 없습니다. 접근 권한을 확인하고 다시 시도하세요.",
-        "same": "다른 폴더를 선택하세요.",
-        "overlap": "이 위치는 다른 앨범과 겹칩니다. 다른 폴더를 선택하세요.",
-        "scan": "다시 연결하기 전에 앨범 스캔을 완료하거나 취소하세요.",
-        "cancelled": "확인이 취소되었습니다.",
-        "failed": "작업을 완료할 수 없습니다. 다시 시도하세요."
-      },
-      "comparison": "{matched}개 파일이 일치하고, {changed}개는 크기가 다르며, {missing}개가 누락되었고, {added}개가 새 항목입니다.",
-      "checking": "파일 {checked}개 확인됨…",
-      "zero": "일치하는 파일이 없습니다. 이해했으며 이 위치에 다시 연결하겠습니다.",
-      "hint": "이 앨범을 새 폴더에 다시 연결하면서 구성과 메타데이터를 유지합니다",
-      "saving": "다시 연결 중…",
-      "success": "앨범 위치가 업데이트되었습니다"
-    },
     "drop": {
       "add": "폴더를 드래그하여 추가",
       "separate": "파일과 폴더를 따로 드래그하세요.",
@@ -99,11 +70,13 @@
     "add_smart_album": "새 스마트 앨범",
     "folder_unavailable": {
       "title": "폴더를 사용할 수 없음",
-      "description": "저장 장치를 다시 연결하거나 폴더 위치를 확인하세요"
+      "description": "저장 장치를 다시 연결하거나 폴더 위치를 확인하세요."
+    },
+    "folder_not_found": {
+      "title": "폴더를 찾을 수 없음",
+      "description": "폴더가 이동되었거나 삭제되었을 수 있습니다. 상위 폴더를 새로 고치세요."
     },
     "edit": {
-      "scan_immediately": "추가한 직후 스캔",
-      "scan_immediately_hint": "선택하면 앨범을 추가한 직후 모든 파일을 스캔합니다. 그렇지 않으면 폴더를 열 때 해당 폴더만 스캔합니다. 전체 앨범은 나중에 스캔할 수도 있습니다",
       "title_add": "새 앨범",
       "title": "앨범 편집",
       "folder": "폴더",
@@ -114,20 +87,16 @@
       "images": "이미지",
       "videos": "비디오",
       "section_general": "일반",
-      "last_full_scan": "마지막 전체 스캔",
-      "not_fully_scanned": "아직 전체 스캔되지 않음",
-      "stats_unavailable": "통계를 사용할 수 없습니다",
       "section_scan": "스캔 상태",
+      "scanned_files": "스캔됨",
       "indexed_files": "인덱싱됨",
       "skipped_files": "건너뜀",
-      "skipped_files_hint": "텍스트 파일, PDF 문서, 압축 파일 등 지원되지 않는 파일",
+      "merged_files": "페어 파일",
+      "merged_files_hint": "주 사진과 함께 표시되는 RAW 쌍 및 Live Photo의 동반 파일입니다.",
       "failed_files": "실패",
-      "pending_files": "대기 중",
       "files_to_scan": "스캔 대기",
       "scanning": "스캔 중",
-      "items_count": "{count} 항목 ({size})",
-      "items_count_without_size": "{count} 항목",
-      "items_counting": "항목 수를 세는 중...",
+      "scanning_files": "{current}/{total} 파일 ({size})",
       "files_count": "{count} 파일 ({size})",
       "files_count_without_size": "{count} 파일",
       "section_scan_preview": "스캔 미리보기",
@@ -144,20 +113,24 @@
       "file_types_required": "파일 형식을 하나 이상 포함해야 합니다.",
       "pixel_filter": "작은 이미지 제외",
       "filter_off": "끄기",
-      "pixel_hint": "너비와 높이가 모두 이 값보다 작은 이미지를 제외합니다",
+      "pixel_hint": "너비와 높이가 모두 이 값보다 작은 이미지를 제외합니다.",
       "excluded_folders": "폴더 제외",
-      "excluded_hint": "제외할 폴더를 선택하세요. 해당 폴더 안의 모든 하위 폴더와 파일이 제외됩니다",
+      "excluded_hint": "제외할 최상위 하위 폴더를 선택하세요. 폴더 안의 모든 내용이 제외됩니다.",
       "search_folders": "폴더 검색",
       "loading_folders": "폴더 불러오는 중…",
       "folders_unavailable": "폴더를 불러올 수 없습니다. 저장된 제외 설정은 유지됩니다.",
-      "no_subfolders": "하위 폴더가 없습니다.",
+      "no_subfolders": "최상위 하위 폴더가 없습니다.",
       "save_update": "저장 및 업데이트",
       "save_failed": "앨범 설정을 저장하지 못했습니다. 다시 시도하세요.",
-      "file_types_hint": "선택한 파일 형식은 이 앨범에서 제외됩니다",
+      "file_types_hint": "선택한 파일 형식은 이 앨범에서 제외됩니다.",
       "tab_exclusions": "제외 설정"
     },
+    "no_albums": {
+      "title": "앨범이 없습니다",
+      "description": "사진 또는 동영상이 포함된 앨범을 추가하여 시작하세요"
+    },
     "no_smart_albums": {
-      "description": "사용자 지정 쿼리 규칙으로 스마트 앨범을 만들 수 있습니다"
+      "description": "사용자 지정 쿼리 규칙으로 스마트 앨범을 만들 수 있습니다."
     },
     "smart_edit": {
       "title_add": "새 스마트 앨범",
@@ -180,9 +153,8 @@
       "group": "그룹",
       "sort": "정렬",
       "order": "순서",
-      "delete": "제거",
-      "remove_title": "스마트 앨범 제거",
-      "delete_message": "스마트 앨범 “{name}”이 제거됩니다.",
+      "delete": "삭제",
+      "delete_message": "스마트 앨범 “{name}”이 삭제됩니다.",
       "validation_name": "스마트 앨범 이름을 입력하세요.",
       "validation_rule": "완성된 규칙을 하나 이상 추가하세요.",
       "fields": {
@@ -210,16 +182,13 @@
         "collection": "컬렉션",
         "camera": "카메라",
         "lens": "렌즈",
-        "location": "위치",
-        "person_group": "인물 그룹"
+        "location": "위치"
       },
       "media_subtypes": {
         "raw_jpeg_pair": "RAW 쌍",
         "live_motion_photos": "라이브 포토 및 모션 포토"
       },
       "operators": {
-        "in_period": "기간 내",
-        "on": "지정일",
         "is": "=",
         "is_not": "≠",
         "gt": ">",
@@ -272,12 +241,6 @@
     "original_unavailable": "원본 파일에 접근할 수 없습니다",
     "requires_original": "원본 파일이 필요합니다. 저장 장치를 다시 연결하세요."
   },
-  "file_transfer": {
-    "moving": "항목 이동 중",
-    "copying": "항목 복사 중",
-    "progress": "{processed} / {total} 항목",
-    "pair_update_failed": "일부 사진 페어를 업데이트하지 못했습니다"
-  },
   "import_files": {
     "title": "파일 가져오기",
     "media": "지원되는 미디어 파일",
@@ -317,17 +280,16 @@
   },
   "welcome": {
     "add_album_title": "새 앨범으로 시작하세요",
-    "add_album_description": "폴더를 선택하고 Lap이 사진과 동영상을 정리하도록 하세요",
+    "add_album_description": "폴더를 선택하고 Cloud Photos이 사진과 동영상을 정리하도록 하세요.",
     "smart_album_title": "스마트 앨범으로 정리",
-    "smart_album_description": "규칙에 맞는 사진을 자동으로 그룹화합니다",
-    "text_search_title": "단어로 사진 검색",
-    "text_search_description": "장면, 사물 또는 순간을 설명하세요. Lap의 온디바이스 AI가 시각적으로 일치하는 사진을 찾아줍니다"
+    "smart_album_description": "규칙에 맞는 사진을 자동으로 그룹화합니다.",
+    "collection_title": "컬렉션에 사진 모으기",
+    "collection_description": "이벤트나 프로젝트 사진을 모으고 언제든 드래그해 추가하세요. 원본은 이동하지 않습니다."
   },
   "search": {
-    "in_scope": "‘{scope}’에서 검색",
     "title": "검색",
     "similar_images": "관련 사진",
-    "image_search_placeholder": "검색어 입력…",
+    "image_search_placeholder": "라이브러리 검색",
     "matches": "일치 항목",
     "unknown_location": "알 수 없는 위치",
     "unknown_camera": "알 수 없는 카메라",
@@ -337,24 +299,28 @@
     "index": {
       "wait_index": "스캔 대기 중",
       "indexing": "스캔 중... {count}/{total}",
+      "scan_summary": "색인됨 {indexed} · 지원되지 않아 건너뜀 {skipped} · 실패 {failed}",
       "discovering": "앨범 스캔 중... {count}/{total}",
       "preparing_previews": "미리보기 생성 중... {count}/{total}",
       "preparing_search": "검색 준비 중... {count}/{total}",
       "complete": "스캔 완료",
       "complete_with_issues": "스캔 완료 ({count}개의 문제 발생)",
       "paused": "스캔 일시중지됨",
+      "description": "검색 및 미리보기를 위한 썸네일을 생성 중입니다. 대규모 앨범의 경우 몇 분 정도 걸릴 수 있습니다.",
       "cancel": "스캔 취소",
       "recovery": {
-        "title": "이전 스캔이 예기치 않게 종료되었습니다",
-        "continue": "스캔",
+        "title": "스캔이 중단되었습니다",
+        "continue": "계속",
         "skip": "건너뛰기",
-        "skip_once": "이 파일 건너뛰기",
+        "skip_once": "이 파일을 건너뛰고 계속",
         "file_label": "마지막으로 스캔한 파일",
-        "message": "이 앨범을 스캔하는 동안 Lap이 예기치 않게 종료되었습니다."
+        "message": "이전 스캔이 정상적으로 종료되지 않았습니다.",
+        "message_with_file": "이전 스캔이 정상적으로 종료되지 않았습니다.\n\n마지막으로 스캔한 파일:\n{file}\n\n계속하면 Cloud Photos이 이 파일을 한 번 건너뛰고 스캔을 다시 시작합니다."
       }
     }
   },
   "face_index": {
+    "start": "얼굴 인덱싱",
     "indexing": "얼굴 인덱싱 중... {current}/{total}",
     "clustering": "얼굴 클러스터링 중...",
     "faces_found": "{count}개의 얼굴 찾음",
@@ -365,18 +331,18 @@
     "cluster_thumbnail": "썸네일 생성 중...",
     "cancel": "취소",
     "incomplete": "인덱싱 미완료 ({count}장 미처리)",
-    "resume": "인덱싱 재개",
-    "cluster_incremental_assign": "새 얼굴을 기존 인물에 할당 중: {current}/{total}",
-    "selected_count": "{count}명 선택됨",
-    "clear_selection": "선택 지우기"
+    "resume": "인덱싱 재개"
   },
   "favorite": {
-    "files": "즐겨찾기"
+    "title": "즐겨찾기",
+    "files": "즐겨찾는 파일",
+    "folders": "즐겨찾는 폴더"
   },
   "rating": {
     "mixed": "혼합",
     "title": "평점",
     "unrated": "별점 없음",
+    "all_rated": "모든 평점 있음",
     "rated": "평점 있음",
     "clear_rating": "별점 지우기",
     "five_stars": "5점",
@@ -391,45 +357,25 @@
     "rejected": "제외됨",
     "unreviewed": "미선별"
   },
-  "assign_tags": {
-    "recent_link": "최근",
-    "title": "태그 지정"
-  },
   "tag": {
-    "multi_filter": "다중 선택",
-    "exit_multi_filter": "다중 선택 종료",
-    "selected_count": "{count}개 선택됨",
-    "match_all_hint": "선택한 모든 태그 일치 (AND)",
-    "match_any_hint": "선택한 태그 중 하나라도 일치 (OR)",
-    "delete_selected": "선택한 태그 제거",
-    "delete_selected_title": "선택한 태그 {count}개를 제거할까요?",
-    "delete_selected_message": "선택한 태그가 제거됩니다. 이미지는 유지됩니다.",
-    "delete_selected_with_subtags": "하위 태그 포함 총 {total}개의 태그가 제거됩니다. 이미지는 유지됩니다.",
-    "selected_files": "파일 {count}개 선택됨",
     "no_selected_tags": "선택한 태그가 없습니다",
-    "no_recent_tags": "최근 태그가 없습니다",
     "show_selected_only": "선택한 태그만 표시",
     "title": "태그",
-    "delete_tag": "태그 제거",
+    "delete_tag": "태그 삭제",
     "edit_tag": "태그 편집",
+    "search_tags": "태그 검색",
+    "enter_new_tag_name": "새 태그 이름 입력",
     "not_found": "태그를 찾을 수 없음",
     "name_exists": "같은 이름의 태그가 이미 있습니다",
     "name_save_failed": "태그 이름을 저장할 수 없습니다",
     "move_failed": "태그를 이동할 수 없습니다",
-    "delete_failed": "태그를 제거할 수 없습니다",
-    "load_failed": "태그 상태를 불러오지 못했습니다. 다시 시도하세요.",
+    "delete_failed": "태그를 삭제할 수 없습니다",
+    "load_failed": "태그 상태를 불러오지 못했습니다. 대화 상자를 닫고 다시 시도하세요.",
     "root": "최상위",
     "add_child": "하위 태그 만들기",
     "invalid_name": "태그 이름에 , ; {'|'} 문자를 사용할 수 없습니다.",
     "invalid_move": "태그를 자신이나 하위 태그로 이동할 수 없습니다.",
-    "delete_tree": "이 태그와 하위 태그가 제거됩니다. 이미지는 유지됩니다.",
-    "suggest": "자동 추천",
-    "suggest_tooltip": "로컬 AI로 기존 태그 중 이 사진과 일치하는 태그를 찾습니다",
-    "suggest_matched": "{count}개의 태그가 일치했습니다",
-    "suggest_already_selected": "일치하는 태그가 이미 모두 선택되어 있습니다",
-    "suggest_no_matches": "일치하는 태그를 찾지 못했습니다.",
-    "suggest_multilingual_hint": "영어가 아닌 태그를 일치시키려면 설정 → 검색에서 다국어 모델을 활성화하세요.",
-    "suggest_failed": "태그 일치에 실패했습니다. 다시 시도해 주세요."
+    "delete_tree": "이 태그와 하위 태그가 삭제됩니다. 이미지는 유지됩니다."
   },
   "subject": {
     "title": "주제",
@@ -451,6 +397,13 @@
       "months": "월",
       "days": "일"
     },
+    "day": "일",
+    "week": "주",
+    "month": "월",
+    "year": "년",
+    "today": "오늘",
+    "monthly": "월별",
+    "daily": "일별",
     "weekdays": [
       "일",
       "월",
@@ -459,6 +412,15 @@
       "목",
       "금",
       "토"
+    ],
+    "weekdays_long": [
+      "일요일",
+      "월요일",
+      "화요일",
+      "수요일",
+      "목요일",
+      "금요일",
+      "토요일"
     ],
     "months": [
       "1월",
@@ -490,38 +452,12 @@
     ]
   },
   "toolbar": {
-    "browser_filters": {
-      "title": "필터",
-      "file_type": "파일 형식",
-      "favorite": "즐겨찾기",
-      "rating": "별점",
-      "culling": "선별",
-      "tags": "태그",
-      "all": "전체",
-      "favorited": "즐겨찾기",
-      "not_favorited": "즐겨찾기 아님",
-      "unrated": "미평가",
-      "pick": "선택",
-      "reject": "거부",
-      "unreviewed": "미검토",
-      "tagged": "태그 있음",
-      "untagged": "태그 없음",
-      "reset": "필터 초기화",
-      "no_filter": "필터 없음",
-      "rated": "평가됨",
-      "remove": "필터 제거",
-      "clear_all": "모두 지우기",
-      "counting": "계산 중…",
-      "results": "{count} / {total}개 항목",
-      "total_items": "{total}개 항목",
-      "tooltip": "필터",
-      "disabled": "필터 비활성화됨"
-    },
     "search": {
       "title": "검색",
       "placeholder": "파일 이름"
     },
     "filter": {
+      "favorites_only": "즐겨찾기만",
       "show_selection_panel": "선택 패널 열기",
       "exit_selection_mode": "선택 모드 종료",
       "select_count": "{count}개 선택됨",
@@ -563,9 +499,16 @@
       "file_type_other": "기타"
     },
     "tooltip": {
+      "restore": "복원",
       "refresh": "새로고침",
       "info": "정보",
+      "clear_history": "기록 지우기",
+      "index_faces": "얼굴 인덱싱",
       "sort": "정렬",
+      "monthly": "월별",
+      "daily": "일별",
+      "time_asc": "오래된 순",
+      "time_desc": "최신 순",
       "back": "뒤로",
       "scanning": "스캔 중…",
       "scan_paused": "스캔 일시 중지",
@@ -573,10 +516,15 @@
     }
   },
   "info_panel": {
+    "tabs": [
+      "정보",
+      "조정"
+    ],
+    "empty_title": "현재 목록이 비어 있습니다",
+    "empty_desc": "항목을 추가하거나 현재 필터를 업데이트해 여기에 표시하세요.",
     "select_hint": "선택한 항목이 없습니다",
     "deselect": "선택 해제",
     "selection_load_failed": "선택할 모든 항목을 불러오지 못했습니다. 다시 시도하세요.",
-    "file_action_unavailable": "이 파일은 더 이상 기본 창에서 사용할 수 없습니다.",
     "large_batch": {
       "title": "일괄 작업 확인",
       "content": "이 작업은 {count}개 항목을 처리하며 시간이 걸릴 수 있습니다. 계속하시겠습니까?",
@@ -586,25 +534,23 @@
       "copy": "복사",
       "move": "이동"
     },
+    "edit_disabled": "편집할 사진 한 장을 선택하세요",
     "type_image": "이미지",
     "type_images": "이미지",
     "type_video": "개 비디오",
     "type_videos": "개 비디오",
     "select_title": "선택",
-    "bulk_actions": "일괄 작업",
-    "selected_items": "선택 항목",
     "favorite_all": "즐겨찾기",
     "unfavorite_all": "즐겨찾기 해제",
+    "action": "작업",
     "file_actions": "파일 작업",
-    "more": "더 보기…",
     "organize": "정리",
     "more_actions": "추가 작업",
+    "tag_all": "태그",
     "dedup": {
-      "trash_selected": "선택 항목을 휴지통으로 이동",
-      "delete_selected": "선택 항목 삭제",
       "keep_rules": {
-        "description": "아래 우선순위에 따라 파일이 자동으로 유지됩니다",
         "title": "보존 규칙",
+        "priority_order": "우선순위",
         "folders": "우선 폴더",
         "subfolders": "하위 폴더를 포함합니다. 목록에서 위에 있는 폴더가 우선입니다",
         "folders_skipped": "설정 없음, 건너뜀",
@@ -628,14 +574,16 @@
       },
       "title": "중복",
       "tabs": {
-        "exact": "정확히 일치",
-        "similar": "유사"
+        "exact": "중복 항목",
+        "similar": "유사 이미지"
       },
       "scanning": "중복 항목 스캔 중...",
       "error_title": "중복 항목을 스캔할 수 없습니다",
       "error_desc": "스캔을 완료하지 못했습니다. 파일 목록을 업데이트한 후 다시 시도하세요",
       "empty_title": "현재 목록에 중복 후보가 없습니다",
       "empty_desc": "필터를 넓히거나 다른 파일 목록에서 실행해 보세요",
+      "similar_title": "유사 이미지 기능은 다음 단계로 준비 중입니다",
+      "similar_desc": "정확한 중복 워크플로를 확장한 뒤 이 탭은 시각적으로 유사한 이미지를 위해 사용됩니다",
       "similar": {
         "analyze_images": "유사 이미지 분석",
         "analyze": "분석",
@@ -648,6 +596,8 @@
         "analyzing": "유사 이미지 분석 중",
         "groups_title": "유사 그룹",
         "results": "결과",
+        "groups_count": "유사 그룹 {count}개",
+        "load_more": "더 보기",
         "error_title": "유사 이미지를 불러올 수 없습니다",
         "empty_title": "유사한 이미지를 찾을 수 없습니다",
         "reanalyze": "다시 분석"
@@ -658,20 +608,22 @@
       "actions_title": "작업",
       "compare": "비교",
       "rescan": "다시 스캔",
+      "keep_strategy": "기본 유지 규칙",
+      "keep_strategy_options": {
+        "best_quality": "최고 품질 우선",
+        "oldest_created": "오래된 생성일 우선",
+        "oldest_modified": "오래된 수정일 우선"
+      },
       "keep_label": "유지",
+      "unkeep_label": "유지 안 함",
+      "delete_selected": "선택 항목 삭제",
       "trash_all": "모두 휴지통으로 이동",
       "delete_all": "모두 삭제",
+      "move_selected_to_trash": "휴지통으로 이동 ({count}개 선택 · {size})",
       "no_removable_files": "휴지통으로 이동할 삭제 가능한 항목이 없습니다",
-      "removable_items_summary": "삭제 가능한 항목 {count}개 · {size}",
-      "similar_items_summary": "유사 항목 {count}개 · {size}",
-      "settings": {
-        "matching": "일치 기준",
-        "ignore_jpeg_metadata": "JPEG 메타데이터 무시",
-        "ignore_jpeg_metadata_hint": "EXIF 또는 XMP 메타데이터가 다르더라도 이미지 데이터가 완전히 동일한 JPEG를 중복으로 일치시킵니다",
-        "exact_title": "정확히 일치 설정",
-        "similar_title": "유사 이미지 설정"
-      },
-      "metadata_differs": "메타데이터 다름"
+      "set_keep": "유지",
+      "removable_copies_summary": "삭제 가능한 사본 {count}개 · {size}",
+      "similar_items_summary": "유사 항목 {count}개 · {size}"
     }
   },
   "tooltip": {
@@ -681,28 +633,35 @@
     },
     "not_found": {
       "albums": "앨범을 찾을 수 없습니다",
-      "files": "항목을 찾을 수 없습니다",
+      "files": "파일을 찾을 수 없습니다",
       "image_search_failed": "이미지 검색을 사용할 수 없습니다",
-      "image_search_failed_hint": "이미지 검색 모델을 확인한 후 다시 시도하세요",
+      "image_search_failed_hint": "이미지 검색 모델을 확인한 후 다시 시도하세요.",
       "image_search_language_unsupported": "기본 검색 모델은 영어만 지원합니다",
-      "image_search_language_unsupported_hint": "이 언어로 검색하려면 설정에서 다국어 모델을 선택하세요",
+      "image_search_language_unsupported_hint": "이 언어로 검색하려면 설정에서 다국어 모델을 선택하세요.",
+      "image_files": "사진 파일을 찾을 수 없습니다",
+      "raw_files": "RAW 파일을 찾을 수 없습니다",
+      "video_files": "비디오 파일을 찾을 수 없습니다",
+      "image_raw_files": "사진 또는 RAW 파일을 찾을 수 없습니다",
+      "image_video_files": "사진 또는 비디오 파일을 찾을 수 없습니다",
+      "raw_video_files": "RAW 또는 비디오 파일을 찾을 수 없습니다",
       "folder_files": "이 폴더에는 파일이 없습니다",
+      "folder_files_hint": "하위 폴더를 찾아보거나 설정에서 '하위 폴더의 파일 표시'를 활성화하세요.",
       "folders": "폴더를 찾을 수 없습니다",
       "favorite_folders": "즐겨찾기한 폴더를 찾을 수 없습니다",
       "favorite_folders_hint": "앨범에서 폴더를 즐겨찾기에 추가하면 여기에서 파일과 하위 폴더를 볼 수 있습니다",
-      "folder_hidden": "이 폴더는 숨겨져 있습니다",
-      "folder_hidden_hint": "컨텍스트 메뉴에서 이 폴더를 표시하면 여기에서 항목을 볼 수 있습니다",
+      "folder_excluded": "이 폴더는 검색에서 제외되었습니다",
+      "folder_excluded_hint": "컨텍스트 메뉴를 통해 이 폴더를 검색에 포함하면 여기에서 파일을 볼 수 있습니다.",
       "tag": "태그를 찾을 수 없습니다",
       "tag_hint": "파일에 태그를 추가하면 여기에 표시됩니다",
       "calendar": "캘린더 항목을 찾을 수 없습니다",
       "calendar_hint": "촬영 날짜가 있는 사진을 추가하면 여기에 표시됩니다",
       "location": "위치를 찾을 수 없습니다",
-      "location_hint": "위치 정보 없음",
+      "location_hint": "위치 정보가 있는 사진을 추가하면 여기에 표시됩니다",
       "person": "인물을 찾을 수 없습니다",
       "recognized_person": "인식된 인물을 찾을 수 없습니다",
       "person_hint": "앨범에서 얼굴을 인덱싱하면 여기에서 인물을 볼 수 있습니다",
       "camera": "카메라를 찾을 수 없습니다",
-      "camera_hint": "카메라 메타데이터 없음",
+      "camera_hint": "카메라 메타데이터가 있는 사진을 추가하면 여기에 표시됩니다",
       "lens": "렌즈를 찾을 수 없습니다"
     },
     "set_album_cover": {
@@ -758,18 +717,22 @@
     "items_summary": "{count}개 항목 ({size})"
   },
   "menu": {
-    "sort_more": "더 보기",
-    "group_by": "그룹화 기준",
     "select": {
       "all": "모두 선택",
       "none": "모두 선택 해제",
       "invert": "선택 반전"
     },
     "home": {
-      "delete": "제거"
+      "delete": "삭제",
+      "pin": "고정",
+      "unpin": "고정 해제"
     },
     "library": {
-      "manage": "라이브러리 관리..."
+      "add": "새 라이브러리...",
+      "edit": "라이브러리 편집...",
+      "manage": "라이브러리 관리...",
+      "remove": "라이브러리 제거",
+      "default": "기본 라이브러리"
     },
     "album": {
       "add": "새 앨범",
@@ -778,8 +741,8 @@
       "scan": "앨범 스캔",
       "reorder": "순서 변경",
       "pause_scan": "스캔 일시중지",
-      "unhide_folder": "폴더 표시",
-      "hide_folder": "폴더 숨기기",
+      "include_in_search": "검색에 포함",
+      "exclude_from_search": "검색에서 제외",
       "remove": "제거",
       "delete_folder": "폴더 삭제",
       "refresh_folders": "폴더 새로고침"
@@ -790,12 +753,15 @@
       "copy": "클립보드에 복사",
       "paste": "붙여넣기",
       "edit_image": "편집...",
+      "open_image_in_app": "{app}에서 사진 열기...",
+      "open_video_in_app": "{app}에서 동영상 열기...",
+      "open_selected_images_in_app": "{app}에서 사진 열기...",
       "compare_selected_images": "비교...",
+      "open_selected_videos_in_app": "{app}에서 동영상 열기...",
       "open_in_app": "외부 앱에서 열기...",
       "manage_app": "앱 관리...",
       "find_similar_images": "관련 사진 찾기",
       "find_person_images": "이 인물 찾기",
-      "explore_same_folder": "같은 폴더 탐색",
       "print": "인쇄...",
       "rename": "이름 변경...",
       "move_to": "이동...",
@@ -804,6 +770,7 @@
       "move_within_library": "라이브러리 내에서 이동...",
       "move_to_folder": "폴더로 이동...",
       "copy_to_folder": "폴더로 복사...",
+      "move_to_trash": "휴지통으로 이동",
       "delete": "삭제",
       "reveal_in_finder": "Finder에서 보기...",
       "reveal_in_file_explorer": "탐색기에서 보기...",
@@ -817,12 +784,13 @@
       "save_xmp": "메타데이터를 XMP에 저장",
       "xmp_save_success": "파일 {count}개의 XMP 메타데이터를 저장했습니다",
       "xmp_save_failed": "파일 {count}개의 XMP 저장에 실패했습니다",
-      "read_xmp": "XMP에서 메타데이터 읽기",
-      "xmp_read_confirm_title": "XMP에서 메타데이터 읽기",
-      "xmp_read_confirm": "선택한 {count}개 파일의 카탈로그 메타데이터를 XMP 파일의 값으로 덮어쓰시겠습니까?",
-      "xmp_read_success": "{count}개 파일의 XMP 메타데이터를 읽었습니다",
-      "xmp_read_failed": "{count}개 파일의 XMP 읽기에 실패했습니다",
-      "xmp_read_not_found": "XMP 파일을 찾을 수 없습니다"
+      "comment": "설명…"
+    },
+    "calendar": {
+      "monthly": "월별",
+      "daily": "일별",
+      "time_asc": "오래된 순",
+      "time_desc": "최신 순"
     },
     "location": {
       "search": "위치 검색"
@@ -840,30 +808,11 @@
       "index_faces": "얼굴 인덱싱",
       "reset_index": "인덱스 초기화",
       "unnamed": "이름 없는 인물",
-      "search": "인물 검색",
-      "show_hidden": "숨긴 인물 표시",
-      "hide_hidden": "숨긴 인물 숨기기",
-      "merge": "인물 병합",
-      "merge_selected": "선택 병합 ({count})",
-      "hide": "인물 숨기기",
-      "update_failed": "인물을 업데이트할 수 없습니다",
-      "rename": "이름 변경",
-      "favorite": "즐겨찾기",
-      "unfavorite": "즐겨찾기 해제",
-      "favorite_only": "즐겨찾는 인물만",
-      "min_unnamed_filter": "이름 없는 인물 필터",
-      "min_unnamed_all": "이름 없는 인물 모두",
-      "min_unnamed_count": "사진 {count}장 이상",
-      "set_birthday": "생일 설정",
-      "set_birthday_hint": "촬영 날짜를 기준으로 사진에 나이를 표시하는 데 사용됩니다",
-      "birth_year": "출생 연도",
-      "birth_month": "출생 월 (선택)",
-      "birth_month_none": "설정 안 함",
-      "clear_birthday": "지우기"
+      "search": "인물 검색"
     },
     "tag": {
       "rename": "이름 변경",
-      "delete": "제거",
+      "delete": "삭제",
       "search": "태그 검색",
       "clear_search": "검색 지우기"
     },
@@ -872,7 +821,12 @@
       "unfavorite": "즐겨찾기 해제",
       "tag": "태그...",
       "collection": "컬렉션...",
+      "comment": "설명…",
       "rotate": "보기 회전"
+    },
+    "sort": {
+      "sort_by_name": "이름순",
+      "sort_by_count": "개수순"
     }
   },
   "msgbox": {
@@ -890,8 +844,8 @@
       "file_name_invalid": "사용할 수 없는 문자가 포함되어 있습니다: \\ / : * ? \" < > |."
     },
     "reset_faces": {
-      "title": "얼굴 인덱스 초기화",
-      "content": "현재 라이브러리의 모든 얼굴 데이터를 초기화하시겠습니까? 이름이 지정된 인물과 수동 편집 내용이 손실됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "title": "인덱스 초기화",
+      "content": "모든 얼굴 데이터를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
       "ok": "초기화"
     },
     "clear_search_history": {
@@ -900,9 +854,9 @@
       "ok": "지우기"
     },
     "delete_person": {
-      "title": "인물 제거",
-      "content": "'{person}' 님을 제거하시겠습니까?",
-      "ok": "제거"
+      "title": "인물 삭제",
+      "content": "'{person}' 님을 삭제하시겠습니까?",
+      "ok": "삭제"
     },
     "drop_import": {
       "title": "파일을 가져올 수 없습니다",
@@ -913,11 +867,11 @@
       "no_files": "파일을 가져올 수 없습니다. 지원되는 사진 파일을 드롭하세요."
     },
     "manage_libraries": {
-      "items": "항목",
-      "size": "크기",
-      "description": "업무용, 개인용 등 사진과 동영상을 라이브러리별로 관리하세요",
       "title": "라이브러리 관리",
       "libraries": "라이브러리",
+      "name": "이름",
+      "visible": "표시",
+      "action": "작업",
       "default": "기본",
       "current": "현재",
       "show": "보이기",
@@ -929,20 +883,32 @@
       "add_new": "새 라이브러리",
       "add": "추가",
       "placeholder": "라이브러리 이름",
+      "max_limit_reached": "제한 도달",
+      "created_at_lower": "생성일",
       "calculating_stats": "라이브러리 크기 계산 중...",
       "unable_to_load": "불러올 수 없습니다",
-      "cache_size": "축소판 캐시 {size}",
-      "summary": "라이브러리 {libraries}개 · {items}개 항목 ({size})"
+      "library_file_path": "파일 경로",
+      "library_file_size": "파일 크기",
+      "created_at": "생성일",
+      "cache_size": "축소판 캐시 {size}"
     },
     "remove_library": {
       "title": "라이브러리 제거",
-      "content": "'{library}'을(를) 제거할까요? 원본 파일은 삭제되지 않습니다. 라이브러리 데이터베이스는 영구적으로 삭제됩니다.",
-      "ok": "제거"
+      "content": "'{library}'을(를) 제거하시겠습니까? 데이터베이스 파일이 삭제됩니다.",
+      "ok": "제거",
+      "success": "'{library}' 제거됨.",
+      "error": "라이브러리를 제거하지 못했습니다."
     },
     "remove_album": {
       "title": "앨범 제거",
       "content": "'{album}'이(가) 제거됩니다. 파일은 삭제되지 않습니다.",
       "ok": "제거"
+    },
+    "rename_folder": {
+      "title": "폴더 이름 변경",
+      "content": "새 폴더 이름:",
+      "ok": "변경",
+      "error": "폴더 이름을 변경하지 못했습니다."
     },
     "new_folder": {
       "title": "새 폴더",
@@ -992,7 +958,6 @@
       "error": "파일 이름을 변경하지 못했습니다."
     },
     "batch_rename": {
-      "rename": "이름 변경",
       "title": "일괄 이름 변경",
       "name": "이름",
       "placeholder": "새 이름",
@@ -1013,7 +978,8 @@
       "title": "파일 {count}개를 영구 삭제하시겠습니까?",
       "confirm": "파일 {count}개 삭제",
       "irreversible": "이 작업은 되돌릴 수 없습니다.",
-      "mixed_hint": "RAW 페어에만 적용됩니다. 다른 선택 항목은 항상 전체가 삭제됩니다."
+      "mixed_hint": "RAW 페어에만 적용됩니다. 다른 선택 항목은 항상 전체가 삭제됩니다.",
+      "trash_unavailable": "파일을 휴지통으로 이동할 수 없습니다. 이 드라이브에서 휴지통을 사용할 수 없을 수 있습니다."
     },
     "raw_pair_delete": {
       "scope": "삭제할 RAW 페어 파일",
@@ -1026,31 +992,39 @@
     "folder_delete_contents": "모든 파일과 하위 폴더가 포함됩니다.",
     "move_to_trash": {
       "title": "휴지통으로 이동",
+      "file_content": "'{file}'을(를) 휴지통으로 이동합니다.",
       "files_content": "선택한 {count}개 항목을 휴지통으로 이동합니다.",
       "removable_files_content": "삭제 가능한 {count}개 항목을 모두 휴지통으로 이동합니다.",
       "folder_content": "'{folder}'을(를) 휴지통으로 이동합니다.",
       "ok": "이동",
       "file_success": "'{file}'을(를) 휴지통으로 이동했습니다.",
-      "files_success": "{count}개 파일을 휴지통으로 이동했습니다.",
+      "files_success": "선택한 {count}개 항목을 휴지통으로 이동했습니다.",
       "folder_success": "'{folder}'을(를) 휴지통으로 이동했습니다.",
+      "file_error": "파일을 휴지통으로 이동하지 못했습니다.",
       "files_error": "선택한 항목을 휴지통으로 이동하지 못했습니다.",
       "folder_error": "폴더를 휴지통으로 이동하지 못했습니다."
     },
     "permanent_delete": {
       "title": "영구 삭제",
+      "file_content": "'{file}' 파일을 영구 삭제합니다.",
       "files_content": "선택한 {count}개 항목을 영구 삭제합니다.",
       "removable_files_content": "삭제 가능한 {count}개 항목을 모두 영구 삭제합니다.",
       "folder_content": "'{folder}' 폴더를 영구 삭제합니다.",
+      "ok": "삭제",
       "file_success": "'{file}' 파일을 영구 삭제했습니다.",
-      "files_success": "{count}개 파일을 영구 삭제했습니다.",
+      "files_success": "선택한 {count}개 항목을 영구 삭제했습니다.",
       "folder_success": "'{folder}' 폴더를 영구 삭제했습니다.",
+      "file_error": "파일을 영구 삭제하지 못했습니다.",
       "files_error": "선택한 항목을 영구 삭제하지 못했습니다.",
       "folder_error": "폴더를 영구 삭제하지 못했습니다."
     },
     "trash_failed": {
-      "hint": "영구 삭제하려면 별도 작업으로 {shortcut} 단축키를 사용하세요.",
       "title": "휴지통으로 이동하지 못했습니다",
-      "folder_partial_warning": "이전 시도로 일부 내용이 휴지통으로 이동했을 수 있습니다."
+      "file_content": "파일 '{file}'을(를) 휴지통으로 이동할 수 없습니다.\n\n대신 영구적으로 삭제하시겠습니까?",
+      "files_content": "선택한 {count}개 항목을 휴지통으로 이동할 수 없습니다.\n\n대신 영구적으로 삭제하시겠습니까?",
+      "folder_content": "폴더 '{folder}'을(를) 휴지통으로 이동할 수 없습니다.\n\n대신 영구적으로 삭제하시겠습니까?\n\n이 작업은 시스템 휴지통을 통해 되돌릴 수 없습니다.",
+      "folder_partial_warning": "이전 시도로 일부 내용이 휴지통으로 이동했을 수 있습니다.",
+      "ok": "영구 삭제"
     },
     "open_external_many": {
       "title": "외부 앱에서 파일 {count}개를 여시겠습니까?",
@@ -1058,14 +1032,27 @@
       "ok": "계속 열기"
     },
     "new_tag": {
-      "title": "새 태그"
+      "title": "새 태그",
+      "ok": "생성",
+      "error": "태그를 만들지 못했습니다."
     },
     "delete_tag": {
-      "title": "“{tag}”을(를) 제거할까요?",
-      "ok": "제거"
+      "title": "“{tag}”을(를) 삭제할까요?",
+      "content": "'{tag}' 태그가 삭제됩니다.",
+      "ok": "삭제",
+      "success": "'{tag}' 삭제됨.",
+      "error": "태그를 삭제하지 못했습니다."
+    },
+    "edit_comment": {
+      "title": "설명 편집",
+      "placeholder": "설명 입력",
+      "ok": "확인"
     },
     "select_folder": {
       "error": "폴더 선택 실패."
+    },
+    "select_file": {
+      "error": "파일 선택 실패."
     },
     "file_refresh": {
       "metadata_failed": "메타데이터 가져오기 실패: {count}",
@@ -1079,9 +1066,6 @@
       "failed": "실패: {count}"
     },
     "image_editor": {
-      "discard_changes": "변경 사항 버리기",
-      "discard_changes_confirm": "저장되지 않은 변경 사항을 버리시겠습니까?",
-      "revert_original": "원본으로 되돌리기",
       "title": "편집",
       "tab_edit": "일반",
       "tab_adjust": "조정",
@@ -1189,13 +1173,11 @@
       "style": "스타일",
       "export": "내보내기: {size}",
       "random_rotation": "무작위 회전",
-      "border_color": "테두리 색상",
       "border_width": "테두리 두께",
       "page": "페이지",
       "page_size": "크기",
       "page_screen": "화면 16:9",
       "page_square": "정사각형",
-      "margin": "여백",
       "orientation": "방향",
       "landscape": "가로",
       "portrait": "세로",
@@ -1213,20 +1195,13 @@
     }
   },
   "file_info": {
-    "reveal_selection": "현재 보기에서 선택한 파일 표시",
-    "add_metadata": "{field} 추가…",
     "metadata_placeholders": {
       "e_title": "짧은 제목",
       "e_headline": "게시용 제목",
       "comments": "내용을 설명하거나 맥락 추가",
       "e_artist": "이름",
       "e_artist_hint": "한 줄에 한 명",
-      "e_copyright": "© {year} 이름",
-      "e_sublocation": "장소, 랜드마크 또는 지역",
-      "e_city": "도시",
-      "e_state": "주 또는 도",
-      "e_country": "국가 또는 지역",
-      "e_country_code": "ISO 코드 (예: KR, US)"
+      "e_copyright": "© {year} 이름"
     },
     "edit_metadata_no_fields": "메타데이터를 편집하려면 표시 항목 설정에서 정리 항목을 하나 이상 선택하세요.",
     "edit_metadata": "메타데이터 편집",
@@ -1234,10 +1209,12 @@
     "paths_copied": "파일 경로 {count}개를 클립보드에 복사했습니다",
     "copy_path": "파일 경로 복사",
     "copy_path_failed": "파일 경로를 복사하지 못했습니다",
+    "video_only": "(동영상만)",
     "field_preset": "표시 항목",
     "fields_default": "기본값",
     "fields_all": "모두 표시",
     "fields_custom": "사용자 지정",
+
     "hide_empty_fields": "빈 항목 자동 숨기기",
     "customize_fields": "표시 항목 설정",
     "title": "파일 정보",
@@ -1245,8 +1222,10 @@
     "thumbnail": "썸네일",
     "change_thumbnail": "썸네일 변경",
     "histogram": "히스토그램",
+    "preview_size": "썸네일 크기",
     "general": "일반",
     "metadata": "메타데이터",
+    "location": "위치",
     "map": "지도",
     "open_apple_maps": "Apple 지도에서 열기",
     "empty_title": "선택된 파일이 없습니다",
@@ -1256,21 +1235,47 @@
     "folder": "폴더",
     "dimension": "픽셀 크기",
     "size": "크기",
+    "duration": "재생시간",
+    "unknown_duration": "알 수 없음",
     "created_at": "생성일",
     "modified_at": "수정일",
     "last_scan_time": "최근 스캔",
+    "marks": "표시",
     "camera": "카메라",
+    "camera_make": "제조사",
+    "camera_model": "모델",
     "taken_at": "촬영일",
+    "taken_by": "촬영자",
+    "software": "소프트웨어",
+    "artist": "작가",
+    "copyright": "저작권",
+    "description": "설명",
     "lens": "렌즈",
+    "lens_make": "렌즈 제조사",
+    "lens_model": "렌즈 모델",
+    "exposure_bias": "노출 보정",
+    "exposure_time": "노출 시간",
+    "aperture": "조리개",
+    "focal_length": "초점 거리",
+    "iso": "ISO",
+    "flash": "플래시",
+    "color_type": "색상 유형",
+    "bit_depth": "비트 깊이",
+    "alpha_channel": "알파 채널",
+    "gps_latitude": "위도",
+    "gps_longitude": "경도",
+    "gps_altitude": "고도",
     "geo_location": "위치",
+    "tags": "태그",
     "comment": "설명",
     "capture_settings": "노출",
     "organization": "정리",
     "file": "파일",
     "capture": "촬영 정보",
     "source_metadata": "기타 정보",
+    "source_description": "원본 설명",
+    "coordinates": "좌표",
     "detail_fields": {
-      "highlightCorrection": "하이라이트 보정",
       "title": "제목",
       "headline": "헤드라인",
       "creator": "작성자",
@@ -1291,92 +1296,25 @@
       "directionRef": "북쪽 기준",
       "iccProfile": "ICC 프로필",
       "colorSpace": "색 공간",
-      "bitDepth": "비트 심도",
-      "filmSimulation": "필름 시뮬레이션",
-      "dynamicRange": "다이나믹 레인지",
-      "highlightTone": "하이라이트 톤",
-      "shadowTone": "섀도우 톤",
-      "saturation": "컬러",
-      "sharpness": "선명도",
-      "noiseReduction": "노이즈 감소",
-      "clarity": "명료도",
-      "whiteBalanceShift": "WB 시프트",
-      "grainEffect": "그레인 효과",
-      "colorChromeEffect": "컬러 크롬 효과",
-      "colorChromeFxBlue": "컬러 크롬 FX 블루",
-      "focusMode": "초점 모드",
-      "driveMode": "드라이브 모드",
-      "imageStabilization": "손떨림 보정",
-      "pictureStyle": "픽처 스타일",
-      "pictureControl": "픽처 컨트롤",
-      "creativeStyle": "크리에이티브 스타일",
-      "pictureProfile": "픽처 프로파일",
-      "pictureEffect": "사진 효과",
-      "photoStyle": "포토 스타일",
-      "autoLightingOptimizer": "자동 밝기 최적화",
-      "highlightTonePriority": "고휘도 측 계조 우선",
-      "activeDLighting": "액티브 D-Lighting",
-      "dynamicRangeOptimizer": "D-레인지 최적화",
-      "intelligentDRange": "인텔리전트 D-레인지",
-      "pictureMode": "픽처 모드",
-      "artFilter": "아트 필터",
-      "gradation": "계조",
-      "imageTone": "이미지 톤",
-      "dynamicRangeExpansion": "하이라이트 보정",
-      "shadowCorrection": "그림자 보정",
-      "contrast": "대비",
-      "shutterCount": "셔터 횟수",
-      "sublocation": "세부 위치",
-      "city": "도시",
-      "state": "주 / 도",
-      "country": "국가",
-      "countryCode": "국가 코드"
+      "bitDepth": "비트 심도"
     },
     "metadata_details_retry": "메타데이터를 읽을 수 없습니다. 클릭하여 다시 시도하세요.",
     "true_north": "진북",
-    "magnetic_north": "자북",
-    "camera_settings": "카메라 설정",
-    "show_camera_parameters": "카메라 설정값 표시",
-    "camera_settings_hint": "사진에 기록된 카메라 설정값을 표시합니다. 사용 가능한 항목은 제조사에 따라 다릅니다",
-    "all_brands": "전체",
-    "clear": "지우기",
-    "edit_taken_at": "촬영 날짜…",
-    "edit_location": "위치…",
-    "add_taken_at": "촬영 시간 추가…",
-    "invalid_date": "유효한 날짜와 시간을 입력하세요.",
-    "capture_edit": {
-      "mode_set": "값 설정",
-      "mode_shift": "시간 이동",
-      "shift_forward": "+ 앞으로",
-      "shift_backward": "− 뒤로",
-      "days": "일",
-      "hours": "시",
-      "minutes": "분",
-      "seconds": "초",
-      "pick_gps_hint": "지도를 클릭해 핀을 놓거나 드래그하여 조정하세요",
-      "search_location_placeholder": "도시 또는 지역 검색…",
-      "latitude": "위도",
-      "longitude": "경도",
-      "altitude": "고도",
-      "no_location_results": "일치하는 위치가 없습니다"
-    },
-    "edit_location_title": "위치 편집",
-    "add_gps": "GPS 추가…",
-    "add_location": "위치 추가…",
-    "reset": "초기화",
-    "reset_to_original_hint": "원본 파일에서 기본값 복원"
+    "magnetic_north": "자북"
   },
   "map": {
+    "show_map": "지도 보기",
+    "hide_map": "지도 숨기기",
     "zoom_in": "확대",
     "zoom_out": "축소",
     "zoom_center": "중심",
     "standard": "표준",
     "satellite": "위성",
+    "heatmap": "히트맵",
     "photo_count": "사진 {count}장",
     "no_photos_in_view": "사진이 없습니다",
     "photos_in_view": "이 영역에 사진 {count}장",
-    "show_gpx": "GPX 트랙 표시",
-    "hide_gpx": "GPX 트랙 숨기기"
+    "photos_in_view_limited": "처음 {count}장 표시 중 - 더 보려면 확대하세요"
   },
   "format": {
     "relative_time": {
@@ -1396,7 +1334,9 @@
     "live": "라이브",
     "motion": "모션",
     "title": "이미지 뷰어",
-    "media_server_unavailable": "원본 사진과 동영상을 불러올 수 없습니다. Lap을 다시 시작한 후 재시도하세요.",
+    "loading": "로딩 중...",
+    "loading_original": "원본 사진을 불러오는 중...",
+    "media_server_unavailable": "원본 사진과 동영상을 불러올 수 없습니다. Cloud Photos을 다시 시작한 후 재시도하세요.",
     "failed": "사진을 불러오지 못했습니다. 파일이 없거나 손상되었습니다.",
     "raw_render_unavailable": "이 RAW는 렌더링할 수 없습니다. 내장 미리보기 표시 중.",
     "af_unavailable": "이 이미지에는 지원되는 AF 데이터가 없습니다",
@@ -1408,8 +1348,7 @@
       "zoom_in": "확대",
       "zoom_out": "축소",
       "zoom_fit": "창 맞춤",
-      "zoom_fit_shrink_only": "창에 맞게 축소",
-      "zoom_fit_short": "맞춤",
+      "zoom_actual": "실제 크기",
       "af_area": "AF 영역 표시",
       "fullscreen": "전체 화면",
       "exit_fullscreen": "전체 화면 종료",
@@ -1417,31 +1356,13 @@
       "unpin": "고정 해제",
       "close": "닫기",
       "sync_viewport_on": "확대/축소 및 이동 연결",
-      "sync_viewport_off": "확대/축소 및 이동 연결 해제",
-      "show_histograms": "히스토그램 표시",
-      "hide_histograms": "히스토그램 숨기기",
-      "show_faces": "얼굴 상자 표시",
-      "hide_faces": "얼굴 상자 숨기기",
-      "add_face": "얼굴 추가",
-      "cancel_add_face": "얼굴 추가 중지",
-      "open_library": "라이브러리 열기"
-    },
-    "no_faces": "이 사진에서 감지된 얼굴이 없습니다"
+      "sync_viewport_off": "확대/축소 및 이동 연결 해제"
+    }
   },
   "video": {
-    "controls": {
-      "play": "재생",
-      "pause": "일시정지",
-      "replay": "다시 재생",
-      "mute": "음소거",
-      "unmute": "음소거 해제",
-      "volume": "음량",
-      "progress": "재생 진행률",
-      "seek_backward": "동영상 되감기",
-      "seek_forward": "동영상 빨리 감기"
-    },
     "loading": "비디오 로딩 중...",
     "loading_compatible": "호환 재생을 준비 중...",
+    "failed": "재생 실패",
     "errors": {
       "playback_failed": "재생 실패",
       "aborted": "중단됨",
@@ -1471,6 +1392,45 @@
         "시스템 설정 따름"
       ],
       "theme": "테마",
+      "theme_options_light": [
+        "기본",
+        "컵케이크",
+        "범블비",
+        "에메랄드",
+        "코퍼레이트",
+        "레트로",
+        "사이버펑크",
+        "발렌타인",
+        "가든",
+        "로파이",
+        "파스텔",
+        "판타지",
+        "와이어프레임",
+        "CMYK",
+        "가을",
+        "에시드",
+        "레모네이드",
+        "겨울",
+        "노르드",
+        "카라멜라떼",
+        "실크"
+      ],
+      "theme_options_dark": [
+        "기본",
+        "신스웨이브",
+        "할로윈",
+        "숲",
+        "아쿠아",
+        "블랙",
+        "럭셔리",
+        "드라큘라",
+        "비즈니스",
+        "나이트",
+        "커피",
+        "딤",
+        "석양",
+        "심해"
+      ],
       "select_language": "언어",
       "date_time_format": "날짜 및 시간 형식",
       "date_time_format_options": [
@@ -1487,51 +1447,7 @@
       ],
       "show_tool_tip": "버튼 팁 표시",
       "show_status_bar": "상태 표시줄",
-      "auto_check_updates": "업데이트 자동 확인",
-      "theme_names": {
-        "light": "기본",
-        "cupcake": "컵케이크",
-        "bumblebee": "범블비",
-        "emerald": "에메랄드",
-        "corporate": "코퍼레이트",
-        "retro": "레트로",
-        "cyberpunk": "사이버펑크",
-        "valentine": "발렌타인",
-        "garden": "가든",
-        "lofi": "로파이",
-        "pastel": "파스텔",
-        "fantasy": "판타지",
-        "wireframe": "와이어프레임",
-        "cmyk": "CMYK",
-        "autumn": "가을",
-        "acid": "에시드",
-        "lemonade": "레모네이드",
-        "winter": "겨울",
-        "nord": "노르드",
-        "caramellatte": "카라멜라떼",
-        "silk": "실크",
-        "dark": "기본",
-        "synthwave": "신스웨이브",
-        "halloween": "할로윈",
-        "forest": "숲",
-        "aqua": "아쿠아",
-        "black": "블랙",
-        "luxury": "럭셔리",
-        "dracula": "드라큘라",
-        "business": "비즈니스",
-        "night": "나이트",
-        "coffee": "커피",
-        "dim": "딤",
-        "sunset": "석양",
-        "abyss": "심해"
-      },
-      "theme_edit": "테마 편집…",
-      "theme_edit_title": "테마 편집 - {theme}",
-      "theme_colors": {
-        "primary": "강조 색",
-        "background": "배경",
-        "text": "텍스트"
-      }
+      "auto_check_updates": "업데이트 자동 확인"
     },
     "raw": {
       "title": "RAW",
@@ -1551,44 +1467,19 @@
       "preview_mode": "RAW 미리보기 모드"
     },
     "metadata": {
-      "section_defaults": "기본값",
-      "default_creator": "기본 작성자",
-      "default_copyright": "기본 저작권",
-      "defaults_hint": "메타데이터를 편집할 때 비어 있는 작성자 및 저작권 필드에 기본값이 자동으로 입력됩니다",
-      "tasks_title": "XMP 저장 작업",
-      "saved": "모든 변경 사항이 저장되었습니다.",
-      "more_failures": "처음 {count}개 항목을 표시하고 있습니다. 문제가 해결되면 더 보입니다.",
-      "section_write": "메타데이터 저장",
-      "auto_write": "XMP에 자동 저장",
-      "auto_write_hint": "향후 변경 사항을 원본 옆의 XMP 파일에 저장",
-      "write_status": "현재 라이브러리: {pending}개 대기 중, {failed}개 주의 필요",
-      "conflict_hint": "XMP 읽기는 Lap의 메타데이터를 대체합니다. XMP 덮어쓰기는 Lap의 변경 사항을 저장합니다",
-      "retry": "다시 시도",
-      "read_external": "XMP 읽기",
-      "overwrite": "XMP 덮어쓰기",
-      "pending_short": "XMP 저장 중 · {count}",
-      "failed_short": "XMP · {count}개 저장되지 않음",
       "title": "메타데이터",
       "section_import": "메타데이터 가져오기",
       "import": "EXIF, IPTC 및 XMP에서 가져오기",
-      "import_hint": "스캔 및 새로 고침 시 즐겨찾기, 별점, 선별 표시, 태그와 설명을 가져오며 로컬 편집은 유지합니다",
-      "section_xmp": "XMP 사이드카",
-      "group_mapping": "인물 그룹을 XMP 키워드에 매핑",
-      "group_mapping_hint": "그룹 소속을 People{'|'}가족{'|'}Alice 같은 계층 키워드로 기록하며 기존 키워드는 대체하지 않습니다.",
-      "group_mapping_saved": "인물 그룹 XMP 매핑이 저장되었습니다.",
-      "group_mapping_failed": "인물 그룹 XMP 매핑을 업데이트할 수 없습니다.",
-      "sidecar_naming": "새 XMP 사이드카 이름 지정",
-      "sidecar_naming_hint": "새 XMP 파일에만 적용됩니다. 기존 파일은 원래 이름을 유지합니다.",
-      "sidecar_naming_extension": "photo.ext.xmp",
-      "sidecar_naming_basename": "photo.xmp",
-      "google_takeout": "Google 포토 JSON 사이드카 읽기",
-      "google_takeout_hint": "스캔 시 Google Takeout JSON 사이드카에서 누락된 촬영 날짜, GPS, 설명, 즐겨찾기를 채웁니다(읽기 전용)."
+      "import_hint": "스캔 및 새로 고침 시 즐겨찾기, 별점, 선별 표시, 태그와 설명을 가져오며 로컬 편집은 유지합니다."
     },
     "browse": {
-      "show_subfolder_files": "하위 폴더 표시",
+      "section_album": "앨범 폴더",
+      "show_subfolder_files": "하위 폴더의 파일 표시",
+      "show_subfolder_files_hint": "폴더 보기에서 하위 폴더의 파일을 포함합니다",
       "group_raw_jpeg_pairs": "RAW 쌍을 하나로 표시",
       "group_raw_jpeg_pairs_hint": "일치하는 RAW 및 JPEG/HEIC 파일을 하나의 항목으로 표시합니다",
-      "folder_sort": "하위 폴더 정렬",
+      "folder_sort": "폴더 정렬",
+      "folder_sort_hint": "앨범 아래에 표시되는 폴더의 정렬 순서입니다",
       "folder_sort_options": [
         "이름 (A-Z)",
         "이름 (Z-A)",
@@ -1606,8 +1497,8 @@
       ]
     },
     "grid": {
-      "title": "브라우저",
-      "section_grid": "썸네일",
+      "title": "레이아웃",
+      "section_grid": "그리드",
       "style": "스타일",
       "style_options": [
         "카드 보기",
@@ -1622,14 +1513,7 @@
         "채우기",
         "늘리기"
       ],
-      "spacing": "썸네일 간격",
-      "spacing_options": [
-        "좁게",
-        "보통",
-        "넓게"
-      ],
       "thumbnail_corners": "미리보기 모서리",
-      "hover_info_tooltip": "마우스 오버 정보 툴팁",
       "thumbnail_corner_options": [
         "테마 따르기",
         "직각"
@@ -1645,11 +1529,9 @@
         "위치",
         "카메라",
         "렌즈",
-        "노출",
-        "태그",
-        "인물"
+        "노출"
       ],
-      "show_thumbnail_badges": "썸네일 배지",
+      "show_thumbnail_badges": "썸네일 배지 표시",
       "thumbnail_badge_options": [
         "(없음)",
         "파일 형식",
@@ -1669,24 +1551,18 @@
           "오른쪽"
         ]
       },
-      "section_map": "지도 보기",
-      "map_marker_size": "사진 마커 크기",
+      "section_map": "지도",
+      "map_marker_size": "지도 마커 크기",
       "map_marker_size_options": [
         "작게",
         "중간",
         "크게",
         "아주 크게"
-      ],
-      "group_sequences": "연사 및 타임랩스 시퀀스 그룹화",
-      "group_sequences_hint": "연사, 브라케팅, 타임랩스(3장 이상)를 한 카드로 묶어 표시합니다."
+      ]
     },
     "image_view": {
       "title": "뷰어",
       "section_navigation": "탐색",
-      "fit_mode": "맞춤 모드",
-      "fit_mode_shrink": "축소만",
-      "fit_mode_hint": "‘축소만’ 모드에서는 작은 이미지가 100%로 표시됩니다.",
-      "show_navigator": "내비게이터 표시",
       "mouse_wheel": "마우스 휠",
       "mouse_wheel_options": [
         "이전 / 다음 사진 (Ctrl로 확대/축소)",
@@ -1705,7 +1581,7 @@
         "크게 (320 px)",
         "아주 크게 (400 px)"
       ],
-      "section_view": "표시",
+      "section_view": "보기",
       "view_background": "배경",
       "view_background_hint": "뷰어 배경색을 선택하세요",
       "view_background_options": [
@@ -1716,16 +1592,14 @@
         "연한 회색",
         "흰색"
       ],
+      "section_slideshow": "슬라이드쇼",
       "slide_show_interval": "간격: {second}초",
       "slide_show_transition": "슬라이드쇼 전환",
       "slide_show_transition_options": [
         "슬라이드",
         "페이드",
-        "없음",
-        "줌",
-        "켄 번스 효과"
+        "없음"
       ],
-      "slide_show_transition_duration": "전환 시간",
       "section_video": "비디오",
       "auto_play_video": "비디오 자동 재생",
       "loop_video": "비디오 반복 재생"
@@ -1744,6 +1618,7 @@
       "multilingual_model_download_message": "다국어 사진 검색 모델이 설치되어 있지 않습니다. 다운로드하면 50개 이상 언어 검색을 사용할 수 있습니다.",
       "download": "다운로드",
       "downloading_multilingual_model": "다국어 모델 다운로드 중",
+      "multilingual_model_download_success": "다국어 검색 모델이 준비되었습니다. 사용하려면 Cloud Photos을 다시 시작하세요.",
       "multilingual_model_download_failed": "다국어 검색 모델 다운로드 실패",
       "similarity": "검색 유사도",
       "similarity_hint": "키워드 검색의 시각적 일치 결과를 조절합니다",
@@ -1840,27 +1715,25 @@
         "rotate": "보기 시계 방향 회전",
         "rotate_counterclockwise": "보기 반시계 방향 회전",
         "thumbnail_increase": "썸네일 확대",
-        "thumbnail_decrease": "썸네일 축소",
-        "toggle_faces": "얼굴 상자 전환",
-        "quick_collection": "빠른 컬렉션에 추가 / 제거"
+        "thumbnail_decrease": "썸네일 축소"
       }
     },
     "advanced": {
-      "file_delete_section": "동작",
       "file_delete_behavior": "파일 삭제 시 동작",
       "file_delete_trash_hint": "파일 1개는 확인 없이 휴지통으로 이동합니다",
       "file_delete_permanent_hint": "영구 삭제는 항상 확인이 필요합니다",
+      "file_delete_section": "파일 삭제",
       "title": "고급",
       "external_app": {
+        "section_external_apps": "외부 앱",
         "manage_external_apps": "외부 앱 관리",
-        "description": "이미지와 동영상을 여는 데 사용할 외부 앱 선택",
-        "external_image_editor": "이미지를 다음으로 열기",
+        "external_image_editor": "사진을 다음으로 열기",
         "external_video_app": "동영상 열기 앱",
-        "no_apps_added": "아직 추가된 앱이 없습니다",
-        "add_app": "앱 추가",
-        "remove_app": "제거",
+        "external_app_not_selected": "선택된 앱이 없습니다",
+        "choose_app": "선택",
+        "clear_app": "지우기",
         "default_app": "기본값",
-        "set_default": "기본값으로 설정"
+        "set_default_app": "기본값으로 설정"
       },
       "section_diagnostics": "진단",
       "debug_mode": "디버그 모드",
@@ -1879,22 +1752,11 @@
         "tianditu_token_status_empty": "설정되지 않음"
       },
       "thumbnail_cache": {
-        "cleanup": {
-          "title": "사용하지 않는 캐시 정리",
-          "hint": "나열된 라이브러리에서 사용하지 않는 썸네일 정리",
-          "button": "정리",
-          "progress": "{current} / {total} 처리 중 · {name}",
-          "freed": "{size} 해제됨.",
-          "empty": "정리할 사용하지 않는 썸네일 캐시가 없습니다.",
-          "failed": "다음 라이브러리를 정리하지 못했습니다:",
-          "list_error": "라이브러리 목록을 불러오지 못했습니다."
-        },
         "rolling_back": "되돌리는 중…",
         "cancelled": "취소되었습니다. 기존 캐시가 유지됩니다.",
-        "new_location_label": "새 위치",
         "new_location": "새 위치: {path}",
         "migrating": "썸네일 이동 중…",
-        "migration_hint": "모든 라이브러리의 썸네일을 이동합니다. 새 위치는 이동이 모두 완료된 후 적용됩니다. 취소하면 현재 캐시 위치가 유지됩니다",
+        "migration_hint": "모든 라이브러리의 썸네일을 이동합니다. 새 위치는 이동이 모두 완료된 후 적용됩니다. 취소하면 현재 캐시 위치가 유지됩니다.",
         "migration_progress": "이동 진행률",
         "ready": "이동 준비 완료",
         "start": "시작",
@@ -1919,16 +1781,14 @@
       }
     },
     "database": {
-      "current_location_label": "현재 위치",
-      "new_location_label": "새 위치",
-      "start_move": "시작",
+      "title": "저장소",
       "section_storage": "라이브러리 데이터 관리",
       "current_location": "데이터 위치 변경",
       "system_default": "시스템 기본값",
-      "change_location": "변경...",
+      "change_location": "변경",
       "change_location_confirm": "폴더 선택",
       "prechange_title": "데이터 위치 변경",
-      "prechange_message": "라이브러리 데이터에는 메타데이터, 즐겨찾기, 평점, 태그 및 기타 정리 정보가 포함됩니다. 기본 시스템 위치 사용을 권장합니다. 위치를 바꾸려면 성능을 위해 로컬 폴더를 사용하세요",
+      "prechange_message": "라이브러리 데이터에는 메타데이터, 즐겨찾기, 평점, 태그 및 기타 정리 정보가 포함됩니다. 기본 시스템 위치 사용을 권장합니다. 위치를 바꾸려면 성능을 위해 로컬 폴더를 사용하세요.",
       "restore_default_location": "기본 위치로 재설정",
       "restore_default_confirm_title": "기본 위치로 재설정",
       "restore_default_confirm_message": "모든 라이브러리 데이터 파일이 기본 위치로 다시 이동됩니다.",
@@ -1938,21 +1798,22 @@
       "cleanup_warning": "라이브러리 데이터가 이동되었지만 일부 이전 파일을 삭제하지 못했습니다:",
       "change_success": "라이브러리 데이터가 성공적으로 이동되었습니다",
       "restore_default_success": "라이브러리 데이터가 기본 위치로 다시 이동되었습니다",
-      "backup": "백업...",
+      "backup": "백업",
       "backup_title": "라이브러리 백업",
       "backup_hint": "선택한 라이브러리 데이터베이스를 ZIP 파일로 저장",
       "backup_dialog_title": "라이브러리 백업",
-      "backup_select_hint": "백업 파일에 포함할 라이브러리 선택",
+      "backup_select_hint": "백업 파일에 포함할 라이브러리 선택:",
       "backup_estimated_size": "예상 크기: {size}",
       "backup_select_all": "모두 선택",
       "backup_creating": "백업 생성 중...",
       "backup_success": "백업이 {path}에 저장되었습니다 ({size})",
-      "restore": "복원...",
+      "restore": "복원",
       "restore_title": "백업에서 복원",
       "restore_hint": "ZIP 백업 파일에서 라이브러리 복원",
       "restore_dialog_title": "백업에서 복원",
       "restore_select_file": "백업 파일 선택",
       "restore_file_info": "백업: {path}",
+      "restore_created_at": "생성일: {date}",
       "restore_libraries": "{count}개 라이브러리 ({size})",
       "restore_new_library": "새 라이브러리",
       "restore_conflict": "이미 존재함 → 자동 이름 변경",
@@ -1972,22 +1833,22 @@
         "높음",
         "중간",
         "낮음"
-      ],
-      "enable_hint": "라이브러리에서 비슷한 얼굴을 찾아 그룹화합니다."
+      ]
     },
     "about": {
       "title": "정보",
       "package": {
-        "app_description": "대규모 로컬 라이브러리를 위한 오프라인 우선 사진 관리자입니다",
+        "name": "패키지 이름",
+        "description": "설명",
+        "app_description": "대규모 로컬 라이브러리를 위한 오프라인 우선 사진 관리자입니다.",
         "version": "버전",
         "build_time": "빌드 시간",
+        "author": "작성자",
         "license": "라이선스",
         "link": "링크",
         "website": "웹사이트",
-        "github": "GitHub",
+        "github": "GitHub 에서 스타",
         "feedback": "피드백",
-        "sponsor": "후원",
-        "sponsor_action": "Lap이 계속 발전할 수 있도록 도와주세요",
         "privacy": "개인정보"
       },
       "section_updates": "업데이트",
@@ -2007,87 +1868,9 @@
         "update_installed_waiting_restart": "업데이트가 설치되었습니다. 앱을 재시작해 주세요.",
         "release_note": "릴리스 노트",
         "restart": "재시작",
-        "platform_unavailable": "현재 플랫폼의 업데이트가 아직 제공되지 않습니다. 나중에 다시 시도하세요.",
         "failed_check": "업데이트 확인 실패",
         "failed_install": "업데이트 설치 실패"
       }
-    },
-    "people": {
-      "title": "인물",
-      "maintenance": "유지 관리",
-      "reset_index": "얼굴 인덱스 재설정",
-      "reset_index_hint": "모든 얼굴 데이터를 삭제하고 처음부터 다시 인덱싱합니다. 이름이 지정된 인물과 수정 내용이 사라집니다. 인덱스가 손상된 경우에만 사용하세요.",
-      "reset_index_action": "얼굴 인덱스 재설정",
-      "reset_index_success": "얼굴 인덱스가 재설정되었습니다",
-      "reset_index_failed": "얼굴 인덱스를 재설정할 수 없습니다"
     }
-  },
-  "merge_person": {
-    "title": "인물 병합",
-    "description": "유지할 인물을 선택하세요. 나머지는 해당 인물로 병합됩니다.",
-    "photo_count": "사진 {count}장",
-    "keep": "유지",
-    "result_hint": "유지할 인물: {name} · 사진 수 합계 {count}",
-    "warning": "병합은 되돌릴 수 없습니다. 계속하기 전에 확인하세요.",
-    "merging": "병합 중...",
-    "confirm": "병합",
-    "failed": "인물을 병합할 수 없습니다"
-  },
-  "face_overlay": {
-    "ignored": "무시됨",
-    "add_name": "이름 추가",
-    "rename": "이름 변경",
-    "reassign": "다른 인물로 이동",
-    "remove": "이 인물이 아님",
-    "ignore": "얼굴 무시",
-    "restore": "얼굴 복원",
-    "set_cover": "커버로 설정",
-    "save": "저장",
-    "failed": "얼굴을 업데이트할 수 없습니다",
-    "cover_updated": "인물 커버가 업데이트되었습니다",
-    "manual_face_placeholder": "인물 이름",
-    "add_face_failed": "얼굴을 추가할 수 없습니다.",
-    "menu": "작업",
-    "enter_name": "이름을 입력하세요",
-    "create_name": "'{name}' 만들기",
-    "view_all_photos": "{name}의 모든 사진 보기",
-    "rename_person": "인물 이름 변경",
-    "age_years": "{count}세",
-    "age_months": "{count}개월",
-    "not_person": "{name} 아님",
-    "not_same_person": "같은 인물이 아닙니다",
-    "ignore_this_face": "이 얼굴 무시",
-    "undo": "실행 취소",
-    "merge": "병합",
-    "merge_confirm": "{count}개의 얼굴을 {name}에 병합하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
-    "action_failed": "문제가 발생했습니다. 다시 시도해 주세요",
-    "removed_from_person": "{name}에서 제거됨",
-    "ignored_this_face": "얼굴 무시됨",
-    "moved_to_person": "{name}으로 이동됨"
-  },
-  "person_group": {
-    "all": "모두",
-    "add": "새 그룹",
-    "rename": "그룹 이름 바꾸기",
-    "delete": "그룹 삭제",
-    "delete_title": "그룹 삭제",
-    "delete_message": "‘{name}’ 그룹을 삭제하시겠습니까? 인물은 삭제되지 않습니다.",
-    "name_placeholder": "그룹 이름",
-    "name_required": "그룹 이름을 입력하세요.",
-    "save_failed": "그룹을 저장할 수 없습니다.",
-    "delete_failed": "그룹을 삭제할 수 없습니다.",
-    "assign": "그룹...",
-    "assign_title": "인물 그룹",
-    "assign_description": "선택한 {count}명에 대한 그룹을 선택하세요.",
-    "update_failed": "그룹을 업데이트할 수 없습니다.",
-    "load_failed": "그룹 멤버십을 로드할 수 없습니다.",
-    "empty": "아직 그룹이 없습니다.",
-    "saved": "그룹이 업데이트되었습니다.",
-    "view_photos_hint": "이 그룹의 모든 사진을 표시하고 인물을 필터링합니다.",
-    "remove": "그룹 제거"
-  },
-  "sequence": {
-    "title": "시퀀스",
-    "frames": "{count}프레임"
   }
 }

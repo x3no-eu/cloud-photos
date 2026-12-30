@@ -18,7 +18,6 @@ export const LIB_ITEM = {
   ALL: 'all-files',
   FAV: 'favorites',
   TODAY: 'on-this-day',
-  RECENT: 'recently-added',
   RATINGS: 'ratings',
   CULLING: 'culling',
   SUBJECTS: 'subjects',
@@ -52,63 +51,10 @@ export const THUMBNAIL_BADGE = {
 
 export type ThumbnailBadge = (typeof THUMBNAIL_BADGE)[keyof typeof THUMBNAIL_BADGE];
 
-// Card view label selection. Values are persisted in settings.
-export const GRID_LABEL = {
-  EMPTY: 0,
-  NAME: 1,
-  SIZE: 2,
-  DIMENSION: 3,
-  TIME: 4,
-  LOCATION: 5,
-  CAMERA: 6,
-  LENS: 7,
-  EXPOSURE: 8,
-  TAGS: 9,
-  PEOPLE: 10,
-} as const;
-
-export const GRID_LABEL_ORDER = [
-  GRID_LABEL.EMPTY, GRID_LABEL.NAME, GRID_LABEL.SIZE, GRID_LABEL.DIMENSION, GRID_LABEL.TIME,
-  GRID_LABEL.TAGS, GRID_LABEL.PEOPLE, GRID_LABEL.LOCATION, GRID_LABEL.CAMERA, GRID_LABEL.LENS, GRID_LABEL.EXPOSURE,
-] as const;
-
-export type CardLabels = {
-  tags: [name: string, path: string][];
-  people: string[];
-};
-
 // date sort enum
 export const DATE_SORT = {
   TAKEN_DESC: 1,
 } as const;
-
-
-// sort type enum (matches toolbar.filter.sort_type_options order)
-export const SORT_TYPE = {
-  TAKEN_DATE: 0,
-  CREATED_DATE: 1,
-  MODIFIED_DATE: 2,
-  NAME: 3,
-  SIZE: 4,
-  DIMENSION: 5,
-  DURATION: 6,
-  RANDOM: 7,
-  ADDED: 8,
-} as const;
-
-export const SORT_MENU_PRIMARY = [
-  SORT_TYPE.TAKEN_DATE,
-  SORT_TYPE.NAME,
-  SORT_TYPE.SIZE,
-] as const;
-
-export const SORT_MENU_MORE = [
-  SORT_TYPE.CREATED_DATE,
-  SORT_TYPE.MODIFIED_DATE,
-  SORT_TYPE.DIMENSION,
-  SORT_TYPE.DURATION,
-  SORT_TYPE.RANDOM,
-] as const;
 
 // group by enum
 export const GROUP = {
@@ -155,28 +101,18 @@ export const SETTINGS_TAB = {
 export type SettingsTab = (typeof SETTINGS_TAB)[keyof typeof SETTINGS_TAB];
 
 // UI limits, dimensions and interaction timing
+export const SELECTED_THUMBNAIL_LIMIT = 15;
 export const RIGHT_PANEL_MIN_WIDTH = 160;
 export const PANEL_ANIMATION_MS = 200;
-// Persisted values; new transitions are appended so stored settings keep their meaning.
-export const SLIDE_SHOW_TRANSITION = { SLIDE: 0, FADE: 1, NONE: 2, ZOOM: 3, KEN_BURNS: 4 } as const;
-export const SLIDE_SHOW_TRANSITION_ORDER = [0, 1, 3, 4, 2]; // settings menu order
-export const SLIDE_SHOW_TRANSITION_DURATIONS = [300, 600, 1000, 1500, 2000]; // ms
 export const MONTAGE_MAX_PHOTOS = 100;
-export const MONTAGE_MAX_PAGE_SIDE = 12000;
-export const MONTAGE_MAX_PAGE_PIXELS = 40_000_000;
 export const LARGE_BATCH_CONFIRM_THRESHOLD = 1000;
 export const EXTERNAL_OPEN_WARNING_THRESHOLD = 100;
-export const SETTINGS_BASE_WIDTH = 640;
-export const SETTINGS_BASE_HEIGHT = 640;
+export const SETTINGS_BASE_WIDTH = 760;
+export const SETTINGS_BASE_HEIGHT = 660;
 export const MONTAGE_BACKGROUND_PRESETS = ['#ffffff', '#f5f0e6', '#202020'];
 // Export size in pixels, landscape; print formats use 300 dpi.
 export const MONTAGE_PAGE_SIZES = {
-  a3: [4961, 3508],
   a4: [3508, 2480],
-  a5: [2480, 1748],
-  letter: [3300, 2550],
-  legal: [4200, 2550],
-  tabloid: [5100, 3300],
   photo: [1772, 1181],
   screen: [3840, 2160],
   square: [3000, 3000],

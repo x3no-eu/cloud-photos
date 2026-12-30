@@ -1,9 +1,8 @@
-import { onBeforeUnmount } from 'vue';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { useUIStore } from '@/stores/uiStore';
 import { config } from '@/common/config';
-import { appendRawDisplayParams, rawDisplayKey, getRawDisplayOptions, type RawDisplayOptions } from './rawDisplay';
+import { appendRawDisplayParams, rawDisplayKey } from './rawDisplay';
 
 /// get the current operating system (mac, win, linux, or '')
 export function getOS() {
@@ -27,6 +26,50 @@ export const separator = isWin ? '\\' : '/';
 
 // scale values for window size and font size
 export const SCALE_VALUES = [0.8, 0.9, 1, 1.1, 1.2];
+
+/// set the theme
+export function setTheme(appearance: number, themeId: number) {
+  const theme = appearance === 0 ? [
+    "light",
+    "cupcake",
+    "bumblebee",
+    "emerald",
+    "corporate",
+    "retro",
+    "cyberpunk",
+    "valentine",
+    "garden",
+    "lofi",
+    "pastel",
+    "fantasy",
+    "wireframe",
+    "cmyk",
+    "autumn",
+    "acid",
+    "lemonade",
+    "winter",
+    "nord",
+    "caramellatte",
+    "silk"
+  ][themeId] || 'light' : [
+    "dark",
+    "synthwave",
+    "halloween",
+    "forest",
+    "aqua",
+    "black",
+    "luxury",
+    "dracula",
+    "business",
+    "night",
+    "coffee",
+    "dim",
+    "sunset",
+    "abyss"
+  ][themeId] || 'dark';
+
+  document.documentElement.setAttribute('data-theme', theme);
+}
 
 /// get the select options for a dropdown list
 export function getSelectOptions(options: string[]): { label: string, value: number }[] {
@@ -296,7 +339,7 @@ export function formatGpsCoordinates(latitude: number | string | null | undefine
   return `${format(lat, 'N', 'S')}, ${format(lon, 'E', 'W')}`;
 }
 
-/// format camera
+/// format camera 
 export function formatCameraInfo(make: string, model: string): string {
   if (!make && !model) return "";
 
@@ -308,84 +351,6 @@ export function formatCameraInfo(make: string, model: string): string {
   }
 
   return `${make} ${model}`;
-}
-
-/// format geographic location
-export function formatGeoLocation(file?: { geo_name?: string | null; geo_admin2?: string | null; geo_admin1?: string | null; geo_cc?: string | null } | null, lang = 'en'): string {
-  if (!file) return '';
-  return [
-    file.geo_name,
-    file.geo_admin2,
-    file.geo_admin1,
-    file.geo_cc ? getCountryName(file.geo_cc, lang) : file.geo_cc,
-  ].filter(Boolean).join(', ');
-}
-
-export interface LocationBreadcrumbTarget {
-  cc: string | null;
-  admin1: string;
-  name: string;
-  depth: 1 | 2 | 3;
-}
-
-export interface LocationBreadcrumbItem {
-  label: string;
-  path: string;
-  target: LocationBreadcrumbTarget;
-}
-
-export function buildLocationBreadcrumbs(
-  file?: {
-    geo_name?: string | null;
-    geo_admin1?: string | null;
-    geo_cc?: string | null;
-  } | null,
-  lang = 'en',
-): LocationBreadcrumbItem[] {
-  if (!file) return [];
-  const cc = file.geo_cc ? String(file.geo_cc).trim().toUpperCase() : null;
-  const admin1 = String(file.geo_admin1 || '').trim();
-  const name = String(file.geo_name || '').trim();
-  const items: LocationBreadcrumbItem[] = [];
-
-  if (cc) {
-    const target: LocationBreadcrumbTarget = { cc, admin1: '', name: '', depth: 1 };
-    items.push({
-      label: getCountryName(cc, lang),
-      path: JSON.stringify(target),
-      target,
-    });
-  }
-  if (admin1) {
-    const target: LocationBreadcrumbTarget = { cc, admin1, name: '', depth: 2 };
-    items.push({
-      label: admin1,
-      path: JSON.stringify(target),
-      target,
-    });
-  }
-  if (name) {
-    const target: LocationBreadcrumbTarget = { cc, admin1, name, depth: 3 };
-    items.push({
-      label: name,
-      path: JSON.stringify(target),
-      target,
-    });
-  }
-  return items;
-}
-
-export function formatLocationBreadcrumb(
-  file?: {
-    geo_name?: string | null;
-    geo_admin1?: string | null;
-    geo_cc?: string | null;
-  } | null,
-  lang = 'en',
-): string {
-  return buildLocationBreadcrumbs(file, lang)
-    .map(item => item.label)
-    .join(' > ');
 }
 
 /// Format EXIF numeric values for display without reducing the precision stored in the database.
@@ -406,21 +371,20 @@ export function formatTakenDate(file?: { e_date_time?: string | null; taken_date
     : '';
 }
 
-export function formatCaptureSettings(
-  focal_length: string,
-  exposure_time: string,
-  f_number: string,
-  iso_speed: string,
-  exposure_bias: string,
-  separator = ', ',
-): string {
-  return [
-    focal_length ? formatCaptureSettingValue(focal_length) : '',
-    exposure_time ? formatCaptureSettingValue(exposure_time) : '',
-    f_number ? formatCaptureSettingValue(f_number) : '',
-    iso_speed ? `ISO ${formatCaptureSettingValue(iso_speed)}` : '',
-    exposure_bias ? formatCaptureSettingValue(exposure_bias) : '',
-  ].filter(Boolean).join(separator);
+export function formatCaptureSettings(focal_length: string, exposure_time: string, f_number: string, iso_speed: string, exposure_bias: string): string {
+  let result = '';
+  result += focal_length ? formatCaptureSettingValue(focal_length) : '';
+  result += exposure_time ? `, ${formatCaptureSettingValue(exposure_time)}` : '';
+  result += f_number ? `, ${formatCaptureSettingValue(f_number)}` : '';
+  result += iso_speed ? `, ISO ${formatCaptureSettingValue(iso_speed)}` : '';
+  result += exposure_bias ? `, ${formatCaptureSettingValue(exposure_bias)}` : '';
+
+  // remove the first ',' if it exists
+  if (result[0] === ',' && result.length > 1) {
+    result = result.substring(1);
+  }
+
+  return result;
 }
 
 // Resolve the physical files represented by a selected clipboard item.
@@ -637,10 +601,9 @@ export function getThumbUrl(
   bustCache = false,
   thumbnailSize = 0,
   fileVersion = 0,
-  editVersion = '',
 ): string {
   if (!fileId || fileId <= 0) return '';
-  if (isWin && !bustCache && !editVersion) {
+  if (isWin && !bustCache) {
     const cached = getCachedThumbnailDataUrl(fileId, thumbnailSize);
     if (cached) return cached;
   }
@@ -650,27 +613,9 @@ export function getThumbUrl(
   appendRawDisplayParams(params);
   if (thumbnailSize > 0) params.set('size', String(thumbnailSize));
   if (fileVersion > 0) params.set('v', String(fileVersion));
-  if (editVersion) params.set('editVersion', editVersion);
   if (bustCache) params.set('t', String(Date.now()));
   const query = params.toString();
   return query ? `${base}?${query}` : base;
-}
-
-export function getActiveEditVersion(file: any): string {
-  if (!file || (!file.edit_version_id && !file.paired_edit_version_id)) return '';
-  return (file.media_subtype === 'raw_jpeg_pair' && getRawDisplayOptions().preferPair
-    ? file.paired_edit_version_id : file.edit_version_id) || '';
-}
-
-export function getEditedDimensions(file: any): [number, number] | null {
-  if (!file || (!file.edit_dimensions && !file.paired_edit_dimensions)) return null;
-  return (file.media_subtype === 'raw_jpeg_pair' && getRawDisplayOptions().preferPair
-    ? file.paired_edit_dimensions : file.edit_dimensions) || null;
-}
-
-export function getDisplayGeometry(file: any) {
-  const dimensions = getEditedDimensions(file);
-  return dimensions ? { ...file, width: dimensions[0], height: dimensions[1] } : file;
 }
 
 export function getPreviewUrl(
@@ -679,29 +624,19 @@ export function getPreviewUrl(
   bustCache = false,
   fileVersion = 0,
   forEditing = false,
-  editingRawOptions?: RawDisplayOptions,
-  editVersion = '',
 ): string {
-  if (!fileId) return '';
-  const isStandalone = fileId < 0 && Boolean(filePath);
-  if (fileId <= 0 && !isStandalone) return '';
+  if (!fileId || fileId <= 0) return '';
   const scheme = isWin ? 'http://preview.localhost' : 'preview://localhost';
-  const base = isStandalone
-    ? `${scheme}/standalone/0`
-    : `${scheme}/${_thumbLibraryId}/${fileId}`;
+  const base = `${scheme}/${_thumbLibraryId}/${fileId}`;
 
   const params = new URLSearchParams();
-  if (isStandalone && filePath) {
-    params.set('filePath', filePath);
-  }
   if (forEditing) {
+    // Editing uses the same decoder pipeline as export, independently of browsing.
     params.set('forEditing', 'true');
-    if (editingRawOptions) appendRawDisplayParams(params, editingRawOptions);
   } else {
     appendRawDisplayParams(params);
   }
   if (fileVersion > 0) params.set('v', String(fileVersion));
-  if (editVersion) params.set('editVersion', editVersion);
 
   if (filePath) {
     const uiStore = useUIStore();
@@ -737,7 +672,7 @@ export function shouldUseBackendPreview(filePath = '', fileType = 0): boolean {
 }
 
 export function getThumbnailDataUrl(
-  thumb: { file_id?: number | null; error_code?: number | null; thumb_data_base64?: string | null; edit_version_id?: string | null } | null | undefined,
+  thumb: { file_id?: number | null; error_code?: number | null; thumb_data_base64?: string | null } | null | undefined,
   placeholder = '',
   bustCache = false,
   thumbnailSize = 0,
@@ -748,9 +683,6 @@ export function getThumbnailDataUrl(
   }
   if (thumb.error_code !== 0) {
     return placeholder;
-  }
-  if (thumb.edit_version_id) {
-    return getThumbUrl(thumb.file_id, bustCache, thumbnailSize, fileVersion, thumb.edit_version_id);
   }
   if (thumb.thumb_data_base64) {
     const mimeType = thumb.thumb_data_base64.startsWith('iVBORw0KGgo') ? 'image/png' : 'image/jpeg';
@@ -792,76 +724,27 @@ export function shortenFilename(fileName: string, maxLength = 16): string {
     return fileName;
   }
 
-  const ellipsis = '…';
   const extIndex = fileName.lastIndexOf('.');
   const hasExt = extIndex !== -1;
 
   if (!hasExt) {
-    const keep = maxLength - ellipsis.length;
+    const keep = maxLength - 3;
     const front = Math.ceil(keep / 2);
     const back = Math.floor(keep / 2);
-    return fileName.substring(0, front) + ellipsis + fileName.substring(fileName.length - back);
+    return fileName.substring(0, front) + '...' + fileName.substring(fileName.length - back);
   }
 
   const name = fileName.substring(0, extIndex);
   const ext = fileName.substring(extIndex);
 
-  const keep = maxLength - ext.length - ellipsis.length;
+  const keep = maxLength - ext.length - 3;
   if (keep <= 0) {
-    return fileName.substring(0, maxLength - ellipsis.length) + ellipsis;
+    return fileName.substring(0, maxLength - 3) + '...';
   }
 
   const front = Math.ceil(keep / 2);
   const back = Math.floor(keep / 2);
-  return name.substring(0, front) + ellipsis + name.substring(name.length - back) + ext;
-}
-
-/// Strip trailing ellipsis markers from menu or launcher labels.
-export function stripTrailingEllipsis(label: string): string {
-  return String(label || '').replace(/(?:…|\.\.\.)+$/, '').trim();
-}
-
-/// Format the target label (single shortened filename or selected item count) for titles and subtitles.
-export function formatSelectionTarget(
-  t: (...args: any[]) => string,
-  count: number,
-  fileName?: string | null,
-  maxLength = 40,
-): string {
-  if (count === 1) {
-    const trimmedName = String(fileName || '').trim();
-    return trimmedName ? shortenFilename(trimmedName, maxLength) : '';
-  }
-  if (count > 1) {
-    return t('tag.selected_files', { count: count.toLocaleString() });
-  }
-  return '';
-}
-
-/// Format a dialog header with an action title and a secondary target subtitle.
-export function formatSelectionDialogHeader(
-  baseTitle: string,
-  t: (...args: any[]) => string,
-  count: number,
-  fileName?: string | null,
-  maxLength = 40,
-): { title: string; subtitle: string } {
-  return {
-    title: stripTrailingEllipsis(baseTitle),
-    subtitle: formatSelectionTarget(t, count, fileName, maxLength),
-  };
-}
-
-/// Format a single-line window title with a single shortened filename or selected item count.
-export function formatSelectionTitle(
-  baseTitle: string,
-  t: (...args: any[]) => string,
-  count: number,
-  fileName?: string | null,
-  maxLength = 24,
-): string {
-  const { title, subtitle } = formatSelectionDialogHeader(baseTitle, t, count, fileName, maxLength);
-  return subtitle ? `${title} - ${subtitle}` : title;
+  return name.substring(0, front) + '...' + name.substring(name.length - back) + ext;
 }
 
 // validate the file or folder name
@@ -903,14 +786,10 @@ export function localeComp(lang: string, str1: string, str2: string) {
 };
 
 // scroll to the folder
-export function scrollToFolder(root: HTMLElement | null, folderPath: string, retries = 30) {
-  if (!root?.isConnected) return;
-  const folderElement = Array.from(root.querySelectorAll<HTMLElement>('[data-folder-path]'))
-    .find((element) => element.dataset.folderPath === folderPath);
+export function scrollToFolder(folderId: number) {
+  const folderElement = document.getElementById(`folder-${folderId}`);
   if (folderElement) {
-    folderElement.scrollIntoView({ block: 'center' });
-  } else if (retries > 0) {
-    requestAnimationFrame(() => scrollToFolder(root, folderPath, retries - 1));
+    folderElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
 
@@ -935,25 +814,11 @@ export function getAssetSrc(filePath: string, fileVersion = 0): string {
 
 // get country name from country code
 export function getCountryName(cc: string, lang: string = 'en'): string {
-  const normalized = String(cc || '').trim().toUpperCase();
-  if (!normalized) return '';
+  if (!cc) return '';
   try {
-    const regionNames = new Intl.DisplayNames([lang || 'en'], { type: 'region' });
-    return regionNames.of(normalized) || normalized;
+    const regionNames = new Intl.DisplayNames([lang], { type: 'region' });
+    return regionNames.of(cc) || cc;
   } catch (e) {
-    return normalized;
+    return cc;
   }
-}
-
-// Each list owns its cursor lock so unmounting another list cannot release it.
-const reorderCursorOwners = new Set<symbol>();
-export function useReorderCursor() {
-  const owner = Symbol('reorder');
-  function setReorderDragging(dragging: boolean) {
-    if (dragging) reorderCursorOwners.add(owner);
-    else reorderCursorOwners.delete(owner);
-    document.documentElement.classList.toggle('reorder-dragging', reorderCursorOwners.size > 0);
-  }
-  onBeforeUnmount(() => setReorderDragging(false));
-  return setReorderDragging;
 }

@@ -3,7 +3,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Lap",
+        "title": "Cloud Photos",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -12,7 +12,11 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "acceptFirstMouse": true,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "trafficLightPosition": {
+          "x": 18,
+          "y": 22
+        }
       }
     ]
   },

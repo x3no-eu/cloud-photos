@@ -1,30 +1,27 @@
 <template>
-  <ModalDialog class="collection-dialog w-125" :title="dialogHeader.title" :subtitle="dialogHeader.subtitle" :position-key="positionKey" @cancel="close">
+  <ModalDialog :title="$t('collection.edit_collections') + (collections.length ? ` (${collections.length.toLocaleString()})` : '')" :width="500" :position-key="positionKey" @cancel="close">
     <template #title-actions>
       <button
         type="button"
         class="t-button-default btn-outline gap-1.5"
-        :disabled="creatingCollection || applying || isAddingCollection || collections.length >= config.main.maxCollectionCount"
+        :disabled="creatingCollection || applying || isAddingCollection || renamingId !== null || collections.length >= config.main.maxCollectionCount"
         @click="startNewCollection"
       >
         <IconAdd class="w-4 h-4" aria-hidden="true" />
         {{ $t('collection.add') }}
       </button>
     </template>
-    <section class="flex min-h-0 flex-col gap-3">
-      <SearchInput ref="searchInput" v-model="query" :placeholder="$t('collection.search')">
-        <template #actions>
-          <button type="button" class="shrink-0 cursor-pointer"
-            :class="showSelectedOnly ? 'text-primary' : 'text-base-content/70 hover:text-base-content'"
-            :title="$t('tag.show_selected_only')" :aria-label="$t('tag.show_selected_only')"
-            :aria-pressed="showSelectedOnly"
-            @pointerdown.prevent="toggleSelectedFilter" @click="toggleSelectedFilter">
-            <IconFilter class="size-4" />
+    <section class="space-y-3">
+      <div class="flex items-center gap-2">
+        <div class="grow h-8 flex items-center rounded-box overflow-hidden bg-base-100 border border-neutral-content/30 focus-within:border-primary">
+          <IconSearch class="ml-2 w-4 h-4 text-base-content/70" />
+          <input ref="searchInput" v-model="query" :placeholder="$t('collection.search')" class="w-full bg-transparent border-none focus:ring-0 px-2 text-sm placeholder-base-content/30 focus:outline-none" />
+          <button v-if="query" class="mr-1 p-1 text-base-content/30 hover:text-base-content/70" @click="query = ''">
+            <IconClose class="w-4 h-4" />
           </button>
-        </template>
-      </SearchInput>
-      <div class="relative min-h-0 shrink overflow-y-auto rounded-box p-2 bg-base-100/30 border border-base-content/10"
-        :style="{ height: `min(50vh, 338px, max(192px, ${(visibleCollections.length + (isAddingCollection ? 1 : 0)) * 40 + 18}px))` }">
+        </div>
+      </div>
+      <div class="min-h-48 max-h-[50vh] overflow-y-auto rounded-box p-2 bg-base-100/30 border border-base-content/10 select-none">
         <div v-if="isAddingCollection" class="px-7 py-1 flex items-center gap-1 text-primary">
           <IconCollection class="w-4 h-4 shrink-0" />
           <input
@@ -47,81 +44,108 @@
           v-for="collection in visibleCollections"
           :key="collection.id"
           :ref="element => setCollectionRowRef(Number(collection.id), element)"
-          class="group flex h-10 w-full items-center gap-1 rounded-box p-2 text-left dialog-choice-row text-base"
-          :class="activeCollectionId === Number(collection.id) ? 'sidebar-item-selected' : 'sidebar-item-hover'"
-          :aria-selected="activeCollectionId === Number(collection.id)"
+          class="group w-full p-2 flex items-center gap-1 rounded-box text-left cursor-pointer hover:bg-base-content/5 transition-colors"
+          :class="isSelected(collection.id) ? 'text-primary' : ''"
           tabindex="0"
-          @click="activeCollectionId = Number(collection.id)"
-          @keydown.enter.self.prevent="activeCollectionId = Number(collection.id)"
-          @keydown.space.self.prevent="activeCollectionId = Number(collection.id)"
+          @click="toggle(collection.id)"
+          @keydown.enter.prevent="toggle(collection.id)"
+          @keydown.space.prevent="toggle(collection.id)"
         >
-          <label class="dialog-choice-label flex-1"
-            :class="{ 'dialog-choice-checked': isSelected(collection.id) || isIntermediate(collection.id) }"
-            @click.stop @dblclick.stop>
+          <label class="flex items-center cursor-pointer shrink-0" @click.stop @dblclick.stop>
             <input
               type="checkbox"
               class="checkbox checkbox-xs"
-              :class="{ 'checkbox-primary': isSelected(collection.id) || isIntermediate(collection.id) }"
+              :class="isSelected(collection.id) ? 'checkbox-primary opacity-70' : ''"
               :checked="isSelected(collection.id)"
               :indeterminate="isIntermediate(collection.id)"
               :disabled="!hasSelectedFiles"
               @change="toggle(collection.id)"
             />
-            <IconCollection class="w-4 h-4 shrink-0" />
-            <span class="truncate">{{ collection.name }}</span>
           </label>
+          <IconCollection class="w-4 h-4 shrink-0" />
+          <input
+            v-if="renamingId === Number(collection.id)"
+            ref="renameInput"
+            v-model="renameValue"
+            class="input px-1 min-w-0 flex-1 text-sm"
+            maxlength="64"
+            @click.stop
+            @mousedown.stop
+            @keydown.stop
+            @keydown.enter.prevent="commitRename(collection)"
+            @keydown.escape.prevent="cancelRename"
+            @blur="commitRename(collection)"
+          />
+          <span v-else class="min-w-0 flex-1 truncate">{{ collection.name }}</span>
           <span
-            v-if="Number(libConfig.collection.quickCollectionId || 0) === Number(collection.id)"
-            class="px-1 py-0.5 rounded text-[10px] leading-none font-medium bg-primary/15 text-primary shrink-0"
-            :title="$t('collection.quick_collection')"
-          >Q</span>
-          <span
-            v-if="Number(collection.count || 0) > 0"
-            class="sidebar-item-count shrink-0"
+            v-if="renamingId !== Number(collection.id) && Number(collection.count || 0) > 0"
+            class="sidebar-item-count shrink-0 group-hover:hidden"
           >
             {{ Number(collection.count || 0).toLocaleString() }}
           </span>
+          <div
+            v-if="renamingId !== Number(collection.id)"
+            class="shrink-0 hidden group-hover:flex"
+          >
+            <button type="button" class="p-1 text-base-content/40 hover:text-base-content cursor-pointer" :title="$t('collection.rename')" @click.stop="startRename(collection)">
+              <IconRename class="w-4 h-4" />
+            </button>
+            <button type="button" class="p-1 text-base-content/40 hover:text-error cursor-pointer" :title="$t('collection.delete')" @click.stop="deleteCollection(collection)">
+              <IconTrash class="w-4 h-4 cursor-pointer" />
+            </button>
+          </div>
         </div>
-        <div v-if="visibleCollections.length === 0 && !isAddingCollection" class="absolute inset-0 flex items-center justify-center text-sm text-base-content/50 pointer-events-none">
+        <div v-if="visibleCollections.length === 0 && !isAddingCollection" class="min-h-24 flex items-center justify-center text-sm text-base-content/30">
           {{ $t('collection.not_found') }}
         </div>
       </div>
     </section>
-    <div class="mt-4 flex shrink-0 justify-end gap-4">
+    <div class="mt-4 flex justify-end gap-3">
       <button class="t-button-default" @click="close">{{ $t('msgbox.cancel') }}</button>
       <button class="t-button-primary" :disabled="changes.size === 0 || applying || creatingCollection || isAddingCollection" @click="apply">{{ $t('msgbox.ok') }}</button>
     </div>
   </ModalDialog>
+  <MessageBox
+    v-if="deleteTarget"
+    :title="$t('collection.delete_confirm_title')"
+    :message="$t('collection.delete_confirm_message', { name: deleteTarget.name })"
+    :OkText="$t('collection.delete_confirm_ok')"
+    :cancelText="$t('msgbox.cancel')"
+    :warningOk="true"
+    @ok="confirmDelete"
+    @cancel="deleteTarget = null"
+  />
 </template>
 
 <script setup lang="ts">
-import SearchInput from '@/components/SearchInput.vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { emit as tauriEmit } from '@tauri-apps/api/event';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '@/common/toast';
-import { addFilesToCollection, createCollection, getCollectionSelectionCounts, listCollections, removeFilesFromCollection } from '@/common/api';
-import { IconAdd, IconCollection, IconFilter } from '@/common/icons';
+import { addFilesToCollection, createCollection, deleteCollection as deleteCollectionApi, getCollectionSelectionCounts, listCollections, removeFilesFromCollection, renameCollection } from '@/common/api';
+import { IconAdd, IconCollection, IconClose, IconRename, IconSearch, IconTrash } from '@/common/icons';
 import { config, libConfig } from '@/common/config';
+import MessageBox from '@/components/MessageBox.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
-import { formatSelectionDialogHeader } from '@/common/utils';
 import { useUIStore } from '@/stores/uiStore';
 
-const props = defineProps<{ fileIds: number[]; positionKey?: string; fileName?: string }>();
+const props = defineProps<{ fileIds: number[]; positionKey?: string }>();
 const emit = defineEmits(['applied', 'cancel', 'deleted']);
 const collections = ref<any[]>([]);
 const query = ref('');
-const showSelectedOnly = ref(false);
-const activeCollectionId = ref<number | null>(null);
 const selectionCounts = ref(new Map<number, number>());
 const changes = ref(new Map<number, 'add' | 'remove'>());
 const applying = ref(false);
 const creatingCollection = ref(false);
 const isAddingCollection = ref(false);
-const searchInput = ref<InstanceType<typeof SearchInput> | null>(null);
+const searchInput = ref<HTMLInputElement | null>(null);
 const newCollectionNameInput = ref<HTMLInputElement | null>(null);
 const newCollectionName = ref('');
 const newCollectionNameEdited = ref(false);
+const renamingId = ref<number | null>(null);
+const renameValue = ref('');
+const renameInput = ref<HTMLInputElement | HTMLInputElement[] | null>(null);
+const deleteTarget = ref<any | null>(null);
 const collectionRowRefs = new Map<number, Element>();
 const uiStore = useUIStore();
 const toast = useToast();
@@ -136,15 +160,7 @@ const matchingCollections = computed(() => {
   const normalized = query.value.trim().toLocaleLowerCase();
   return normalized ? collections.value.filter(c => String(c.name).toLocaleLowerCase().includes(normalized)) : collections.value;
 });
-const visibleCollections = computed(() => showSelectedOnly.value
-  ? matchingCollections.value.filter(collection => isSelected(collection.id) || isIntermediate(collection.id))
-  : matchingCollections.value);
-watch(visibleCollections, rows => {
-  if (!rows.some(row => Number(row.id) === activeCollectionId.value)) activeCollectionId.value = null;
-});
-const dialogHeader = computed(() =>
-  formatSelectionDialogHeader(t('collection.edit_collections'), t, props.fileIds.length, props.fileName),
-);
+const visibleCollections = computed(() => matchingCollections.value);
 const hasSelectedFiles = computed(() => props.fileIds.some(id => Number(id) > 0));
 
 onMounted(async () => {
@@ -153,9 +169,6 @@ onMounted(async () => {
   await loadCollections();
   await loadSelectionCounts();
   await nextTick();
-  if (activeCollectionId.value === null && visibleCollections.value.length) {
-    activeCollectionId.value = Number(visibleCollections.value[0].id);
-  }
   searchInput.value?.focus();
 });
 
@@ -168,37 +181,16 @@ function close() {
   if (!applying.value) emit('cancel');
 }
 
-function toggleSelectedFilter(event: MouseEvent) {
-  // Apply pointer presses before focus/layout changes; clicks handle keyboard activation only.
-  if (event.button !== 0 || (event.type === 'click' && event.detail !== 0)) return;
-  showSelectedOnly.value = !showSelectedOnly.value;
-}
-
 function handleKeyDown(event: KeyboardEvent) {
-  if (event.isComposing || event.defaultPrevented || !uiStore.isInputActive('AddToCollectionDialog')) return;
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && uiStore.isInputActive('AddToCollectionDialog')) {
     event.preventDefault();
-    if (query.value) searchInput.value?.clear();
-    else close();
-    return;
-  }
-  if (
-    event.key === 'Enter'
-    && !isAddingCollection.value
-    && !creatingCollection.value
-    && !applying.value
-    && changes.value.size > 0
-    && !(event.target as HTMLElement | null)?.closest('input, textarea, select, button, a[href]')
-  ) {
-    event.preventDefault();
-    void apply();
+    close();
   }
 }
 
 async function toggle(id: number) {
   if (!hasSelectedFiles.value) return;
   const normalized = Number(id);
-  activeCollectionId.value = normalized;
   const next = new Map(changes.value);
   const current = next.get(normalized);
   const initialCount = selectionCounts.value.get(normalized) || 0;
@@ -253,8 +245,8 @@ async function startNewCollection() {
     newCollectionNameInput.value?.focus();
     return;
   }
+  cancelRename();
   query.value = '';
-  showSelectedOnly.value = false;
   const names = new Set(collections.value.map(collection => String(collection.name).toLocaleLowerCase()));
   const baseName = t('collection.add');
   let name = baseName;
@@ -313,6 +305,53 @@ async function addNewCollection() {
   }
 }
 
+async function startRename(collection: any) {
+  renamingId.value = Number(collection.id);
+  renameValue.value = String(collection.name || '');
+  await nextTick();
+  const input = Array.isArray(renameInput.value) ? renameInput.value[0] : renameInput.value;
+  input?.focus({ preventScroll: true });
+  input?.select();
+}
+
+function cancelRename() {
+  renamingId.value = null;
+  renameValue.value = '';
+}
+
+async function commitRename(collection: any) {
+  if (renamingId.value !== Number(collection.id)) return;
+  const name = renameValue.value.trim();
+  if (name && name !== collection.name) {
+    try {
+      await renameCollection(Number(collection.id), name);
+      await loadCollections();
+      await tauriEmit('collections-changed');
+    } catch (error) {
+      showNameSaveError(error);
+    }
+  }
+  cancelRename();
+}
+
+function deleteCollection(collection: any) {
+  deleteTarget.value = collection;
+}
+
+async function confirmDelete() {
+  const target = deleteTarget.value;
+  if (!target) return;
+  deleteTarget.value = null;
+  await deleteCollectionApi(Number(target.id));
+  const next = new Map(changes.value);
+  next.delete(Number(target.id));
+  changes.value = next;
+  selectionCounts.value.delete(Number(target.id));
+  await loadCollections();
+  await tauriEmit('collections-changed');
+  emit('deleted', Number(target.id));
+}
+
 async function apply() {
   const fileIds = [...new Set(props.fileIds.map(Number).filter(id => id > 0))];
   if (!fileIds.length || !changes.value.size || applying.value || creatingCollection.value || isAddingCollection.value) return;
@@ -347,10 +386,3 @@ async function apply() {
   }
 }
 </script>
-
-<style scoped>
-/* Only the collection list scrolls; keep the dialog body and actions fixed. */
-:deep(.collection-dialog > div:last-child) {
-  overflow: hidden;
-}
-</style>

@@ -1,9 +1,10 @@
 {
   "sidebar": {
-    "show_sidebar": "Oldalsáv megjelenítése",
-    "hide_sidebar": "Oldalsáv elrejtése",
+    "home": "Kezdőlap",
     "library": "Könyvtár",
     "album": "Albumok",
+    "search": "Keresés",
+    "rating": "Értékelések",
     "tag": "Címkék",
     "calendar": "Naptár",
     "location": "Helyek",
@@ -16,21 +17,26 @@
     "title": "Gyűjtemények",
     "add": "Új gyűjtemény",
     "edit_collections": "Gyűjtemények szerkesztése",
+    "recent": "Legutóbbi gyűjtemények",
     "search": "Gyűjtemények keresése",
+    "enter_new_collection_name": "Új gyűjteménynév",
     "not_found": "Nincs gyűjtemény",
     "name_exists": "Már van ilyen nevű gyűjtemény",
     "name_save_failed": "A gyűjteménynév nem menthető",
     "default_name": "{index}. gyűjtemény",
+    "expand": "Kibontás",
+    "collapse": "Összecsukás",
     "rename": "Átnevezés",
     "reorder": "Átrendezés",
-    "delete": "Eltávolítás",
-    "delete_confirm_title": "Gyűjtemény eltávolítása",
-    "delete_confirm_message": "Eltávolítja a(z) „{name}” gyűjteményt? A gyűjtemény fájljai megmaradnak.",
-    "delete_confirm_ok": "Eltávolítás",
+    "delete": "Törlés",
+    "delete_confirm_title": "Gyűjtemény törlése",
+    "delete_confirm_message": "Törli ezt: „{name}”? A gyűjtemény fájljai megmaradnak.",
+    "delete_confirm_ok": "Törlés",
     "empty_content": "A gyűjtemény üres",
     "drop_here": "Húzza ide a fájlokat",
     "drop_action": "Hozzáadás",
     "drop_title_hint": "Húzza ide a hozzáadáshoz",
+    "empty_drop_hint": "Húzza az elemeket a fenti gyűjteményre.",
     "added_toast": "{count} elem hozzáadva a gyűjteményhez",
     "add_failed_toast": "Nem sikerült elemeket hozzáadni {count} gyűjteményhez",
     "already_exists_toast": "{count} elem már a gyűjteményben van",
@@ -38,51 +44,16 @@
     "clear_confirm_title": "Gyűjtemény ürítése",
     "clear_confirm_message": "Eltávolít minden fájlt innen: „{name}”? A fájlok megmaradnak.",
     "clear_confirm_ok": "Ürítés",
-    "removed_toast": "{count} elem eltávolítva a gyűjteményből",
-    "quick_collection": "Gyors gyűjtemény",
-    "set_quick": "Beállítás gyors gyűjteményként",
-    "unset_quick": "Gyors gyűjtemény törlése",
-    "quick_not_set": "Nincs beállítva gyors gyűjtemény. Állítsa be egy gyűjtemény menüjében.",
-    "quick_added": "Hozzáadva a(z) „{name}” gyűjteményhez",
-    "quick_added_many": "{count} elem hozzáadva a(z) „{name}” gyűjteményhez",
-    "quick_removed": "Eltávolítva a(z) „{name}” gyűjteményből",
-    "quick_removed_many": "{count} elem eltávolítva a(z) „{name}” gyűjteményből"
+    "removed_toast": "{count} elem eltávolítva a gyűjteményből"
   },
   "library": {
     "all_files": "Minden fájl",
     "on_this_day": "Ezen a napon",
-    "recently_added": "Nemrég hozzáadva",
+    "review": "Átnézés",
     "database_corrupted": "A könyvtár adatbázisa sérült",
-    "database_corrupted_hint": "Váltson másik könyvtárra"
+    "database_corrupted_hint": "Váltson másik könyvtárra."
   },
   "album": {
-    "folder_unscanned": "Még nincs beolvasva. A beolvasáshoz nyissa meg ezt a mappát.",
-    "relink": {
-      "title": "Album újrakapcsolása",
-      "action": "Újrakapcsolás",
-      "unavailable_hint": "Az aktuális hely nem érhető el. Ha a mappa át lett helyezve, használja az Újrakapcsolás műveletet a hely frissítéséhez",
-      "current": "Aktuális hely",
-      "summary": "{files} fájl · {folders} mappa · {size} (katalógusrekordok)",
-      "new_location": "Új hely",
-      "change": "Módosítás…",
-      "choose": "Mappa kiválasztása…",
-      "errors": {
-        "changed": "Az album helye megváltozott. Nyissa meg újra az Újrakapcsolás ablakot, és próbálja újra.",
-        "catalog": "Az album rekordjai nem olvashatók. Próbálja újra.",
-        "unavailable": "A kiválasztott mappa vagy egy fájlja nem olvasható. Ellenőrizze a hozzáférést, és próbálja újra.",
-        "same": "Válasszon másik mappát.",
-        "overlap": "Ez a hely átfed egy másik albummal. Válasszon másik mappát.",
-        "scan": "Az újrakapcsolás előtt fejezze be vagy szakítsa meg az album beolvasását.",
-        "cancelled": "Az ellenőrzés megszakadt.",
-        "failed": "A művelet nem fejeződött be. Próbálja újra."
-      },
-      "comparison": "{matched} fájl egyezik, {changed} mérete eltér, {missing} hiányzik és {added} új.",
-      "checking": "{checked} fájl ellenőrizve…",
-      "zero": "Egy fájl sem egyezik. Értem, és szeretném ehhez a helyhez újrakapcsolni.",
-      "hint": "Kapcsolja újra ezt az albumot egy új mappához az elrendezés és a metaadatok megőrzésével",
-      "saving": "Újrakapcsolás…",
-      "success": "Az album helye frissítve"
-    },
     "drop": {
       "add": "Húzz ide egy mappát a hozzáadáshoz",
       "separate": "A fájlokat és mappákat külön húzd ide.",
@@ -99,11 +70,13 @@
     "add_smart_album": "Új intelligens album",
     "folder_unavailable": {
       "title": "A mappa nem érhető el",
-      "description": "Csatlakoztassa újra a meghajtót, vagy ellenőrizze a mappa helyét"
+      "description": "Csatlakoztassa újra a meghajtót, vagy ellenőrizze a mappa helyét."
+    },
+    "folder_not_found": {
+      "title": "A mappa nem található",
+      "description": "A mappát áthelyezhették vagy törölhették. Frissítse a szülőmappát."
     },
     "edit": {
-      "scan_immediately": "Beolvasás közvetlenül a hozzáadás után",
-      "scan_immediately_hint": "Ha be van jelölve, az album hozzáadása után az összes fájl azonnal beolvasásra kerül. Ellenkező esetben egy mappa megnyitása csak azt a mappát olvassa be. Az egész albumot később is beolvashatja",
       "title_add": "Új album",
       "title": "Album adatai",
       "folder": "Mappa",
@@ -114,20 +87,16 @@
       "images": "Képek",
       "videos": "Videók",
       "section_general": "Általános",
-      "last_full_scan": "Utolsó teljes beolvasás",
-      "not_fully_scanned": "Még nincs teljesen beolvasva",
-      "stats_unavailable": "A statisztikák nem érhetők el",
       "section_scan": "Beolvasás állapota",
+      "scanned_files": "Beolvasva",
       "indexed_files": "Indexelve",
       "skipped_files": "Kihagyva",
-      "skipped_files_hint": "Nem támogatott fájlok, például szövegfájlok, PDF-dokumentumok és archívumok",
+      "merged_files": "Párosított fájlok",
+      "merged_files_hint": "A RAW-párok és Live Photos kísérőfájljai, amelyek a fő fotóval együtt jelennek meg.",
       "failed_files": "Sikertelen",
-      "pending_files": "Függőben",
       "files_to_scan": "Beolvasandó",
       "scanning": "Beolvasás",
-      "items_count": "{count} elem ({size})",
-      "items_count_without_size": "{count} elem",
-      "items_counting": "Elemek számolása...",
+      "scanning_files": "{current}/{total} fájl ({size})",
       "files_count": "{count} fájl ({size})",
       "files_count_without_size": "{count} fájl",
       "section_scan_preview": "Beolvasási előnézet",
@@ -144,20 +113,24 @@
       "file_types_required": "Legalább egy fájltípust meg kell hagynia.",
       "pixel_filter": "Kis képek kizárása",
       "filter_off": "Ki",
-      "pixel_hint": "Azon képek kizárása, amelyek szélessége és magassága is ez alatt az érték alatt van",
+      "pixel_hint": "Azon képek kizárása, amelyek szélessége és magassága is ez alatt az érték alatt van.",
       "excluded_folders": "Mappák kizárása",
-      "excluded_hint": "Válassza ki a kizárandó mappákat, azok összes almappájával és fájljával együtt",
+      "excluded_hint": "Válassza ki a kizárandó első szintű almappákat, azok teljes tartalmával együtt.",
       "search_folders": "Mappák keresése",
       "loading_folders": "Mappák betöltése…",
       "folders_unavailable": "A mappák nem érhetők el. A mentett kizárások megmaradnak.",
-      "no_subfolders": "Nincsenek almappák.",
+      "no_subfolders": "Nincsenek első szintű almappák.",
       "save_update": "Mentés és frissítés",
       "save_failed": "Nem sikerült menteni az album beállításait. Próbálja újra.",
-      "file_types_hint": "A kiválasztott fájltípusok ki vannak zárva ebből az albumból",
+      "file_types_hint": "A kiválasztott fájltípusok ki vannak zárva ebből az albumból.",
       "tab_exclusions": "Kizárások"
     },
+    "no_albums": {
+      "title": "Még nincs album",
+      "description": "Kezdésként adjon hozzá egy fotókat vagy videókat tartalmazó albumot"
+    },
     "no_smart_albums": {
-      "description": "Hozzon létre intelligens albumokat egyéni szabályokkal"
+      "description": "Hozzon létre intelligens albumokat egyéni szabályokkal."
     },
     "smart_edit": {
       "title_add": "Új intelligens album",
@@ -180,9 +153,8 @@
       "group": "Csoport",
       "sort": "Rendezés",
       "order": "Sorrend",
-      "delete": "Eltávolítás",
-      "remove_title": "Intelligens album eltávolítása",
-      "delete_message": "A(z) „{name}” intelligens album eltávolításra kerül.",
+      "delete": "Törlés",
+      "delete_message": "A(z) „{name}” intelligens album törlődik.",
       "validation_name": "Adja meg az intelligens album nevét.",
       "validation_rule": "Adjon hozzá legalább egy teljes szabályt.",
       "fields": {
@@ -210,16 +182,13 @@
         "collection": "Gyűjtemény",
         "camera": "Kamera",
         "lens": "Objektív",
-        "location": "Hely",
-        "person_group": "Személycsoport"
+        "location": "Hely"
       },
       "media_subtypes": {
         "raw_jpeg_pair": "RAW-pár",
         "live_motion_photos": "Live és Motion fotók"
       },
       "operators": {
-        "in_period": "időszakban",
-        "on": "ezen a napon",
         "is": "=",
         "is_not": "≠",
         "gt": ">",
@@ -272,12 +241,6 @@
     "original_unavailable": "Az eredeti fájl nem érhető el",
     "requires_original": "Az eredeti fájl szükséges. Csatlakoztassa újra a tárolóeszközt."
   },
-  "file_transfer": {
-    "moving": "Elemek áthelyezése",
-    "copying": "Elemek másolása",
-    "progress": "{processed} / {total} elem",
-    "pair_update_failed": "Néhány fotópár frissítése nem sikerült"
-  },
   "import_files": {
     "title": "Fájlok importálása",
     "media": "Támogatott médiafájlok",
@@ -317,17 +280,16 @@
   },
   "welcome": {
     "add_album_title": "Kezdés új albummal",
-    "add_album_description": "Válasszon mappát, a Lap pedig rendszerezi a fotókat és videókat",
+    "add_album_description": "Válasszon mappát, a Cloud Photos pedig rendszerezi a fotókat és videókat.",
     "smart_album_title": "Rendezés intelligens albumokkal",
-    "smart_album_description": "Szabályokkal automatikusan csoportosíthatja a feltételeknek megfelelő fotókat",
-    "text_search_title": "Fotók keresése szavakkal",
-    "text_search_description": "Írjon le egy jelenetet, tárgyat vagy pillanatot. A Lap helyi AI-ja megtalálja a vizuálisan egyező fotókat"
+    "smart_album_description": "Szabályokkal automatikusan csoportosíthatja a feltételeknek megfelelő fotókat.",
+    "collection_title": "Fotók gyűjteményekbe rendezése",
+    "collection_description": "Rendezze gyűjteménybe egy esemény vagy projekt fotóit az eredetik áthelyezése nélkül."
   },
   "search": {
-    "in_scope": "Keresés ebben: „{scope}”",
     "title": "Keresés",
     "similar_images": "Kapcsolódó fotók",
-    "image_search_placeholder": "Írjon be keresőkifejezést…",
+    "image_search_placeholder": "Keresés a könyvtárban",
     "matches": "Egyezések",
     "unknown_location": "Ismeretlen hely",
     "unknown_camera": "Ismeretlen kamera",
@@ -337,24 +299,28 @@
     "index": {
       "wait_index": "Beolvasásra vár",
       "indexing": "Beolvasás... {count}/{total}",
+      "scan_summary": "Indexelve: {indexed} · Nem támogatott: {skipped} · Sikertelen: {failed}",
       "discovering": "Album beolvasása... {count}/{total}",
       "preparing_previews": "Előnézetek készítése... {count}/{total}",
       "preparing_search": "Keresés előkészítése... {count}/{total}",
       "complete": "Beolvasás kész",
       "complete_with_issues": "Beolvasás kész, {count} hibával",
       "paused": "Beolvasás szünetel",
+      "description": "Bélyegképek készítése a kereséshez és a gyors előnézethez. Nagy albumoknál ez néhány percig tarthat.",
       "cancel": "Beolvasás megszakítása",
       "recovery": {
-        "title": "Az előző vizsgálat váratlanul megszakadt",
-        "continue": "Vizsgálat",
+        "title": "Beolvasás megszakadt",
+        "continue": "Folytatás",
         "skip": "Kihagyás",
-        "skip_once": "Fájl kihagyása",
+        "skip_once": "Fájl kihagyása és folytatás",
         "file_label": "Utolsó beolvasott fájl",
-        "message": "A Lap váratlanul bezárult a képalbum vizsgálata közben."
+        "message": "Az előző beolvasás nem állt le megfelelően.",
+        "message_with_file": "Az előző beolvasás nem állt le megfelelően.\n\nUtolsó beolvasott fájl:\n{file}\n\nFolytatáskor a Cloud Photos egyszer kihagyja ezt a fájlt, majd folytatja a beolvasást."
       }
     }
   },
   "face_index": {
+    "start": "Arcok indexelése",
     "indexing": "Arcok indexelése... {current}/{total}",
     "clustering": "Arcok csoportosítása...",
     "faces_found": "{count} arc található",
@@ -365,18 +331,18 @@
     "cluster_thumbnail": "Bélyegképek készítése...",
     "cancel": "Mégse",
     "incomplete": "Az arcindexelés hiányos ({count} feldolgozatlan fotó)",
-    "resume": "Indexelés folytatása",
-    "cluster_incremental_assign": "Új arcok hozzárendelése a meglévő személyekhez: {current}/{total}",
-    "selected_count": "{count} kijelölve",
-    "clear_selection": "Kijelölés törlése"
+    "resume": "Indexelés folytatása"
   },
   "favorite": {
-    "files": "Kedvencek"
+    "title": "Kedvenc",
+    "files": "Kedvenc fájlok",
+    "folders": "Kedvenc mappák"
   },
   "rating": {
     "mixed": "Vegyes",
     "title": "Értékelések",
     "unrated": "Nincs értékelve",
+    "all_rated": "Mind értékelt",
     "rated": "Értékelt",
     "clear_rating": "Értékelés törlése",
     "five_stars": "5 csillag",
@@ -391,45 +357,25 @@
     "rejected": "Elutasítottak",
     "unreviewed": "Átnézendőek"
   },
-  "assign_tags": {
-    "recent_link": "Legutóbbi",
-    "title": "Címkék hozzárendelése"
-  },
   "tag": {
-    "multi_filter": "Többszörös kijelölés",
-    "exit_multi_filter": "Kilépés a többszörös kijelölésből",
-    "selected_count": "{count} kijelölve",
-    "match_all_hint": "Minden kijelölt címke egyezése (AND)",
-    "match_any_hint": "Bármely kijelölt címke egyezése (OR)",
-    "delete_selected": "Kijelölt címkék eltávolítása",
-    "delete_selected_title": "Eltávolítja a(z) {count} kijelölt címkét?",
-    "delete_selected_message": "A kijelölt címkék eltávolításra kerülnek. A képek megmaradnak.",
-    "delete_selected_with_subtags": "Összesen {total} címke kerül eltávolításra az alcímkékkel együtt. A képek megmaradnak.",
-    "selected_files": "{count} kijelölt fájl",
     "no_selected_tags": "Nincsenek kijelölt címkék",
-    "no_recent_tags": "Nincsenek legutóbbi címkék",
     "show_selected_only": "Csak a kijelölt címkék megjelenítése",
     "title": "Címkék",
-    "delete_tag": "Címke eltávolítása",
+    "delete_tag": "Címke törlése",
     "edit_tag": "Címkék szerkesztése",
+    "search_tags": "Címkék keresése",
+    "enter_new_tag_name": "Új címkenév",
     "not_found": "Nincs címke",
     "name_exists": "Már van ilyen nevű címke",
     "name_save_failed": "A címkenév nem menthető",
     "move_failed": "A címkét nem sikerült áthelyezni",
-    "delete_failed": "A címkét nem sikerült eltávolítani",
-    "load_failed": "Nem sikerült betölteni a címkék állapotát. Próbálja újra.",
+    "delete_failed": "A címkét nem sikerült törölni",
+    "load_failed": "A címkeállapotok nem tölthetők be. Zárja be az ablakot, majd próbálja újra.",
     "root": "Gyökérszint",
     "add_child": "Új gyermekcímke",
     "invalid_name": "A címkenév nem tartalmazhat , ; vagy {'|'} karaktert.",
     "invalid_move": "A címke nem helyezhető át a saját részfájába.",
-    "delete_tree": "A címke és az alcímkéi eltávolításra kerülnek. A képek megmaradnak.",
-    "suggest": "Javaslat",
-    "suggest_tooltip": "Meglévő címkék párosítása ehhez a fotóhoz helyi AI segítségével",
-    "suggest_matched": "{count} címke egyezett",
-    "suggest_already_selected": "Minden egyező címke már ki van választva",
-    "suggest_no_matches": "Nem található egyező címke.",
-    "suggest_multilingual_hint": "Nem angol címkékhez kapcsold be a többnyelvű modellt a Beállítások → Keresés menüben.",
-    "suggest_failed": "Nem sikerült címkéket párosítani. Próbáld újra."
+    "delete_tree": "A címke és az alcímkéi törlésre kerülnek. A képek megmaradnak."
   },
   "subject": {
     "title": "Témák",
@@ -451,6 +397,13 @@
       "months": "Hónapok",
       "days": "Napok"
     },
+    "day": "Nap",
+    "week": "Hét",
+    "month": "Hónap",
+    "year": "Év",
+    "today": "Ma",
+    "monthly": "Havi",
+    "daily": "Napi",
     "weekdays": [
       "V",
       "H",
@@ -459,6 +412,15 @@
       "Cs",
       "P",
       "Szo"
+    ],
+    "weekdays_long": [
+      "vasárnap",
+      "hétfő",
+      "kedd",
+      "szerda",
+      "csütörtök",
+      "péntek",
+      "szombat"
     ],
     "months": [
       "jan.",
@@ -490,38 +452,12 @@
     ]
   },
   "toolbar": {
-    "browser_filters": {
-      "title": "Szűrők",
-      "file_type": "Fájltípus",
-      "favorite": "Kedvencek",
-      "rating": "Értékelés",
-      "culling": "Kiválogatás",
-      "tags": "Címkék",
-      "all": "Mind",
-      "favorited": "Kedvenc",
-      "not_favorited": "Nem kedvenc",
-      "unrated": "Értékeletlen",
-      "pick": "Kiválasztott",
-      "reject": "Elutasított",
-      "unreviewed": "Nem ellenőrzött",
-      "tagged": "Címkézett",
-      "untagged": "Címkézetlen",
-      "reset": "Szűrők visszaállítása",
-      "no_filter": "Nincs szűrő",
-      "rated": "Értékelt",
-      "remove": "Szűrő eltávolítása",
-      "clear_all": "Összes törlése",
-      "counting": "Számlálás…",
-      "results": "{count} / {total} elem",
-      "total_items": "{total} elem",
-      "tooltip": "Szűrő",
-      "disabled": "Szűrő letiltva"
-    },
     "search": {
       "title": "Keresés",
       "placeholder": "Keresés fájlnévre"
     },
     "filter": {
+      "favorites_only": "Csak kedvencek",
       "show_selection_panel": "Kijelölési panel megnyitása",
       "exit_selection_mode": "Kilépés a kijelölési módból",
       "select_count": "{count} kijelölve",
@@ -563,9 +499,16 @@
       "file_type_other": "Egyéb"
     },
     "tooltip": {
+      "restore": "Visszaállítás",
       "refresh": "Frissítés",
       "info": "Információk",
+      "clear_history": "Keresési előzmények törlése",
+      "index_faces": "Arcok indexelése",
       "sort": "Rendezés",
+      "monthly": "Havi",
+      "daily": "Napi",
+      "time_asc": "Idő szerint növekvő",
+      "time_desc": "Idő szerint csökkenő",
       "back": "Vissza",
       "scanning": "Beolvasás…",
       "scan_paused": "Beolvasás szünetel",
@@ -573,10 +516,15 @@
     }
   },
   "info_panel": {
+    "tabs": [
+      "Adatok",
+      "Korrekció"
+    ],
+    "empty_title": "A lista üres",
+    "empty_desc": "Adjon hozzá elemeket, vagy módosítsa a szűrőt az elemek megjelenítéséhez.",
     "select_hint": "Nincs kijelölt elem",
     "deselect": "Kijelölés törlése",
     "selection_load_failed": "Nem tölthető be minden elem a kijelöléshez. Próbálja újra.",
-    "file_action_unavailable": "Ez a fájl már nem érhető el a főablakban.",
     "large_batch": {
       "title": "Tömeges művelet megerősítése",
       "content": "A művelet {count} elemet dolgoz fel, és időbe telhet. Folytatja?",
@@ -586,25 +534,23 @@
       "copy": "Másolás",
       "move": "Áthelyezés"
     },
+    "edit_disabled": "Jelöljön ki egy fotót a szerkesztéshez",
     "type_image": "Kép",
     "type_images": "Képek",
     "type_video": "Videó",
     "type_videos": "Videók",
     "select_title": "Kijelölés",
-    "bulk_actions": "Tömeges műveletek",
-    "selected_items": "Kijelölt elemek",
     "favorite_all": "Kedvenc",
     "unfavorite_all": "Kedvelés törlése",
+    "action": "Művelet",
     "file_actions": "Fájlműveletek",
-    "more": "Továbbiak…",
     "organize": "Rendezés",
     "more_actions": "További műveletek",
+    "tag_all": "Címke",
     "dedup": {
-      "trash_selected": "Kijelöltek áthelyezése a kukába",
-      "delete_selected": "Kijelöltek törlése",
       "keep_rules": {
-        "description": "A fájlok automatikusan megmaradnak az alábbi prioritási sorrend szerint",
         "title": "Megtartási szabályok",
+        "priority_order": "Prioritási sorrend",
         "folders": "Előnyben részesített mappák",
         "subfolders": "Az almappák is számítanak. A listán előrébb állók élveznek elsőbbséget",
         "folders_skipped": "Nincs kiválasztva, kihagyva",
@@ -628,14 +574,16 @@
       },
       "title": "Duplikátumok",
       "tabs": {
-        "exact": "Pontos",
-        "similar": "Hasonló"
+        "exact": "Duplikátumok",
+        "similar": "Hasonló képek"
       },
       "scanning": "Duplikátumok keresése...",
       "error_title": "A duplikátumok nem kereshetők",
       "error_desc": "A keresés nem fejeződött be. Frissítse a fájllistát, majd próbálja újra",
       "empty_title": "Nincs duplikátum",
       "empty_desc": "Adjon hozzá több fájlt, vagy módosítsa a szűrési tartományt",
+      "similar_title": "A hasonló képek funkció hamarosan érkezik",
+      "similar_desc": "Ez a lap a vizuálisan hasonló képekat jeleníti majd meg a duplikátumkezelés bővítése után",
       "similar": {
         "analyze_images": "Hasonló képek elemzése",
         "analyze": "Elemzés",
@@ -648,6 +596,8 @@
         "analyzing": "Hasonló képek elemzése",
         "groups_title": "Hasonló csoportok",
         "results": "Eredmények",
+        "groups_count": "{count} hasonló csoport",
+        "load_more": "Továbbiak betöltése",
         "error_title": "A hasonló képek nem tölthetők be",
         "empty_title": "Nincs hasonló kép",
         "reanalyze": "Újraelemzés"
@@ -658,20 +608,22 @@
       "actions_title": "Műveletek",
       "compare": "Összehasonlítás",
       "rescan": "Újrakeresés",
+      "keep_strategy": "Alapértelmezett szabály",
+      "keep_strategy_options": {
+        "best_quality": "Legjobb minőség",
+        "oldest_created": "Legrégebben létrehozott előnyben",
+        "oldest_modified": "Legrégebben módosított előnyben"
+      },
       "keep_label": "Megtartás",
+      "unkeep_label": "Megtartás törlése",
+      "delete_selected": "Kijelöltek törlése",
       "trash_all": "Összes áthelyezése a kukába",
       "delete_all": "Összes törlése",
+      "move_selected_to_trash": "Kukába helyezés ({count} kijelölve · {size})",
       "no_removable_files": "Nincs kukába helyezhető eltávolítható elem",
-      "removable_items_summary": "{count} törölhető elem · {size}",
-      "similar_items_summary": "{count} hasonló elem · {size}",
-      "settings": {
-        "matching": "Egyezés",
-        "ignore_jpeg_metadata": "JPEG metaadatok figyelmen kívül hagyása",
-        "ignore_jpeg_metadata_hint": "Azonos képadatú JPEG fájlok egyeztetése akkor is, ha az EXIF vagy XMP metaadatok eltérnek",
-        "exact_title": "Pontos duplikátum beállítások",
-        "similar_title": "Hasonló képek beállításai"
-      },
-      "metadata_differs": "Eltérő metaadatok"
+      "set_keep": "Megtartás",
+      "removable_copies_summary": "{count} törölhető példány · {size}",
+      "similar_items_summary": "{count} hasonló elem · {size}"
     }
   },
   "tooltip": {
@@ -681,28 +633,35 @@
     },
     "not_found": {
       "albums": "Nincs album",
-      "files": "Nem találhatók elemek",
+      "files": "Nincs fájl",
       "image_search_failed": "A képkeresés nem érhető el",
-      "image_search_failed_hint": "Ellenőrizze a képkeresési modell elérhetőségét, majd próbálja újra",
+      "image_search_failed_hint": "Ellenőrizze a képkeresési modell elérhetőségét, majd próbálja újra.",
       "image_search_language_unsupported": "Az alapértelmezett keresési modell csak angolul működik",
-      "image_search_language_unsupported_hint": "Az ezen a nyelven való kereséshez válassza a Többnyelvű modellt a Beállításokban",
+      "image_search_language_unsupported_hint": "Az ezen a nyelven való kereséshez válassza a Többnyelvű modellt a Beállításokban.",
+      "image_files": "Nincs fotó",
+      "raw_files": "Nincs RAW-fájl",
+      "video_files": "Nincs videó",
+      "image_raw_files": "Nincs fotó vagy RAW-fájl",
+      "image_video_files": "Nincs fotó vagy videó",
+      "raw_video_files": "Nincs RAW- vagy videófájl",
       "folder_files": "A mappa üres",
+      "folder_files_hint": "Tallózzon az almappákban, vagy kapcsolja be az „Almappák fájljainak megjelenítése” beállítást.",
       "folders": "Nincs mappa",
       "favorite_folders": "Nincs kedvenc mappa",
       "favorite_folders_hint": "Jelöljön kedvencnek egy mappát az Albumokban, hogy az almappáival együtt lássa a fájljait",
-      "folder_hidden": "Ez a mappa rejtve van",
-      "folder_hidden_hint": "Jelenítse meg ezt a mappát a helyi menüből, hogy itt lássa az elemeit",
+      "folder_excluded": "A mappa ki van zárva a keresésből",
+      "folder_excluded_hint": "A fájlok megjelenítéséhez vegye fel a mappát a helyi menüből.",
       "tag": "Nincs címke",
       "tag_hint": "Címkézze meg a fájlokat, hogy itt megjelenjenek",
       "calendar": "Nincs naptárelem",
       "calendar_hint": "Adjon hozzá készítési dátumú fotókat",
       "location": "Nincs hely",
-      "location_hint": "Nincs helyadat",
+      "location_hint": "Adjon hozzá helyadatot tartalmazó fotókat",
       "person": "Nincs személy",
       "recognized_person": "Nincs felismert személy",
       "person_hint": "Indexelje az arcokat az Albumokban a személyek megjelenítéséhez",
       "camera": "Nincs kamera",
-      "camera_hint": "Nincs kameraadat",
+      "camera_hint": "Adjon hozzá kameraadatot tartalmazó fotókat",
       "lens": "Nincs objektív"
     },
     "set_album_cover": {
@@ -758,18 +717,22 @@
     "items_summary": "{count} elem ({size})"
   },
   "menu": {
-    "sort_more": "Továbbiak",
-    "group_by": "Csoportosítás",
     "select": {
       "all": "Összes kijelölése",
       "none": "Kijelölések törlése",
       "invert": "Kijelölés megfordítása"
     },
     "home": {
-      "delete": "Eltávolítás"
+      "delete": "Törlés",
+      "pin": "Rögzítés",
+      "unpin": "Rögzítés feloldása"
     },
     "library": {
-      "manage": "Könyvtárak kezelése..."
+      "add": "Új könyvtár...",
+      "edit": "Könyvtár szerkesztése...",
+      "manage": "Könyvtárak kezelése...",
+      "remove": "Könyvtár eltávolítása",
+      "default": "Alapértelmezett könyvtár"
     },
     "album": {
       "add": "Új album",
@@ -778,8 +741,8 @@
       "scan": "Album beolvasása",
       "reorder": "Átrendezés",
       "pause_scan": "Beolvasás szüneteltetése",
-      "unhide_folder": "Mappa megjelenítése",
-      "hide_folder": "Mappa elrejtése",
+      "include_in_search": "Bevonás a keresésbe",
+      "exclude_from_search": "Kizárás a keresésből",
       "remove": "Eltávolítás",
       "delete_folder": "Mappa törlése",
       "refresh_folders": "Mappák frissítése"
@@ -790,12 +753,15 @@
       "copy": "Másolás a vágólapra",
       "paste": "Beillesztés",
       "edit_image": "Szerkesztés...",
+      "open_image_in_app": "Fotó megnyitása itt: {app}...",
+      "open_video_in_app": "Videó megnyitása itt: {app}...",
+      "open_selected_images_in_app": "Fotók megnyitása itt: {app}...",
       "compare_selected_images": "Összehasonlítás...",
+      "open_selected_videos_in_app": "Videók megnyitása itt: {app}...",
       "open_in_app": "Megnyitás külső alkalmazásban...",
       "manage_app": "Alkalmazások kezelése...",
       "find_similar_images": "Kapcsolódó fotók keresése",
       "find_person_images": "Személy keresése",
-      "explore_same_folder": "Azonos mappa böngészése",
       "print": "Nyomtatás...",
       "rename": "Átnevezés...",
       "move_to": "Áthelyezés...",
@@ -804,6 +770,7 @@
       "move_within_library": "Áthelyezés a könyvtárban...",
       "move_to_folder": "Áthelyezés mappába...",
       "copy_to_folder": "Másolás mappába...",
+      "move_to_trash": "Kukába helyezés",
       "delete": "Törlés",
       "reveal_in_finder": "Megjelenítés a Finderben...",
       "reveal_in_file_explorer": "Megjelenítés a Fájlkezelőben...",
@@ -817,12 +784,13 @@
       "save_xmp": "Metaadatok mentése XMP-be",
       "xmp_save_success": "XMP-metaadatok mentve {count} fájlhoz",
       "xmp_save_failed": "Az XMP mentése sikertelen {count} fájlnál",
-      "read_xmp": "Metaadatok beolvasása XMP-ből",
-      "xmp_read_confirm_title": "Metaadatok beolvasása XMP-ből",
-      "xmp_read_confirm": "Felülírja {count} kijelölt fájl katalógus-metaadatait az XMP fájlokból származó értékekkel?",
-      "xmp_read_success": "XMP-metaadatok beolvasva {count} fájlhoz",
-      "xmp_read_failed": "Nem sikerült beolvasni az XMP-t {count} fájlhoz",
-      "xmp_read_not_found": "Nem található XMP fájl"
+      "comment": "Leírás…"
+    },
+    "calendar": {
+      "monthly": "Havi",
+      "daily": "Napi",
+      "time_asc": "Idő szerint növekvő",
+      "time_desc": "Idő szerint csökkenő"
     },
     "location": {
       "search": "Helyszínek keresése"
@@ -840,30 +808,11 @@
       "index_faces": "Arcok indexelése",
       "reset_index": "Index alaphelyzetbe állítása",
       "unnamed": "Névtelen személy",
-      "search": "Személyek keresése",
-      "show_hidden": "Rejtett személyek megjelenítése",
-      "hide_hidden": "Rejtett személyek elrejtése",
-      "merge": "Személyek egyesítése",
-      "merge_selected": "Kijelöltek egyesítése ({count})",
-      "hide": "Személy elrejtése",
-      "update_failed": "Nem sikerült frissíteni a személyt",
-      "rename": "Átnevezés",
-      "favorite": "Kedvenc",
-      "unfavorite": "Kedvelés törlése",
-      "favorite_only": "Csak kedvenc személyek",
-      "min_unnamed_filter": "Névtelen személyek szűrése",
-      "min_unnamed_all": "Összes névtelen",
-      "min_unnamed_count": "{count}+ fotó",
-      "set_birthday": "Születésnap beállítása",
-      "set_birthday_hint": "A fotók készítési dátuma alapján mutatja az életkort a fotókon",
-      "birth_year": "Születési év",
-      "birth_month": "Születési hónap (opcionális)",
-      "birth_month_none": "Nincs beállítva",
-      "clear_birthday": "Törlés"
+      "search": "Személyek keresése"
     },
     "tag": {
       "rename": "Átnevezés",
-      "delete": "Eltávolítás",
+      "delete": "Törlés",
       "search": "Címkék keresése",
       "clear_search": "Keresés törlése"
     },
@@ -872,7 +821,12 @@
       "unfavorite": "Kedvelés törlése",
       "tag": "Címkék...",
       "collection": "Gyűjtemények...",
+      "comment": "Leírás…",
       "rotate": "Nézet elforgatása"
+    },
+    "sort": {
+      "sort_by_name": "Rendezés név szerint",
+      "sort_by_count": "Rendezés darabszám szerint"
     }
   },
   "msgbox": {
@@ -890,8 +844,8 @@
       "file_name_invalid": "A név nem tartalmazhatja a következő karaktereket: \\ / : * ? \" < > |."
     },
     "reset_faces": {
-      "title": "Arcindex alaphelyzetbe állítása",
-      "content": "Biztosan alaphelyzetbe állítja az összes arcadatot az aktuális könyvtárban? A megnevezett személyek és a kézi módosítások elvesznek. Ez nem vonható vissza.",
+      "title": "Index alaphelyzetbe állítása",
+      "content": "Biztosan törli az összes arcadatot? Ez nem vonható vissza.",
       "ok": "Alaphelyzet"
     },
     "clear_search_history": {
@@ -900,9 +854,9 @@
       "ok": "Törlés"
     },
     "delete_person": {
-      "title": "Személy eltávolítása",
-      "content": "Biztosan eltávolítja a következőt: „{person}”?",
-      "ok": "Eltávolítás"
+      "title": "Személy törlése",
+      "content": "Biztosan törli a következőt: „{person}”?",
+      "ok": "Törlés"
     },
     "drop_import": {
       "title": "A fájlok nem importálhatók",
@@ -913,12 +867,12 @@
       "no_files": "Nem importálható fájl. Ellenőrizze, hogy támogatott fotófájlokat húzott-e ide."
     },
     "manage_libraries": {
-      "items": "Elemek",
-      "size": "Méret",
-      "description": "Kezelje a munkával, magánélettel stb. kapcsolatos fotókat és videókat külön könyvtárakban",
       "title": "Könyvtárak kezelése",
       "libraries": "Könyvtárak",
-      "default": "Alapértelmezett",
+      "name": "Név",
+      "visible": "Látható",
+      "action": "Művelet",
+      "default": "Alapértelmezett könyvtár",
       "current": "Aktuális könyvtár",
       "show": "Megjelenítés",
       "hide": "Elrejtés",
@@ -929,20 +883,32 @@
       "add_new": "Új könyvtár",
       "add": "Hozzáadás",
       "placeholder": "Könyvtárnév megadása",
+      "max_limit_reached": "Elérte a könyvtárak maximális számát",
+      "created_at_lower": "létrehozva",
       "calculating_stats": "Könyvtárméret számítása...",
       "unable_to_load": "Nem tölthető be",
-      "cache_size": "bélyegkép-gyorsítótár: {size}",
-      "summary": "{libraries} könyvtár · {items} elem ({size})"
+      "library_file_path": "Könyvtárfájl helye",
+      "library_file_size": "Könyvtárfájl mérete",
+      "created_at": "Létrehozva",
+      "cache_size": "bélyegkép-gyorsítótár: {size}"
     },
     "remove_library": {
       "title": "Könyvtár eltávolítása",
-      "content": "Eltávolítja a(z) „{library}” könyvtárat? Az eredeti fájlok nem törlődnek. A könyvtár adatbázisa véglegesen törlődik.",
-      "ok": "Eltávolítás"
+      "content": "Biztosan eltávolítja a következőt: \"{library}\"? Ezzel véglegesen törli az adatbázisfájlt.",
+      "ok": "Eltávolítás",
+      "success": "A(z) \"{library}\" könyvtár eltávolítva.",
+      "error": "Nem sikerült eltávolítani a könyvtárat."
     },
     "remove_album": {
       "title": "Album eltávolítása",
       "content": "A(z) „{album}” album eltávolításra kerül. Ez a művelet nem törli a tényleges fájlokat.",
       "ok": "Eltávolítás"
+    },
+    "rename_folder": {
+      "title": "Mappa átnevezése",
+      "content": "Adja meg a mappa új nevét:",
+      "ok": "Átnevezés",
+      "error": "Nem sikerült átnevezni a mappát."
     },
     "new_folder": {
       "title": "Új mappa",
@@ -992,7 +958,6 @@
       "error": "Nem sikerült átnevezni a fájlt."
     },
     "batch_rename": {
-      "rename": "Átnevezés",
       "title": "Csoportos átnevezés",
       "name": "Név",
       "placeholder": "Új név",
@@ -1013,7 +978,8 @@
       "title": "Véglegesen töröl {count} fájlt?",
       "confirm": "{count} fájl törlése",
       "irreversible": "Ez a művelet nem vonható vissza.",
-      "mixed_hint": "Csak a RAW-párokra vonatkozik. A többi kijelölt elem mindig teljesen törlődik."
+      "mixed_hint": "Csak a RAW-párokra vonatkozik. A többi kijelölt elem mindig teljesen törlődik.",
+      "trash_unavailable": "A fájlok nem helyezhetők át a kukába. Lehet, hogy ezen a meghajtón nem érhető el a kuka."
     },
     "raw_pair_delete": {
       "scope": "Törlendő RAW-pár fájlok",
@@ -1026,31 +992,39 @@
     "folder_delete_contents": "Ez minden fájlra és almappára vonatkozik.",
     "move_to_trash": {
       "title": "Kukába helyezés",
+      "file_content": "A(z) \"{file}\" fájl a kukába kerül.",
       "files_content": "{count} kiválasztott elem a kukába kerül.",
       "removable_files_content": "Az összes {count} eltávolítható elem a kukába kerül.",
       "folder_content": "A(z) \"{folder}\" mappa a kukába kerül.",
       "ok": "Kukába",
       "file_success": "A(z) \"{file}\" fájl a kukába került.",
-      "files_success": "{count} fájl a kukába került.",
+      "files_success": "{count} kiválasztott elem a kukába került.",
       "folder_success": "A(z) \"{folder}\" mappa a kukába került.",
+      "file_error": "Nem sikerült áthelyezni a fájlt a kukába.",
       "files_error": "Nem sikerült a kiválasztott elemeket a kukába helyezni.",
       "folder_error": "Nem sikerült a mappát a kukába helyezni."
     },
     "permanent_delete": {
       "title": "Végleges törlés",
+      "file_content": "A(z) \"{file}\" fájl véglegesen törlődik.",
       "files_content": "{count} kiválasztott elem véglegesen törlődik.",
       "removable_files_content": "Az összes {count} eltávolítható elem véglegesen törlődik.",
       "folder_content": "A(z) \"{folder}\" mappa véglegesen törlődik.",
+      "ok": "Törlés",
       "file_success": "A(z) \"{file}\" fájl véglegesen törölve lett.",
-      "files_success": "{count} fájl véglegesen törölve lett.",
+      "files_success": "{count} kiválasztott elem véglegesen törölve lett.",
       "folder_success": "A(z) \"{folder}\" mappa véglegesen törölve lett.",
+      "file_error": "Nem sikerült véglegesen törölni a fájlt.",
       "files_error": "Nem sikerült véglegesen törölni a kiválasztott elemeket.",
       "folder_error": "Nem sikerült véglegesen törölni a mappát."
     },
     "trash_failed": {
-      "hint": "A végleges törléshez használja a {shortcut} billentyűkombinációt külön műveletként.",
       "title": "Sikertelen kukába helyezés",
-      "folder_partial_warning": "Az előző kísérlet során a tartalom egy része a Lomtárba kerülhetett."
+      "file_content": "A(z) \"{file}\" fájl nem helyezhető át a kukába.\n\nEhelyett véglegesen törölni szeretné?",
+      "files_content": "{count} kiválasztott elemet nem sikerült a kukába helyezni.\n\nEhelyett véglegesen törölni szeretné őket?",
+      "folder_content": "A(z) \"{folder}\" mappa nem helyezhető át a kukába.\n\nEhelyett véglegesen törölni szeretné?\n\nEz a művelet nem vonható vissza a rendszer Lomtárából.",
+      "folder_partial_warning": "Az előző kísérlet során a tartalom egy része a Lomtárba kerülhetett.",
+      "ok": "Végleges törlés"
     },
     "open_external_many": {
       "title": "Megnyit {count} fájlt külső alkalmazásban?",
@@ -1058,14 +1032,27 @@
       "ok": "Megnyitás folytatása"
     },
     "new_tag": {
-      "title": "Új címke"
+      "title": "Új címke",
+      "ok": "Létrehozás",
+      "error": "Nem sikerült létrehozni a címkét."
     },
     "delete_tag": {
-      "title": "Eltávolítja a(z) „{tag}” címkét?",
-      "ok": "Eltávolítás"
+      "title": "Törli a(z) „{tag}” címkét?",
+      "content": "A „{tag}” címke törlésre kerül.",
+      "ok": "Törlés",
+      "success": "A „{tag}” címke törölve.",
+      "error": "Nem sikerült törölni a címkét."
+    },
+    "edit_comment": {
+      "title": "Leírás szerkesztése",
+      "placeholder": "Leírás megadása",
+      "ok": "Mentés"
     },
     "select_folder": {
       "error": "Nem sikerült kiválasztani a mappát."
+    },
+    "select_file": {
+      "error": "Nem sikerült kiválasztani a fájlt."
     },
     "file_refresh": {
       "metadata_failed": "Sikertelen metaadat-importálás: {count}",
@@ -1079,9 +1066,6 @@
       "failed": "Sikertelen: {count}"
     },
     "image_editor": {
-      "discard_changes": "Módosítások elvetése",
-      "discard_changes_confirm": "Elveti a nem mentett módosításokat?",
-      "revert_original": "Visszaállítás az eredetire",
       "title": "Szerkesztés",
       "tab_edit": "Általános",
       "tab_adjust": "Korrekció",
@@ -1189,13 +1173,11 @@
       "style": "Stílus",
       "export": "Exportálás: {size}",
       "random_rotation": "Véletlen forgatás",
-      "border_color": "Szegélyszín",
       "border_width": "Keret vastagsága",
       "page": "Oldal",
       "page_size": "Méret",
       "page_screen": "Képernyő 16:9",
       "page_square": "Négyzet",
-      "margin": "Margó",
       "orientation": "Tájolás",
       "landscape": "Fekvő",
       "portrait": "Álló",
@@ -1213,20 +1195,13 @@
     }
   },
   "file_info": {
-    "reveal_selection": "Kijelölt fájl megjelenítése az aktuális nézetben",
-    "add_metadata": "{field} hozzáadása…",
     "metadata_placeholders": {
       "e_title": "Rövid cím",
       "e_headline": "Közzétételi cím",
       "comments": "Írja le a tartalmat vagy adjon kontextust",
       "e_artist": "Név",
       "e_artist_hint": "Soronként egy",
-      "e_copyright": "© {year} Név",
-      "e_sublocation": "Helyszín, nevezetesség vagy városrész",
-      "e_city": "Város",
-      "e_state": "Megye vagy állam",
-      "e_country": "Ország vagy régió",
-      "e_country_code": "ISO-kód (pl. HU, US)"
+      "e_copyright": "© {year} Név"
     },
     "edit_metadata_no_fields": "A metaadatok szerkesztése előtt jelöljön ki legalább egy mezőt a Rendezés szakaszban, a mezők testreszabásánál.",
     "edit_metadata": "Metaadatok szerkesztése",
@@ -1234,10 +1209,12 @@
     "paths_copied": "{count} fájlútvonal a vágólapra másolva",
     "copy_path": "Fájlútvonal másolása",
     "copy_path_failed": "Az útvonal másolása sikertelen",
+    "video_only": "(csak videók)",
     "field_preset": "Látható mezők",
     "fields_default": "Alapértelmezett",
     "fields_all": "Összes megjelenítése",
     "fields_custom": "Egyéni",
+
     "hide_empty_fields": "Üres mezők automatikus elrejtése",
     "customize_fields": "Mezők testreszabása",
     "title": "Adatok",
@@ -1245,8 +1222,10 @@
     "thumbnail": "Bélyegkép",
     "change_thumbnail": "Bélyegkép módosítása",
     "histogram": "Hisztogram",
+    "preview_size": "Bélyegkép mérete",
     "general": "Általános",
     "metadata": "Metaadatok",
+    "location": "Hely",
     "map": "Térkép",
     "open_apple_maps": "Megnyitás az Apple Térképekben",
     "empty_title": "Nincs kiválasztva fájl",
@@ -1256,21 +1235,47 @@
     "folder": "Mappa",
     "dimension": "Méretek",
     "size": "Méret",
+    "duration": "Időtartam",
+    "unknown_duration": "Ismeretlen",
     "created_at": "Létrehozva",
     "modified_at": "Módosítva",
     "last_scan_time": "Utolsó beolvasás",
+    "marks": "Jelölések",
     "camera": "Kamera",
+    "camera_make": "Kamera gyártója",
+    "camera_model": "Kameramodell",
     "taken_at": "Készítve",
+    "taken_by": "Készítette",
+    "software": "Szoftver",
+    "artist": "Alkotó",
+    "copyright": "Szerzői jog",
+    "description": "Leírás",
     "lens": "Objektív",
+    "lens_make": "Objektív gyártója",
+    "lens_model": "Objektívmodell",
+    "exposure_bias": "Expozíciókorrekció",
+    "exposure_time": "Expozíciós idő",
+    "aperture": "Rekesz",
+    "focal_length": "Gyújtótávolság",
+    "iso": "ISO",
+    "flash": "Vaku",
+    "color_type": "Színtípus",
+    "bit_depth": "Bitmélység",
+    "alpha_channel": "Alfa-csatorna",
+    "gps_latitude": "Szélesség",
+    "gps_longitude": "Hosszúság",
+    "gps_altitude": "Magasság",
     "geo_location": "Hely",
+    "tags": "Címkék",
     "comment": "Leírás",
     "capture_settings": "Expozíció",
     "organization": "Rendszerezés",
     "file": "Fájl",
     "capture": "Felvétel",
     "source_metadata": "Egyéb információk",
+    "source_description": "Eredeti leírás",
+    "coordinates": "Koordináták",
     "detail_fields": {
-      "highlightCorrection": "Csúcsfénykorrekció",
       "title": "Cím",
       "headline": "Főcím",
       "creator": "Szerző",
@@ -1291,92 +1296,25 @@
       "directionRef": "Északi referencia",
       "iccProfile": "ICC-profil",
       "colorSpace": "Színtér",
-      "bitDepth": "Bitmélység",
-      "filmSimulation": "Filmszimuláció",
-      "dynamicRange": "Dinamikatartomány",
-      "highlightTone": "Csúcsfények",
-      "shadowTone": "Árnyékok",
-      "saturation": "Szín",
-      "sharpness": "Élesség",
-      "noiseReduction": "Zajcsökkentés",
-      "clarity": "Tisztaság",
-      "whiteBalanceShift": "WB eltolás",
-      "grainEffect": "Szemcsézettség",
-      "colorChromeEffect": "Color Chrome",
-      "colorChromeFxBlue": "Color Chrome Kék",
-      "focusMode": "Fókuszmód",
-      "driveMode": "Felvételi mód",
-      "imageStabilization": "Stabilizálás",
-      "pictureStyle": "Képstílus",
-      "pictureControl": "Picture Control",
-      "creativeStyle": "Kreatív stílus",
-      "pictureProfile": "Képprofil",
-      "pictureEffect": "Képhatás",
-      "photoStyle": "Fotóstílus",
-      "autoLightingOptimizer": "Automatikus megvilágítás-optimalizáló",
-      "highlightTonePriority": "Csúcsfény-elsőbbség",
-      "activeDLighting": "Aktív D-Lighting",
-      "dynamicRangeOptimizer": "D-tartomány optimalizáló",
-      "intelligentDRange": "Intelligens D-tartomány",
-      "pictureMode": "Képmód",
-      "artFilter": "Művészi szűrő",
-      "gradation": "Gradáció",
-      "imageTone": "Képtónus",
-      "dynamicRangeExpansion": "Csúcsfény-korrekció",
-      "shadowCorrection": "Árnyékkorrekció",
-      "contrast": "Kontraszt",
-      "shutterCount": "Expozíciók száma",
-      "sublocation": "Pontos helyszín",
-      "city": "Város",
-      "state": "Megye / Állam",
-      "country": "Ország",
-      "countryCode": "Országkód"
+      "bitDepth": "Bitmélység"
     },
     "metadata_details_retry": "A metaadatok nem olvashatók. Kattintson az újrapróbáláshoz.",
     "true_north": "Földrajzi észak",
-    "magnetic_north": "Mágneses észak",
-    "camera_settings": "Kamera beállítások",
-    "show_camera_parameters": "Fényképezőgép-paraméterek megjelenítése",
-    "camera_settings_hint": "Megjeleníti a fényképen rögzített fényképezőgép-paramétereket. Az elérhető mezők gyártónként eltérnek",
-    "all_brands": "Mind",
-    "clear": "Törlés",
-    "edit_taken_at": "Készítés dátuma…",
-    "edit_location": "Hely…",
-    "add_taken_at": "Dátum hozzáadása…",
-    "invalid_date": "Adjon meg érvényes dátumot és időt.",
-    "capture_edit": {
-      "mode_set": "Érték beállítása",
-      "mode_shift": "Idő eltolása",
-      "shift_forward": "+ Előre",
-      "shift_backward": "− Hátra",
-      "days": "Nap",
-      "hours": "Óra",
-      "minutes": "Perc",
-      "seconds": "Másodperc",
-      "pick_gps_hint": "Kattintson a térképre, vagy húzza a jelölőt",
-      "search_location_placeholder": "Város vagy régió keresése…",
-      "latitude": "Szélesség",
-      "longitude": "Hosszúság",
-      "altitude": "Magasság",
-      "no_location_results": "Nincs találat"
-    },
-    "edit_location_title": "Hely szerkesztése",
-    "add_gps": "GPS hozzáadása…",
-    "add_location": "Hely hozzáadása…",
-    "reset": "Visszaállítás",
-    "reset_to_original_hint": "Eredeti érték visszaállítása a fájlból"
+    "magnetic_north": "Mágneses észak"
   },
   "map": {
+    "show_map": "Térkép megjelenítése",
+    "hide_map": "Térkép elrejtése",
     "zoom_in": "Nagyítás",
     "zoom_out": "Kicsinyítés",
     "zoom_center": "Középre",
     "standard": "Normál",
     "satellite": "Műhold",
+    "heatmap": "Hőtérkép",
     "photo_count": "{count} fotó",
     "no_photos_in_view": "Nincs fotó",
     "photos_in_view": "{count} fotó ezen a területen",
-    "show_gpx": "GPX útvonalak megjelenítése",
-    "hide_gpx": "GPX útvonalak elrejtése"
+    "photos_in_view_limited": "Az első {count} fotó megjelenítése – a továbbiakért nagyítson"
   },
   "format": {
     "relative_time": {
@@ -1396,7 +1334,9 @@
     "live": "LIVE",
     "motion": "MOTION",
     "title": "Képnézegető",
-    "media_server_unavailable": "Nem sikerült betölteni az eredeti fényképeket és videókat. Indítsa újra a Lap alkalmazást, majd próbálkozzon újra.",
+    "loading": "Betöltés...",
+    "loading_original": "Eredeti fotó betöltése...",
+    "media_server_unavailable": "Nem sikerült betölteni az eredeti fényképeket és videókat. Indítsa újra a Cloud Photos alkalmazást, majd próbálkozzon újra.",
     "failed": "A fotó nem tölthető be. A fájl hiányzik vagy sérült.",
     "raw_render_unavailable": "Ez a RAW nem dolgozható fel; a beágyazott előnézet jelenik meg.",
     "af_unavailable": "Ehhez a képhez nincs támogatott AF-adat",
@@ -1408,8 +1348,7 @@
       "zoom_in": "Nagyítás",
       "zoom_out": "Kicsinyítés",
       "zoom_fit": "Ablakhoz igazítás",
-      "zoom_fit_shrink_only": "Kicsinyítés az ablakhoz",
-      "zoom_fit_short": "Igaz.",
+      "zoom_actual": "Tényleges méret",
       "af_area": "AF-területek megjelenítése",
       "fullscreen": "Teljes képernyő",
       "exit_fullscreen": "Kilépés a teljes képernyőből",
@@ -1417,38 +1356,20 @@
       "unpin": "Eszköztár feloldása",
       "close": "Bezárás",
       "sync_viewport_on": "Nagyítás és pásztázás együtt",
-      "sync_viewport_off": "Nagyítás és pásztázás külön",
-      "show_histograms": "Hisztogramok megjelenítése",
-      "hide_histograms": "Hisztogramok elrejtése",
-      "show_faces": "Arckeretek megjelenítése",
-      "hide_faces": "Arckeretek elrejtése",
-      "add_face": "Arc hozzáadása",
-      "cancel_add_face": "Állítsa le az arcok hozzáadását",
-      "open_library": "Könyvtár megnyitása"
-    },
-    "no_faces": "Nem található arc ezen a fotón"
+      "sync_viewport_off": "Nagyítás és pásztázás külön"
+    }
   },
   "video": {
-    "controls": {
-      "play": "Lejátszás",
-      "pause": "Szünet",
-      "replay": "Újralejátszás",
-      "mute": "Némítás",
-      "unmute": "Némítás feloldása",
-      "volume": "Hangerő",
-      "progress": "Lejátszási előrehaladás",
-      "seek_backward": "Videó visszatekerése",
-      "seek_forward": "Videó előretekerése"
-    },
     "loading": "Videó betöltése...",
     "loading_compatible": "Kompatibilis lejátszás előkészítése...",
+    "failed": "A videót nem lehetett lejátszani",
     "errors": {
       "playback_failed": "A lejátszás sikertelen",
       "aborted": "A videó betöltése megszakadt",
       "network": "Hálózati hiba a videó betöltése közben",
       "decode": "Videó dekódolási hiba",
       "format": "Nem támogatott videoformátum, vagy a fájl sérült.",
-      "external_player_recommended": "A videó lejátszásához kompatibilis formátumba kell kódolni. Hosszú videóknál a Lap külső lejátszót javasol a háttérfeldolgozás kivárása helyett.",
+      "external_player_recommended": "A videó lejátszásához kompatibilis formátumba kell kódolni. Hosszú videóknál a Cloud Photos külső lejátszót javasol a háttérfeldolgozás kivárása helyett.",
       "unsafe_webview": "Ez a videóformátum nem játszható le.",
       "open_in_external_app": "Megnyitás külső lejátszóban",
       "open_in_external_app_named": "Videó megnyitása itt: {app}...",
@@ -1471,6 +1392,45 @@
         "Rendszer követése"
       ],
       "theme": "Téma",
+      "theme_options_light": [
+        "Default",
+        "Cupcake",
+        "Bumblebee",
+        "Emerald",
+        "Corporate",
+        "Retro",
+        "Cyberpunk",
+        "Valentine",
+        "Garden",
+        "Lofi",
+        "Pastel",
+        "Fantasy",
+        "Wireframe",
+        "Cmyk",
+        "Autumn",
+        "Acid",
+        "Lemonade",
+        "Winter",
+        "Nord",
+        "Caramellatte",
+        "Silk"
+      ],
+      "theme_options_dark": [
+        "Default",
+        "Synthwave",
+        "Halloween",
+        "Forest",
+        "Aqua",
+        "Black",
+        "Luxury",
+        "Dracula",
+        "Business",
+        "Night",
+        "Coffee",
+        "Dim",
+        "Sunset",
+        "Abyss"
+      ],
       "select_language": "Nyelv kiválasztása",
       "date_time_format": "Dátum- és időformátum",
       "date_time_format_options": [
@@ -1487,51 +1447,7 @@
       ],
       "show_tool_tip": "Gombtippek megjelenítése",
       "show_status_bar": "Állapotsor megjelenítése",
-      "auto_check_updates": "Frissítések automatikus keresése",
-      "theme_names": {
-        "light": "Alapértelmezett",
-        "cupcake": "Cupcake",
-        "bumblebee": "Poszméh",
-        "emerald": "Smaragd",
-        "corporate": "Vállalati",
-        "retro": "Retro",
-        "cyberpunk": "Cyberpunk",
-        "valentine": "Valentin-nap",
-        "garden": "Kert",
-        "lofi": "Lo-Fi",
-        "pastel": "Pasztell",
-        "fantasy": "Fantázia",
-        "wireframe": "Drótváz",
-        "cmyk": "CMYK",
-        "autumn": "Ősz",
-        "acid": "Sav",
-        "lemonade": "Limonádé",
-        "winter": "Tél",
-        "nord": "Nord",
-        "caramellatte": "Karamellás latte",
-        "silk": "Selyem",
-        "dark": "Alapértelmezett",
-        "synthwave": "Synthwave",
-        "halloween": "Halloween",
-        "forest": "Erdő",
-        "aqua": "Aqua",
-        "black": "Fekete",
-        "luxury": "Luxus",
-        "dracula": "Drakula",
-        "business": "Üzlet",
-        "night": "Éjszaka",
-        "coffee": "Kávé",
-        "dim": "Tompa",
-        "sunset": "Naplemente",
-        "abyss": "Mélység"
-      },
-      "theme_edit": "Téma szerkesztése…",
-      "theme_edit_title": "Téma szerkesztése - {theme}",
-      "theme_colors": {
-        "primary": "Kiemelés",
-        "background": "Háttér",
-        "text": "Szöveg"
-      }
+      "auto_check_updates": "Frissítések automatikus keresése"
     },
     "raw": {
       "title": "RAW",
@@ -1551,44 +1467,19 @@
       "preview_mode": "RAW-előnézet módja"
     },
     "metadata": {
-      "section_defaults": "Alapértelmezett értékek",
-      "default_creator": "Alapértelmezett szerző",
-      "default_copyright": "Alapértelmezett szerzői jog",
-      "defaults_hint": "A Szerző és Szerzői jog üres mezőinek kitöltése a metaadatok szerkesztésekor",
-      "tasks_title": "XMP-mentési feladatok",
-      "saved": "Minden módosítás mentve.",
-      "more_failures": "Az első {count} elem látható. A továbbiak megjelennek, ahogy megoldódnak.",
-      "section_write": "Metaadatok mentése",
-      "auto_write": "Automatikus mentés XMP-be",
-      "auto_write_hint": "A jövőbeli módosítások mentése az eredeti fájlok melletti XMP-fájlokba",
-      "write_status": "Aktuális könyvtár: {pending} függőben, {failed} figyelmet igényel",
-      "conflict_hint": "Az XMP olvasása lecseréli a metaadatokat a Lapban. Az XMP felülírása menti a Lapban végzett módosításokat",
-      "retry": "Újrapróbálás",
-      "read_external": "XMP olvasása",
-      "overwrite": "XMP felülírása",
-      "pending_short": "XMP mentése · {count}",
-      "failed_short": "XMP · {count} nincs mentve",
       "title": "Metaadatok",
       "section_import": "Metaadatok importálása",
       "import": "EXIF-, IPTC- és XMP-adatokból",
-      "import_hint": "Kedvencek, értékelések, válogatási jelölők, címkék és leírások importálása vizsgálat és frissítés során, a helyi módosítások megőrzésével",
-      "section_xmp": "XMP kísérőfájlok",
-      "group_mapping": "Személycsoportok hozzárendelése XMP-kulcsszavakhoz",
-      "group_mapping_hint": "A csoporttagságokat hierarchikus kulcsszavakként írja be, például People{'|'}Család{'|'}Alice, a meglévő kulcsszavak lecserélése nélkül.",
-      "group_mapping_saved": "Személycsoport XMP-leképezés mentve",
-      "group_mapping_failed": "Nem sikerült frissíteni a személycsoport XMP-leképezését",
-      "sidecar_naming": "Új XMP kísérőfájlok elnevezése",
-      "sidecar_naming_hint": "Csak új XMP-fájlokra vonatkozik; a meglévő fájlok megtartják a nevüket.",
-      "sidecar_naming_extension": "photo.ext.xmp",
-      "sidecar_naming_basename": "photo.xmp",
-      "google_takeout": "Google Fotók JSON sidecar fájlok olvasása",
-      "google_takeout_hint": "Szkenneléskor pótolja a hiányzó felvételi dátumot, GPS-t, leírást és kedvenceket a Google Takeout JSON fájlokból (csak olvasható)."
+      "import_hint": "Kedvencek, értékelések, válogatási jelölők, címkék és leírások importálása vizsgálat és frissítés során, a helyi módosítások megőrzésével."
     },
     "browse": {
-      "show_subfolder_files": "Almappák megjelenítése",
+      "section_album": "Albummappa",
+      "show_subfolder_files": "Almappák fájljainak megjelenítése",
+      "show_subfolder_files_hint": "A mappanézet az almappák fájljait is tartalmazza",
       "group_raw_jpeg_pairs": "RAW-párok csoportosítása",
       "group_raw_jpeg_pairs_hint": "Az egyező RAW- és JPEG/HEIC-fájlok egy elemként jelennek meg",
-      "folder_sort": "Almappák rendezése",
+      "folder_sort": "Mapparendezés",
+      "folder_sort_hint": "Az albumok mappáinak rendezési sorrendje",
       "folder_sort_options": [
         "Név (A–Z)",
         "Név (Z–A)",
@@ -1606,8 +1497,8 @@
       ]
     },
     "grid": {
-      "title": "Böngésző",
-      "section_grid": "Bélyegképek",
+      "title": "Elrendezés",
+      "section_grid": "Rács",
       "style": "Stílus",
       "style_options": [
         "Kártyanézet",
@@ -1622,14 +1513,7 @@
         "Kitöltő vágás",
         "Kitöltő nyújtás"
       ],
-      "spacing": "Bélyegképek térköze",
-      "spacing_options": [
-        "Kompakt",
-        "Kényelmes",
-        "Tágas"
-      ],
       "thumbnail_corners": "Bélyegkép sarkai",
-      "hover_info_tooltip": "Információs buborék rámutatáskor",
       "thumbnail_corner_options": [
         "Téma szerint",
         "Négyzetes"
@@ -1645,11 +1529,9 @@
         "Hely",
         "Kamera",
         "Objektív",
-        "Expozíció",
-        "Címkék",
-        "Személyek"
+        "Expozíció"
       ],
-      "show_thumbnail_badges": "Bélyegképjelvények",
+      "show_thumbnail_badges": "Bélyegképjelvények megjelenítése",
       "thumbnail_badge_options": [
         "(Üres)",
         "Fájlformátum",
@@ -1669,24 +1551,18 @@
           "Jobbra"
         ]
       },
-      "section_map": "Térképnézet",
-      "map_marker_size": "Fényképjelölő mérete",
+      "section_map": "Térkép",
+      "map_marker_size": "Térképjelölő mérete",
       "map_marker_size_options": [
         "Kicsi",
         "Közepes",
         "Nagy",
         "Nagyon nagy"
-      ],
-      "group_sequences": "Sorozat- és timelapse-felvételek csoportosítása",
-      "group_sequences_hint": "Sorozatok, expozíció-sorozatok és timelapse-ek (3+ képkocka) egy kártyába."
+      ]
     },
     "image_view": {
       "title": "Néző",
       "section_navigation": "Navigáció",
-      "fit_mode": "Illesztési mód",
-      "fit_mode_shrink": "Csak kicsinyítés",
-      "fit_mode_hint": "A kis képek 100%-os méretűek maradnak Csak kicsinyítés módban.",
-      "show_navigator": "Navigátor megjelenítése",
       "mouse_wheel": "Egérgörgő",
       "mouse_wheel_options": [
         "Előző / következő fotó (Ctrl: nagyítás)",
@@ -1705,7 +1581,7 @@
         "Nagy (320 px)",
         "Nagyon nagy (400 px)"
       ],
-      "section_view": "Megjelenítés",
+      "section_view": "Nézet",
       "view_background": "Háttér",
       "view_background_hint": "A néző háttérszínének kiválasztása",
       "view_background_options": [
@@ -1716,16 +1592,14 @@
         "Világosszürke",
         "Fehér"
       ],
+      "section_slideshow": "Diavetítés",
       "slide_show_interval": "Diaváltás: {second} mp",
       "slide_show_transition": "Diaváltási áttűnés",
       "slide_show_transition_options": [
         "Csúsztatás",
         "Áttűnés",
-        "Nincs",
-        "Nagyítás",
-        "Ken Burns"
+        "Nincs"
       ],
-      "slide_show_transition_duration": "Áttűnés időtartama",
       "section_video": "Videó",
       "auto_play_video": "Videó automatikus lejátszása",
       "loop_video": "Videó ismétlése"
@@ -1744,6 +1618,7 @@
       "multilingual_model_download_message": "A többnyelvű fotókeresési modell nincs telepítve. Töltse le az 50-nél több nyelvű kereséshez.",
       "download": "Letöltés",
       "downloading_multilingual_model": "Többnyelvű modell letöltése",
+      "multilingual_model_download_success": "A többnyelvű keresési modell készen áll. Indítsa újra a Lapot a használatához.",
       "multilingual_model_download_failed": "Nem sikerült letölteni a többnyelvű keresési modellt",
       "similarity": "Keresési hasonlóság",
       "similarity_hint": "A kulcsszavas keresés vizuális egyezéseit szabályozza",
@@ -1840,27 +1715,25 @@
         "rotate": "Nézet forgatása jobbra",
         "rotate_counterclockwise": "Nézet forgatása balra",
         "thumbnail_increase": "Bélyegképméret növelése",
-        "thumbnail_decrease": "Bélyegképméret csökkentése",
-        "toggle_faces": "Arckeretek ki-/bekapcsolása",
-        "quick_collection": "Hozzáadás / eltávolítás a gyors gyűjteményből"
+        "thumbnail_decrease": "Bélyegképméret csökkentése"
       }
     },
     "advanced": {
-      "file_delete_section": "Viselkedés",
       "file_delete_behavior": "Fájlok törlésekor",
       "file_delete_trash_hint": "Egyetlen fájl megerősítés nélkül a kukába kerül",
       "file_delete_permanent_hint": "A végleges törléshez mindig megerősítés szükséges",
+      "file_delete_section": "Fájlok törlése",
       "title": "Speciális",
       "external_app": {
+        "section_external_apps": "Külső alkalmazások",
         "manage_external_apps": "Külső alkalmazások kezelése",
-        "description": "Válassza ki a képek és videók megnyitásához használt külső alkalmazásokat",
-        "external_image_editor": "Kép megnyitása ezzel",
+        "external_image_editor": "Fotó megnyitása ezzel",
         "external_video_app": "Videó megnyitása ezzel",
-        "no_apps_added": "Még nincsenek hozzáadott alkalmazások",
-        "add_app": "Alkalmazás hozzáadása",
-        "remove_app": "Eltávolítás",
+        "external_app_not_selected": "Nincs kijelölt alkalmazás",
+        "choose_app": "Kiválasztás",
+        "clear_app": "Törlés",
         "default_app": "Alapértelmezett",
-        "set_default": "Beállítás alapértelmezettként"
+        "set_default_app": "Alapértelmezetté tétel"
       },
       "section_diagnostics": "Diagnosztika",
       "debug_mode": "Hibakeresési mód",
@@ -1879,22 +1752,11 @@
         "tianditu_token_status_empty": "Nincs beállítva"
       },
       "thumbnail_cache": {
-        "cleanup": {
-          "title": "Nem használt gyorsítótár tisztítása",
-          "hint": "Nem használt bélyegképek törlése a felsorolt könyvtárakból",
-          "button": "Tisztítás",
-          "progress": "Feldolgozás: {current} / {total} · {name}",
-          "freed": "{size} felszabadítva.",
-          "empty": "Nincs tisztítandó nem használt bélyegkép-gyorsítótár.",
-          "failed": "Ezeket a könyvtárakat nem sikerült tisztítani:",
-          "list_error": "A könyvtárlista nem tölthető be."
-        },
         "rolling_back": "Visszaállítás…",
         "cancelled": "Megszakítva. Az eredeti gyorsítótár megmaradt.",
-        "new_location_label": "Új hely",
         "new_location": "Új hely: {path}",
         "migrating": "Bélyegképek áthelyezése…",
-        "migration_hint": "Az összes könyvtár bélyegképei átkerülnek. Az új hely csak sikeres áthelyezés után lép érvénybe. Megszakításkor a jelenlegi gyorsítótárhely marad meg",
+        "migration_hint": "Az összes könyvtár bélyegképei átkerülnek. Az új hely csak sikeres áthelyezés után lép érvénybe. Megszakításkor a jelenlegi gyorsítótárhely marad meg.",
         "migration_progress": "Áthelyezés állapota",
         "ready": "Áthelyezésre kész",
         "start": "Indítás",
@@ -1919,16 +1781,14 @@
       }
     },
     "database": {
-      "current_location_label": "Aktuális hely",
-      "new_location_label": "Új hely",
-      "start_move": "Indítás",
+      "title": "Tárhely",
       "section_storage": "Könyvtáradatok karbantartása",
       "current_location": "Adathely módosítása",
       "system_default": "Rendszer alapértelmezése",
-      "change_location": "Módosítás...",
+      "change_location": "Módosítás",
       "change_location_confirm": "Mappa kiválasztása",
       "prechange_title": "Adathely módosítása",
-      "prechange_message": "A könyvtáradatok metaadatokat, kedvenceket, értékeléseket, címkéket és más rendszerezési adatokat tárolnak. A rendszer alapértelmezett helye ajánlott. Áthelyezéskor a jobb teljesítményért helyi mappát használjon",
+      "prechange_message": "A könyvtáradatok metaadatokat, kedvenceket, értékeléseket, címkéket és más rendszerezési adatokat tárolnak. A rendszer alapértelmezett helye ajánlott. Áthelyezéskor a jobb teljesítményért helyi mappát használjon.",
       "restore_default_location": "Alapértelmezett hely visszaállítása",
       "restore_default_confirm_title": "Alapértelmezett hely visszaállítása",
       "restore_default_confirm_message": "Minden könyvtári adatfájl visszakerül az alapértelmezett helyre.",
@@ -1938,21 +1798,22 @@
       "cleanup_warning": "A könyvtár adatai áthelyezve, de néhány régi fájlt nem sikerült eltávolítani:",
       "change_success": "A könyvtár adatai sikeresen áthelyezésre kerültek",
       "restore_default_success": "A könyvtári adatok visszakerültek az alapértelmezett helyre",
-      "backup": "Biztonsági mentés...",
+      "backup": "Biztonsági mentés",
       "backup_title": "Könyvtárak biztonsági mentése",
       "backup_hint": "Mentse a kiválasztott könyvtári adatbázisokat ZIP-fájlba",
       "backup_dialog_title": "Könyvtárak biztonsági mentése",
-      "backup_select_hint": "Biztonsági mentésbe kerülő könyvtárak",
+      "backup_select_hint": "Biztonsági mentésbe kerülő könyvtárak:",
       "backup_estimated_size": "Becsült méret: {size}",
       "backup_select_all": "Összes kijelölése",
       "backup_creating": "Biztonsági mentés készítése...",
       "backup_success": "Biztonsági másolat mentve ide: {path} ({size})",
-      "restore": "Visszaállítás...",
+      "restore": "Visszaállítás",
       "restore_title": "Visszaállítás biztonsági mentésből",
       "restore_hint": "Könyvtárak visszaállítása egy ZIP-fájlból",
       "restore_dialog_title": "Visszaállítás biztonsági mentésből",
       "restore_select_file": "Biztonsági mentés kiválasztása",
       "restore_file_info": "Biztonsági mentés: {path}",
+      "restore_created_at": "Létrehozva: {date}",
       "restore_libraries": "{count} könyvtár ({size})",
       "restore_new_library": "Új könyvtár",
       "restore_conflict": "Már létezik → át lesz nevezve",
@@ -1972,22 +1833,22 @@
         "Magas",
         "Közepes (ajánlott)",
         "Alacsony (laza)"
-      ],
-      "enable_hint": "Keresse meg és csoportosítsa a hasonló arcokat a könyvtárában."
+      ]
     },
     "about": {
       "title": "Névjegy",
       "package": {
+        "name": "Csomagnév",
+        "description": "Leírás",
         "app_description": "Elsősorban offline működő fotókezelő nagy helyi könyvtárakhoz",
         "version": "Verzió",
         "build_time": "Összeállítás ideje",
+        "author": "Szerző",
         "license": "Licenc",
         "link": "Hivatkozás",
         "website": "Webhely",
-        "github": "GitHub",
+        "github": "Csillagozás a GitHubon",
         "feedback": "Visszajelzés",
-        "sponsor": "Támogatás",
-        "sponsor_action": "Segítsen a Lap folyamatos fejlesztésében",
         "privacy": "Adatvédelem"
       },
       "section_updates": "Frissítések",
@@ -2007,87 +1868,9 @@
         "update_installed_waiting_restart": "Frissítés telepítve. Kérjük, indítsa újra az alkalmazást.",
         "release_note": "Kiadási megjegyzések",
         "restart": "Újraindítás",
-        "platform_unavailable": "A frissítés még nem érhető el az Ön platformjára. Próbálja újra később.",
         "failed_check": "Nem sikerült ellenőrizni a frissítéseket",
         "failed_install": "Nem sikerült telepíteni a frissítést"
       }
-    },
-    "people": {
-      "title": "Személyek",
-      "maintenance": "Karbantartás",
-      "reset_index": "Arcképindex visszaállítása",
-      "reset_index_hint": "Minden arcképadat törlése és újraindexelés elölről. Az elnevezett személyek és javítások elvesznek. Csak sérült indexnél használja.",
-      "reset_index_action": "Arcképindex visszaállítása",
-      "reset_index_success": "Arcképindex visszaállítva",
-      "reset_index_failed": "Nem sikerült visszaállítani az arcképindexet"
     }
-  },
-  "merge_person": {
-    "title": "Személyek egyesítése",
-    "description": "Válassza ki a megtartandó személyt; a többiek bele lesznek egyesítve.",
-    "photo_count": "{count} fotó",
-    "keep": "Megtartás",
-    "result_hint": "Megtartott személy: {name} · fotók összesen {count}",
-    "warning": "Az egyesítés visszafordíthatatlan. Kérjük, erősítse meg a folytatás előtt.",
-    "merging": "Egyesítés...",
-    "confirm": "Egyesítés",
-    "failed": "Nem sikerült egyesíteni a személyeket"
-  },
-  "face_overlay": {
-    "ignored": "Figyelmen kívül hagyva",
-    "add_name": "Név hozzáadása",
-    "rename": "Átnevezés",
-    "reassign": "Áthelyezés másik személyhez",
-    "remove": "Nem ez a személy",
-    "ignore": "Arc figyelmen kívül hagyása",
-    "restore": "Arc visszaállítása",
-    "set_cover": "Beállítás borítóként",
-    "save": "Mentés",
-    "failed": "Nem sikerült frissíteni az arcot",
-    "cover_updated": "A személy borítója frissítve",
-    "manual_face_placeholder": "Személy neve",
-    "add_face_failed": "Nem sikerült hozzáadni az arcot",
-    "menu": "Műveletek",
-    "enter_name": "Adjon meg egy nevet",
-    "create_name": "„{name}” létrehozása",
-    "view_all_photos": "{name} összes fényképének megtekintése",
-    "rename_person": "Személy átnevezése",
-    "age_years": "{count} év",
-    "age_months": "{count} hónap",
-    "not_person": "Nem {name}",
-    "not_same_person": "Nem ugyanaz a személy",
-    "ignore_this_face": "Hagyja figyelmen kívül ezt az arcot",
-    "undo": "Visszavonás",
-    "merge": "Egyesítés",
-    "merge_confirm": "Egyesít {count} arcot a következővel: {name}? Ezt nem lehet visszavonni.",
-    "action_failed": "Valami elromlott. Kérjük, próbálja újra",
-    "removed_from_person": "Eltávolítva innen: {name}",
-    "ignored_this_face": "Az arc figyelmen kívül hagyva",
-    "moved_to_person": "Áthelyezve ide: {name}"
-  },
-  "person_group": {
-    "all": "Mind",
-    "add": "Új csoport",
-    "rename": "Csoport átnevezése",
-    "delete": "Csoport törlése",
-    "delete_title": "Csoport törlése",
-    "delete_message": "Törli a „{name}” csoportot? A személyek nem törlődnek.",
-    "name_placeholder": "Csoport neve",
-    "name_required": "Adjon meg egy csoportnevet",
-    "save_failed": "Nem sikerült menteni a csoportot",
-    "delete_failed": "Nem sikerült törölni a csoportot",
-    "assign": "Csoportok...",
-    "assign_title": "Személycsoportok",
-    "assign_description": "Válasszon csoportokat {count} kiválasztott személy számára.",
-    "update_failed": "Nem sikerült frissíteni a csoportokat",
-    "load_failed": "Nem sikerült betölteni a csoporttagságokat",
-    "empty": "Még nincsenek csoportok",
-    "saved": "Csoportok frissítve",
-    "view_photos_hint": "A csoport összes fényképének megjelenítése és a személyek szűrése",
-    "remove": "Csoport eltávolítása"
-  },
-  "sequence": {
-    "title": "Sorozat",
-    "frames": "{count} képkocka"
   }
 }

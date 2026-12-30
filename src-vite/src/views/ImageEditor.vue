@@ -4,7 +4,7 @@
     <!-- Title Bar -->
     <TitleBar
       v-if="showDesktopTitleBar"
-      :titlebar="editorTitle"
+      :titlebar="`${$t('msgbox.image_editor.title')} - ${shortenFilename(fileInfo?.name || '', 32)}`"
       :resizable="false"
       viewName="ImageEditor"
       class="shrink-0 z-50"
@@ -15,7 +15,7 @@
       data-tauri-drag-region
     >
       <div class="min-w-0 max-w-full text-center text-sm font-medium text-base-content/70 truncate" data-tauri-drag-region>
-        {{ editorTitle }}
+        {{ $t('msgbox.image_editor.title') }} - {{ shortenFilename(fileInfo?.name || '', 32) }}
       </div>
     </div>
 
@@ -25,7 +25,7 @@
       <div class="flex-1 min-w-0 flex flex-col items-center justify-center gap-2">
         <div
           ref="containerRef"
-          class="relative w-full flex-1 rounded-box overflow-hidden border border-base-content/5 bg-base-300/30 cursor-default"
+          class="relative w-full flex-1 rounded-box overflow-hidden border border-base-content/5 bg-base-300/30 shadow-sm cursor-default"
           @pointerdown="handlePreviewPointerDown"
           @pointerup="handlePreviewPointerUp"
           @pointerleave="handlePreviewPointerUp"
@@ -40,7 +40,7 @@
             <p v-if="originalUnavailable" class="p-4 text-sm text-base-content/70">{{ t('offline.requires_original') }}</p>
             <template v-else-if="imageSrc">
               <figure
-                v-if="imageReady && showDiffPreview && canShowDiffPreview"
+                v-if="showDiffPreview && canShowDiffPreview"
                 class="diff absolute inset-0 z-20 h-full w-full"
                 tabindex="0"
               >
@@ -64,24 +64,36 @@
               </figure>
 
               <div
-                v-for="badge in previewOverlayBadges"
-                :key="badge.key"
-                :class="['pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-xs font-medium uppercase tracking-wide text-base-content/70', badge.pos]"
+                v-if="showDiffPreview && canShowDiffPreview"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 left-3 top-3"
               >
-                {{ badge.text }}
+                {{ $t('msgbox.image_editor.original') }}
+              </div>
+              <div
+                v-if="showDiffPreview && canShowDiffPreview"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
+              >
+                {{ currentPresetLabel || $t('msgbox.image_editor.adjusted') }}
+              </div>
+              <div
+                v-if="imageReady && !(showDiffPreview && canShowDiffPreview) && currentPresetLabel"
+                class="pointer-events-none absolute z-50 rounded-box bg-base-100/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/70 right-3 top-3"
+              >
+                {{ currentPresetLabel }}
               </div>
 
               <img
+                v-show="imageReady && !(showDiffPreview && canShowDiffPreview)"
                 ref="imageRef"
                 :src="imageSrc"
                 :style="imageStyle"
-                :class="['block', imageReady && !(showDiffPreview && canShowDiffPreview) ? 'opacity-100' : 'opacity-0 pointer-events-none']"
+                class="block"
                 draggable="false"
                 @load="onImageLoad"
               />
             </template>
 
-            <div v-if="imageReady && (cropStatus === 1 || cropApplied)"
+            <div v-if="cropStatus === 1 || cropApplied"
               :class="[
                 cropStatus === 1 ? 'crop-box-active' : 'crop-box-done',
                 isResizing ? 'no-transition' : '',
@@ -101,7 +113,7 @@
               @dblclick="clickDoCrop"
             >
               <template v-if="cropStatus===1 && (isDragging || isRotating)">
-                <div v-if="isDragging" class="crop-dimensions-display text-xs">
+                <div v-if="isDragging" class="crop-dimensions-display">
                   {{ crop.width }} x {{ crop.height }}
                 </div>
                 <div class="grid-lines">
@@ -168,34 +180,35 @@
         class="w-[320px] flex flex-col gap-3 overflow-y-auto"
         :class="isProcessing ? 'pointer-events-none opacity-60' : ''"
       >
-        <div class="sticky top-0 z-10 bg-base-300 pb-1">
-          <div role="tablist" class="mx-2 flex gap-6 border-b border-base-content/10 select-none" :aria-label="$t('msgbox.image_editor.title')">
+        <div class="sticky top-0 z-10 bg-base-300 border-b border-base-content/5 pb-1">
+          <div role="tablist" class="sidebar-header-tabs">
             <button
-              v-for="tab in [
-                { value: 'edit', label: $t('msgbox.image_editor.tab_edit') },
-                { value: 'adjust', label: $t('msgbox.image_editor.tab_adjust') },
-              ]"
-              :key="tab.value"
-              type="button"
               role="tab"
-              class="-mb-px cursor-pointer border-b-2 pb-2 text-sm transition-colors"
               :class="[
-                activeEditorTab === tab.value
-                  ? 'border-primary text-base-content'
-                  : 'border-transparent text-base-content/50 hover:text-base-content/70',
+                'sidebar-header-tab',
+                activeEditorTab === 'edit' ? 'tab-active' : '',
                 cropStatus === 1 || isProcessing ? 'opacity-50 cursor-default' : '',
               ]"
-              :aria-selected="activeEditorTab === tab.value"
               :disabled="cropStatus === 1 || isProcessing"
-              @click="setActiveEditorTab(tab.value as 'edit' | 'adjust')"
-            >{{ tab.label }}</button>
+              @click="setActiveEditorTab('edit')"
+            >{{ $t('msgbox.image_editor.tab_edit') }}</button>
+            <button
+              role="tab"
+              :class="[
+                'sidebar-header-tab',
+                activeEditorTab === 'adjust' ? 'tab-active' : '',
+                cropStatus === 1 || isProcessing ? 'opacity-50 cursor-default' : '',
+              ]"
+              :disabled="cropStatus === 1 || isProcessing"
+              @click="setActiveEditorTab('adjust')"
+            >{{ $t('msgbox.image_editor.tab_adjust') }}</button>
           </div>
         </div>
 
         <template v-if="activeEditorTab === 'edit'">
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <div >{{ $t('msgbox.image_editor.transform') }}</div>
+        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.transform') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -233,9 +246,9 @@
           </div>
         </section>
 
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <div >{{ $t('msgbox.image_editor.crop') }}</div>
+        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.crop') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -252,7 +265,7 @@
               :tooltip="cropApplied ? $t('msgbox.image_editor.restore') : $t('msgbox.image_editor.crop')"
               @click="toggleCropMode"
             />
-            <div class="text-xs leading-5 text-base-content/50">
+            <div class="text-xs leading-5 text-base-content/30">
               {{ cropApplied ? $t('msgbox.image_editor.crop_applied_hint') : $t('msgbox.image_editor.crop_hint') }}
             </div>
           </div>
@@ -282,9 +295,9 @@
           </div>
         </section>
 
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <div >{{ $t('msgbox.image_editor.resize') }}</div>
+        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.resize') }}</div>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -297,7 +310,7 @@
           <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1">
             <div class="form-control w-full">
               <label class="label py-1">
-                <span class="label-text text-xs font-medium text-base-content/70">{{ $t('msgbox.image_editor.width') }}</span>
+                <span class="label-text text-xs font-medium opacity-70">{{ $t('msgbox.image_editor.width') }}</span>
               </label>
               <input
                 v-model="resizeWidthInput"
@@ -324,7 +337,7 @@
 
             <div class="form-control w-full">
               <label class="label py-1">
-                <span class="label-text text-xs font-medium text-base-content/70">{{ $t('msgbox.image_editor.height') }}</span>
+                <span class="label-text text-xs font-medium opacity-70">{{ $t('msgbox.image_editor.height') }}</span>
               </label>
               <input
                 v-model="resizeHeightInput"
@@ -342,7 +355,7 @@
 
           <div class="form-control w-28">
             <label class="label py-1">
-              <span class="label-text text-xs font-medium text-base-content/70">{{ $t('msgbox.image_editor.percentage') }}</span>
+              <span class="label-text text-xs font-medium opacity-70">{{ $t('msgbox.image_editor.percentage') }}</span>
             </label>
             <div class="relative">
               <input
@@ -356,16 +369,16 @@
                 :disabled="cropStatus === 1"
                 @input="handleResizePercentageInput"
               />
-              <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base-content/50">%</span>
+              <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center opacity-50">%</span>
             </div>
           </div>
         </section>
         </template>
 
         <template v-else>
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <div >{{ $t('msgbox.image_editor.histogram') }}</div>
+        <section class="rounded-box p-3 space-y-2 bg-base-300/30 border border-base-content/5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.histogram') }}</div>
           </div>
 
           <ImageHistogram
@@ -380,9 +393,9 @@
           />
         </section>
 
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <span >{{ $t('msgbox.image_editor.presets.title') }}</span>
+        <section class="rounded-box p-3 space-y-2 border border-base-content/5 shadow-sm bg-base-300/30">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.presets.title') }}</span>
             <div class="flex items-center gap-1">
               <TButton
                 buttonSize="small"
@@ -422,11 +435,11 @@
                     class="w-full h-full rounded-box object-cover pointer-events-none"
                     :style="{ filter: presetThumbnailFilter(option.value) }"
                   />
-                  <IconPalette v-else class="w-4 h-4 text-base-content/30" />
+                  <IconPalette v-else class="w-4 h-4 text-base-content/10" />
                 </div>
               </div>
               <div
-                class="mt-1 text-xs text-center truncate font-medium transition-colors uppercase tracking-tight"
+                class="mt-1 text-[9px] text-center truncate font-medium transition-colors uppercase tracking-tight"
                 :class="selectedPreset === option.value ? 'text-primary' : 'text-base-content/70 group-hover:text-base-content'"
               >
                 {{ option.label }}
@@ -435,9 +448,9 @@
           </div>
         </section>
 
-        <section class="ui-section">
-          <div class="ui-section-header justify-between">
-            <span >{{ $t('msgbox.image_editor.adjustments') }}</span>
+        <section class="rounded-box p-3 space-y-2 border border-base-content/5 shadow-sm bg-base-300/30">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-base-content/30">{{ $t('msgbox.image_editor.adjustments') }}</span>
             <TButton
               buttonSize="small"
               :icon="IconRestore"
@@ -448,18 +461,27 @@
           </div>
 
           <div class="space-y-4 overflow-hidden">
-            <template v-for="(group, groupIndex) in adjustmentSliderGroups" :key="groupIndex">
-              <div v-if="groupIndex > 0" class="h-px bg-base-content/5 mx-1"></div>
-              <div class="space-y-3">
-                <div v-for="adj in group" :key="adj.key" class="grid grid-cols-[80px_minmax(0,1fr)] gap-x-4 items-center">
-                  <div class="font-medium text-base-content/70 tracking-wide text-xs">{{ adj.label }}</div>
-                  <div class="flex items-center gap-2 pr-2 min-w-0">
-                    <SliderInput v-model="adj.model.value" :min="adj.min" :max="adj.max" :step="adj.step" class="flex-1 min-w-0 w-full" />
-                    <span class="text-xs font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
-                  </div>
+            <div class="space-y-3">
+              <div v-for="adj in lightSliders" :key="adj.key" class="grid grid-cols-[80px_minmax(0,1fr)] gap-x-4 items-center">
+                <div class="font-medium text-base-content/70 tracking-wide text-xs">{{ adj.label }}</div>
+                <div class="flex items-center gap-2 pr-2 min-w-0">
+                  <SliderInput v-model="adj.model.value" :min="adj.min" :max="adj.max" :step="adj.step" class="flex-1 min-w-0 w-full" />
+                  <span class="text-[10px] font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
                 </div>
               </div>
-            </template>
+            </div>
+
+            <div class="h-px bg-base-content/5 mx-1"></div>
+
+            <div class="space-y-3">
+              <div v-for="adj in colorSliders" :key="adj.key" class="grid grid-cols-[80px_minmax(0,1fr)] gap-x-4 items-center">
+                <div class="font-medium text-base-content/70 tracking-wide text-xs">{{ adj.label }}</div>
+                <div class="flex items-center gap-2 pr-2 min-w-0">
+                  <SliderInput v-model="adj.model.value" :min="adj.min" :max="adj.max" :step="adj.step" class="flex-1 min-w-0 w-full" />
+                  <span class="text-[10px] font-mono text-base-content/70 w-8 text-right shrink-0">{{ adj.valueDisplay }}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
         </template>
@@ -468,12 +490,6 @@
 
     <!-- Bottom Bar -->
     <div v-if="fileInfo" class="h-14 shrink-0 flex items-center justify-end px-4 gap-2">
-      <button
-        v-if="versionState?.state.activeVersionId"
-        class="btn btn-ghost btn-sm mr-auto"
-        :disabled="isProcessing || cropStatus === 1"
-        @click="revertToOriginal"
-      >{{ $t('msgbox.image_editor.revert_original') }}</button>
       <button
         class="px-4 py-1 rounded-box hover:bg-base-100 hover:text-base-content cursor-pointer text-sm mr-4"
         @click="clickCancel"
@@ -488,22 +504,22 @@
         <div class="join">
           <button
             class="btn btn-sm btn-primary join-item px-4"
-            :disabled="cropStatus === 1 || isProcessing || (!effectiveSaveAsNew && !versionState)"
+            :disabled="cropStatus === 1 || isProcessing"
             @click="clickSave"
-          >{{ effectiveSaveAsNew ? $t('msgbox.image_editor.save_as_new') : $t('msgbox.image_editor.save') }}</button>
+          >{{ effectiveSaveAsNew ? $t('msgbox.image_editor.save_as_new') : $t('msgbox.image_editor.overwrite') }}</button>
           <div class="dropdown dropdown-top dropdown-end">
             <button
               tabindex="0"
               class="btn btn-sm btn-primary join-item border-l border-primary-content/20 px-1.5"
-            :disabled="isProcessing || cropStatus === 1"
+            :disabled="!canOverwriteOriginal || cropStatus === 1"
             >
               <IconArrowDown class="w-3 h-3" />
             </button>
-            <ul tabindex="0" class="dropdown-content menu ui-popover mb-1 p-1 text-sm w-32">
+            <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box shadow-lg mb-1 p-1 text-sm w-32">
               <li>
                 <a :class="config.imageEditor.saveAs === 0 ? 'active' : ''"
                    @click="config.imageEditor.saveAs = 0; closeSaveDropdown()">
-                  {{ $t('msgbox.image_editor.save') }}
+                  {{ $t('msgbox.image_editor.overwrite') }}
                 </a>
               </li>
               <li>
@@ -518,21 +534,14 @@
     </div>
   </div>
 
-  <MessageBox v-if="versionError"
-    :title="$t('msgbox.image_editor.title')"
-    :message="versionError"
-    :OkText="$t('msgbox.ok')"
-    @ok="versionError = ''"
-    @cancel="versionError = ''"
-  />
-  <MessageBox v-if="pendingDiscard"
-    :title="$t('msgbox.image_editor.discard_changes')"
-    :message="$t('msgbox.image_editor.discard_changes_confirm')"
+  <MessageBox v-if="showOverwriteConfirm"
+    :title="$t('msgbox.image_editor.overwrite')"
+    :message="$t('msgbox.image_editor.overwrite_confirm')"
     :warningOk="true"
     :OkText="$t('msgbox.ok')"
     :cancelText="$t('msgbox.cancel')"
-    @ok="confirmDiscard"
-    @cancel="pendingDiscard = null"
+    @ok="handleOverwriteConfirm"
+    @cancel="handleOverwriteCancel"
   />
 
 </template>
@@ -542,14 +551,12 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch, type CSSPropert
 import { useRouter } from 'vue-router';
 import { useUIStore } from '@/stores/uiStore';
 import { useI18n } from 'vue-i18n';
-import { config, libConfig } from '@/common/config';
-import { isWin, isLinux, SCALE_VALUES, getFolderPath, formatSelectionTitle, getFullPath, combineFileName, getSelectOptions, getAssetSrc, getPreviewUrl, getThumbUrl, shouldUseBackendPreview } from '@/common/utils';
-import { getRawDisplayOptions, type RawDisplayOptions } from '@/common/rawDisplay';
+import { config } from '@/common/config';
+import { isWin, isLinux, SCALE_VALUES, getFolderPath, getFileExtension, shortenFilename, getFullPath, combineFileName, getSelectOptions, getAssetSrc, getPreviewUrl, getThumbUrl, shouldUseBackendPreview } from '@/common/utils';
 import { editImage, checkFileExists, getFileInfo, isCloudOnlyFile } from '@/common/api';
 import { getMaxInscribedRect, clampCenterInRotatedRect, maxResizeT } from '@/common/geometry';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit as tauriEmit, listen } from '@tauri-apps/api/event';
-import { invoke } from '@tauri-apps/api/core';
 
 watch(() => config.imageEditor, (preferences) => {
   void tauriEmit('image-editor-config-changed', JSON.parse(JSON.stringify(preferences)));
@@ -584,22 +591,6 @@ import {
 const router = useRouter();
 const fileInfo = ref<any>(null);
 const initialImageSrc = ref('');
-type EditVersion = { id: string; number: number; createdAt: string; adjustments: ReturnType<typeof setEditParams> };
-type VersionState = {
-  state: { activeVersionId: string | null; versions: EditVersion[] };
-  revision: string;
-  sourceRevision: string;
-  warning?: string;
-};
-const versionState = ref<VersionState | null>(null);
-const versionError = ref('');
-let pendingVersion: EditVersion | null | undefined;
-const pendingDiscard = ref<(() => void) | null>(null);
-let savedControlState = '';
-let editingRawOptions: RawDisplayOptions | undefined;
-const editorTargetId = ref(0);
-let editorRawMode: unknown;
-let editorFileRequest = 0;
 
 const { locale, messages, t } = useI18n();
 const localeMsg = computed(() => messages.value[locale.value] as any);
@@ -607,22 +598,14 @@ const localeMsg = computed(() => messages.value[locale.value] as any);
 const uiStore = useUIStore();
 const appWindow = getCurrentWebviewWindow();
 const showDesktopTitleBar = isWin || isLinux;
-const editorTitle = computed(() =>
-  formatSelectionTitle(t('msgbox.image_editor.title'), t, fileInfo.value?.name ? 1 : 0, fileInfo.value?.name, 32),
-);
 
 function sendToParent(payload: Record<string, any>) {
-  if (payload.type === 'success') allowClose = true;
   void tauriEmit('message-from-image-editor', payload).catch((error) => {
     console.error('Failed to notify parent from image editor:', error);
   });
 }
 
-let allowClose = false;
-let unlistenCloseRequested: (() => void) | null = null;
-
 async function closeEditorWindow() {
-  allowClose = true;
   try {
     await appWindow.close();
   } catch (error) {
@@ -644,69 +627,29 @@ async function closeEditorWindow() {
   }
 }
 
-async function loadFileInfo(fileId: number, rawMode?: unknown) {
-  const request = ++editorFileRequest;
+async function loadFileInfo(fileId: number) {
   try {
     imageReady.value = false;
-    const target = await getFileInfo(fileId);
-    if (target) {
-      const pairId = Number(target.live_photo_video_id || 0);
-      const companion = rawMode === 'pair' && Number(target.file_type) === 3
-        && target.media_subtype === 'raw_jpeg_pair' && pairId > 0
-        ? await getFileInfo(pairId)
-        : null;
-      if (request !== editorFileRequest) return false;
-      const file = companion?.file_path && Number(companion.file_type) === 1 ? companion : target;
-      editorTargetId.value = fileId;
-      editorRawMode = rawMode;
+    const file = await getFileInfo(fileId);
+    if (file) {
       file.thumbnail = getThumbUrl(file.id);
-      editingRawOptions = Number(file.file_type) === 3
-        ? { ...getRawDisplayOptions(), preferPair: false }
-        : undefined;
-      if (editingRawOptions && (rawMode === 'embedded' || rawMode === 'rendered' || rawMode === 'brightened')) {
-        editingRawOptions.mode = rawMode === 'embedded' ? 'embedded' : 'rendered';
-        editingRawOptions.autoBright = rawMode === 'brightened';
-      }
-      allowClose = false;
-      versionState.value = null;
-      pendingVersion = undefined;
-      savedControlState = '';
-      try {
-        const versions = await invoke<VersionState>('load_image_versions', {
-          libraryId: libConfig._libraryId, fileId: file.id,
-        });
-        if (request !== editorFileRequest) return false;
-        versionState.value = versions;
-        pendingVersion = versions.state.versions.find(version => version.id === versions.state.activeVersionId);
-        if (pendingVersion?.adjustments.rawDisplayOptions) {
-          editingRawOptions = { ...pendingVersion.adjustments.rawDisplayOptions };
-        }
-      } catch (error) {
-        if (request !== editorFileRequest) return false;
-        versionError.value = String(error);
-      }
+      fileInfo.value = file;
       newFileName.value = file.name?.substring(0, file.name.lastIndexOf('.')) || file.name || '';
       const src = getPreviewUrl(
         file.id,
         file.file_path,
         false,
         Number(file.modified_at || 0),
-        true,
-        editingRawOptions,
+        true, // Match the export decoder and pixel coordinates.
       );
       initialImageSrc.value = typeof src === 'string' ? src : '';
-      fileInfo.value = file;
-      return true;
     }
   } catch {
-    if (request === editorFileRequest) await closeEditorWindow();
+    await closeEditorWindow();
   }
-  return false;
 }
 
-const isLoadingImage = ref(true);
-const isSaving = ref(false);
-const isProcessing = computed(() => isLoadingImage.value || isSaving.value);
+const isProcessing = ref(false);
 const imageReady = ref(false);
 const activeEditorTab = ref<'edit' | 'adjust'>('edit');
 
@@ -772,7 +715,7 @@ type AdjustmentValues = {
 };
 
 const histogramRef = ref<InstanceType<typeof ImageHistogram> | null>(null);
-const histogramSource = computed(() => imageSrc.value || '');
+const histogramSource = computed(() => imageSrc.value || fileInfo.value?.thumbnail || '');
 const histogramCrop = computed(() => (
   cropApplied.value && crop.value.width > 0 && crop.value.height > 0
     ? {
@@ -839,19 +782,6 @@ const currentPresetLabel = computed(() => {
   }
   const key = resolvePresetKey(getCurrentAdjustmentValues());
   return presetOptions.value.find(o => o.value === key)?.label || '';
-});
-const previewOverlayBadges = computed(() => {
-  if (!imageReady.value) return [];
-  if (showDiffPreview.value && canShowDiffPreview.value) {
-    return [
-      { key: 'original', pos: 'left-3 top-3', text: localeMsg.value.msgbox.image_editor.original },
-      { key: 'adjusted', pos: 'right-3 top-3', text: currentPresetLabel.value || localeMsg.value.msgbox.image_editor.adjusted },
-    ];
-  }
-  if (currentPresetLabel.value) {
-    return [{ key: 'preset', pos: 'right-3 top-3', text: currentPresetLabel.value }];
-  }
-  return [];
 });
 const adjustmentFilter = computed(() => {
   return buildAdjustmentFilter({
@@ -1070,56 +1000,54 @@ const presetOptions = computed(() => [
   { value: 'invert', label: localeMsg.value.msgbox.image_editor.presets.invert },
   { value: 'custom', label: localeMsg.value.msgbox.image_editor.presets.custom },
 ]);
-const adjustmentSliderGroups = computed(() => [
-  [
-    {
-      key: 'brightness',
-      label: localeMsg.value.msgbox.image_editor.brightness,
-      model: brightness,
-      min: -100,
-      max: 100,
-      step: 1,
-      valueDisplay: `${brightness.value > 0 ? '+' : ''}${brightness.value}`,
-    },
-    {
-      key: 'contrast',
-      label: localeMsg.value.msgbox.image_editor.contrast,
-      model: contrast,
-      min: -100,
-      max: 100,
-      step: 1,
-      valueDisplay: `${contrast.value > 0 ? '+' : ''}${contrast.value}`,
-    },
-  ],
-  [
-    {
-      key: 'saturation',
-      label: localeMsg.value.msgbox.image_editor.saturation,
-      model: saturation,
-      min: 0,
-      max: 200,
-      step: 1,
-      valueDisplay: `${saturation.value}%`,
-    },
-    {
-      key: 'hue',
-      label: localeMsg.value.msgbox.image_editor.hue_rotate,
-      model: hue,
-      min: -180,
-      max: 180,
-      step: 1,
-      valueDisplay: `${hue.value > 0 ? '+' : ''}${hue.value}`,
-    },
-    {
-      key: 'blur',
-      label: localeMsg.value.msgbox.image_editor.blur,
-      model: blur,
-      min: 0,
-      max: 20,
-      step: 1,
-      valueDisplay: `${blur.value}`,
-    },
-  ],
+const lightSliders = computed(() => [
+  {
+    key: 'brightness',
+    label: localeMsg.value.msgbox.image_editor.brightness,
+    model: brightness,
+    min: -100,
+    max: 100,
+    step: 1,
+    valueDisplay: `${brightness.value > 0 ? '+' : ''}${brightness.value}`,
+  },
+  {
+    key: 'contrast',
+    label: localeMsg.value.msgbox.image_editor.contrast,
+    model: contrast,
+    min: -100,
+    max: 100,
+    step: 1,
+    valueDisplay: `${contrast.value > 0 ? '+' : ''}${contrast.value}`,
+  },
+]);
+const colorSliders = computed(() => [
+  {
+    key: 'saturation',
+    label: localeMsg.value.msgbox.image_editor.saturation,
+    model: saturation,
+    min: 0,
+    max: 200,
+    step: 1,
+    valueDisplay: `${saturation.value}%`,
+  },
+  {
+    key: 'hue',
+    label: localeMsg.value.msgbox.image_editor.hue_rotate,
+    model: hue,
+    min: -180,
+    max: 180,
+    step: 1,
+    valueDisplay: `${hue.value > 0 ? '+' : ''}${hue.value}`,
+  },
+  {
+    key: 'blur',
+    label: localeMsg.value.msgbox.image_editor.blur,
+    model: blur,
+    min: 0,
+    max: 20,
+    step: 1,
+    valueDisplay: `${blur.value}`,
+  },
 ]);
 const hasAdjustmentChanges = computed(() => {
   const p = presets.natural;
@@ -1199,7 +1127,35 @@ const combinedFormatOptions = computed(() => {
   return items;
 });
 
-const effectiveSaveAsNew = computed(() => config.imageEditor.saveAs === 1);
+const canOverwriteOriginal = computed(() => {
+  const ext = getFileExtension(fileInfo.value?.name || fileInfo.value?.file_path || '').toLowerCase();
+  return ['jpg', 'jpeg', 'jfif', 'png', 'webp'].includes(ext);
+});
+const effectiveSaveAsNew = computed(() => config.imageEditor.saveAs === 1 || !canOverwriteOriginal.value);
+
+const showOverwriteConfirm = ref(false);
+
+const handleOverwriteConfirm = () => {
+  showOverwriteConfirm.value = false;
+
+  if (!canOverwriteOriginal.value) {
+    return;
+  }
+
+  const originalPath = fileInfo.value.file_path;
+  const ext = getFileExtension(fileInfo.value.name).toLowerCase();
+  const outputFormat = ['jpg', 'jpeg', 'jfif'].includes(ext) ? 'jpg' : ext;
+
+  executeSave({
+    destFilePath: originalPath,
+    outputFormat,
+  });
+};
+
+const handleOverwriteCancel = () => {
+  showOverwriteConfirm.value = false;
+  isProcessing.value = false;
+};
 
 const handleResizeWidthInput = () => {
   const width = parsedResizeWidth.value;
@@ -1389,7 +1345,7 @@ onMounted(async () => {
   const query = router.currentRoute.value.query;
   const fileId = Number(query.fileId || 0);
   if (fileId > 0) {
-    await loadFileInfo(fileId, query.rawMode);
+    await loadFileInfo(fileId);
   }
 
   if (!fileInfo.value) {
@@ -1397,41 +1353,23 @@ onMounted(async () => {
     return;
   }
 
-  await nextTick();
-  isLoadingImage.value = true;
+  isProcessing.value = true;
   initEditImage();
-
-  // Show the hidden window after mount (avoid requestAnimationFrame: macOS WKWebView suspends rAF on hidden windows).
-  try {
-    await appWindow.show();
-    await appWindow.setFocus();
-  } catch {
-    // Window might already be visible.
-  }
-
-  unlistenCloseRequested = await appWindow.onCloseRequested((event) => {
-    if (allowClose || !hasUnsavedChanges()) return;
-    event.preventDefault();
-    clickCancel();
-  });
 
   unlistenUpdateFile = await listen('update-file', async (event: any) => {
     const newFileId = Number(event?.payload?.fileId || 0);
-    const rawMode = event?.payload?.rawMode;
-    if (newFileId > 0 && (newFileId !== editorTargetId.value || rawMode !== editorRawMode)) {
-      const request = editorFileRequest + 1;
-      isLoadingImage.value = true;
-      if (await loadFileInfo(newFileId, rawMode)) {
-        clearCrop();
-        resetResize();
+    if (newFileId > 0 && newFileId !== Number(fileInfo.value?.id || 0)) {
+      await loadFileInfo(newFileId);
+      if (fileInfo.value) {
         initEditImage();
-      } else if (request === editorFileRequest) {
-        isLoadingImage.value = false;
       }
     }
   });
 
   containerResizeObserver = new ResizeObserver(() => {
+    isResizing.value = true;
+    enableTransition.value = false;
+    cropBoxFixed.value = false;
     containerRect.value = containerRef.value?.getBoundingClientRect() || null;
     if (containerRect.value) {
       containerBounds.value = {
@@ -1440,12 +1378,6 @@ onMounted(async () => {
         width: containerRect.value.width - containerPadding * 2,
         height: containerRect.value.height - containerPadding * 2,
       };
-    }
-    if (!imageReady.value) return;
-    isResizing.value = true;
-    enableTransition.value = false;
-    cropBoxFixed.value = false;
-    if (containerRect.value) {
       autoFitVisualArea();
     }
     if (cropStatus.value === 1 || cropApplied.value) {
@@ -1473,10 +1405,6 @@ onUnmounted(() => {
     containerResizeObserver.disconnect();
     containerResizeObserver = null;
   }
-  if (unlistenCloseRequested) {
-    unlistenCloseRequested();
-    unlistenCloseRequested = null;
-  }
   if (unlistenUpdateFile) {
     unlistenUpdateFile();
     unlistenUpdateFile = null;
@@ -1484,7 +1412,6 @@ onUnmounted(() => {
 });
 
 const onImageLoad = async () => {
-  enableTransition.value = false;
   await nextTick();
 
   if (imageRef.value && imageRef.value.naturalWidth > 0 && imageRef.value.naturalHeight > 0) {
@@ -1493,21 +1420,13 @@ const onImageLoad = async () => {
     isPortrait.value = isPortraitForRotation(imageWidth.value, imageHeight.value, rotate.value);
   }
 
-  if (pendingVersion !== undefined) {
-    const version = pendingVersion;
-    pendingVersion = undefined;
-    await applyVersion(version);
-  } else {
-    autoFitVisualArea();
-  }
-  await nextTick();
-  savedControlState = JSON.stringify(setEditParams('', ''));
+  autoFitVisualArea();
 
   requestAnimationFrame(() => {
-    imageReady.value = true;
-    isLoadingImage.value = false;
     requestAnimationFrame(() => {
       enableTransition.value = true;
+      imageReady.value = true;
+      isProcessing.value = false;
     });
   });
 };
@@ -1525,12 +1444,32 @@ const initEditImage = async () => {
     originalUnavailable.value = true;
     imageSrc.value = '';
     imageReady.value = false;
-    isLoadingImage.value = false;
+    isProcessing.value = false;
     return;
   }
 
   if (usesBackendPreview.value) {
-    imageSrc.value = initialImageSrc.value;
+    if (initialImageSrc.value) {
+      imageSrc.value = initialImageSrc.value;
+    }
+
+    void (async () => {
+      try {
+        if (loadingId !== initEditImageLoadingId.value) return;
+        const previewSrc = getPreviewUrl(
+          fileInfo.value.id,
+          fileInfo.value.file_path,
+          false,
+          Number(fileInfo.value.modified_at || 0),
+          true, // Match the export decoder and pixel coordinates.
+        );
+        if (previewSrc) {
+          imageSrc.value = previewSrc;
+        }
+      } catch {
+        if (loadingId !== initEditImageLoadingId.value) return;
+      }
+    })();
   } else {
     imageSrc.value = getAssetSrc(filePath);
   }
@@ -1538,6 +1477,10 @@ const initEditImage = async () => {
   imageWidth.value = fileInfo.value.width;
   imageHeight.value = fileInfo.value.height;
   isPortrait.value = isPortraitForRotation(imageWidth.value, imageHeight.value, initialDisplayRotate.value);
+  if (isRawFile.value || !canOverwriteOriginal.value) {
+    config.imageEditor.saveAs = 1;
+  }
+
   containerRect.value = containerRef.value?.getBoundingClientRect() || null;
   if (!containerRect.value) return;
 
@@ -1901,10 +1844,10 @@ const updateCropFromCropBox = (cached?: { imageRect?: DOMRect | null; containerR
   const scaleY = bbH / imageRect.value.height;
 
   crop.value = {
-    left: Math.max(0, Math.round(scaleX * (cropBox.value.left + containerRect.value.left - imageRect.value.left))),
-    top: Math.max(0, Math.round(scaleY * (cropBox.value.top + containerRect.value.top - imageRect.value.top))),
-    width: Math.max(0, Math.round(scaleX * cropBox.value.width)),
-    height: Math.max(0, Math.round(scaleY * cropBox.value.height)),
+    left: Math.round(scaleX * (cropBox.value.left + containerRect.value.left - imageRect.value.left)),
+    top: Math.round(scaleY * (cropBox.value.top + containerRect.value.top - imageRect.value.top)),
+    width: Math.round(scaleX * cropBox.value.width),
+    height: Math.round(scaleY * cropBox.value.height),
   };
 };
 
@@ -2213,13 +2156,11 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 }
 
-const clickCancel = () => {
-  discardIfNeeded(() => {
-    if (uiStore.activeAdjustments.filePath === fileInfo.value?.file_path) {
-      uiStore.clearActiveAdjustments();
-    }
-    void closeEditorWindow();
-  });
+const clickCancel = async () => {
+  if (uiStore.activeAdjustments.filePath === fileInfo.value?.file_path) {
+    uiStore.clearActiveAdjustments();
+  }
+  await closeEditorWindow();
 };
 
 function closeSaveDropdown() {
@@ -2233,19 +2174,24 @@ function movePresetSelection(direction: number) {
   selectedPreset.value = presetOptions.value[nextIndex].value;
 }
 
-const setEditParams = (destFilePath: string, outputFormat: string) => {
+const setEditParams = (overrides: { fileName?: string; destFilePath?: string; outputFormat?: string } = {}) => {
+  let name = overrides.fileName || newFileName.value;
+  let outputFormat = overrides.outputFormat || getSelectedOutputFormat();
+
+  let destFilePath = overrides.destFilePath;
+  if (!destFilePath) {
+    destFilePath = getFullPath(getFolderPath(fileInfo.value.file_path), combineFileName(name, outputFormat));
+  }
+
   return {
     sourceFilePath: fileInfo.value.file_path,
-    rawDisplayOptions: editingRawOptions && { ...editingRawOptions },
-    inputWidth: imageWidth.value,
-    inputHeight: imageHeight.value,
     destFilePath,
     outputFormat,
     quality: [90, 80, 60][config.imageEditor.quality] || 80,
     orientation: fileInfo.value.e_orientation || 1,
     flipHorizontal: isFlippedX.value,
     flipVertical: isFlippedY.value,
-    rotate: ((rotate.value % 360) + 360) % 360,
+    rotate: rotate.value,
     cropAngle: cropAngle.value,
     crop: {
       x: crop.value.left,
@@ -2266,144 +2212,61 @@ const setEditParams = (destFilePath: string, outputFormat: string) => {
   };
 };
 
-async function applyVersion(version: EditVersion | null) {
-  clearCrop();
-  resetAdjustments();
-  const p = version?.adjustments;
-  rotate.value = p?.rotate ?? initialDisplayRotate.value;
-  isFlippedX.value = p?.flipHorizontal ?? false;
-  isFlippedY.value = p?.flipVertical ?? false;
-  brightness.value = p?.brightness ?? 0;
-  contrast.value = p?.contrast ?? 0;
-  saturation.value = (p?.saturation ?? 1) * 100;
-  hue.value = p?.hue_rotate ?? 0;
-  blur.value = p?.blur ?? 0;
-  selectedFilter.value = p?.filter || '';
-  const restoredPreset = resolvePresetKey({
-    brightness: brightness.value, contrast: contrast.value, saturation: saturation.value,
-    hue: hue.value, blur: blur.value, filter: selectedFilter.value,
-  });
-  skipNextCustomPresetLoad = restoredPreset === 'custom';
-  selectedPreset.value = restoredPreset;
-  if (p?.crop.width && p.crop.height) {
-    cropAngle.value = p.cropAngle;
-    crop.value = { left: p.crop.x, top: p.crop.y, width: p.crop.width, height: p.crop.height };
-    cropStatus.value = 1;
-  }
-  await nextTick();
-  fitImageToContainer();
-  await nextTick();
-  if (cropStatus.value === 1) {
-    imageRectOriginal.value = imageRef.value?.getBoundingClientRect() || null;
-    updateCropBoxFromCrop();
-    clickDoCrop();
-  }
-  await nextTick();
-  resetResize();
-  if (p?.resize.width && p.resize.height) {
-    resizeWidthInput.value = String(p.resize.width);
-    resizeHeightInput.value = String(p.resize.height);
-    keepAspectRatio.value = Math.abs(p.resize.width / p.resize.height - resizeAspectRatio.value) < 0.001;
-    syncResizePercentage();
-  }
-  await nextTick();
-  savedControlState = JSON.stringify(setEditParams('', ''));
-}
-
-function hasUnsavedChanges() {
-  return !!savedControlState && savedControlState !== JSON.stringify(setEditParams('', ''));
-}
-
-function discardIfNeeded(action: () => void) {
-  if (hasUnsavedChanges()) {
-    pendingDiscard.value = action;
-  } else action();
-}
-
-function confirmDiscard() {
-  const action = pendingDiscard.value;
-  pendingDiscard.value = null;
-  action?.();
-}
-
-async function changeVersion(change: Record<string, unknown>) {
-  const current = versionState.value;
-  if (!current || isSaving.value) return;
-  isSaving.value = true;
-  try {
-    const updated = await invoke<VersionState>('change_image_version', {
-      libraryId: libConfig._libraryId, fileId: fileInfo.value.id,
-      expectedRevision: current.revision, expectedSourceRevision: current.sourceRevision, change,
-      thumbnailSize: config.settings.thumbnailSize,
-    });
-    versionState.value = updated;
-    const filePath = fileInfo.value.file_path;
-    uiStore.updateFileVersion(filePath);
-    uiStore.clearActiveAdjustments();
-    sendToParent({ type: 'success', sourceFileId: editorTargetId.value, editedFileId: fileInfo.value.id,
-      saveAsNew: false, nonDestructive: true, filePath, libraryId: libConfig._libraryId, warning: updated.warning });
-  } catch (error) {
-    versionError.value = String(error);
-  } finally {
-    isSaving.value = false;
-  }
-}
-
-function revertToOriginal() {
-  discardIfNeeded(() => { void changeVersion({ action: 'restore', id: null }); });
-}
-
-const executeSave = async (sourceFileId: number, params: ReturnType<typeof setEditParams>) => {
+const executeSave = async (overrides: { fileName?: string; destFilePath?: string; outputFormat?: string } = {}) => {
+  isProcessing.value = true;
   let success = false;
-  const { sourceFilePath, destFilePath } = params;
-  const saveAsNew = destFilePath !== sourceFilePath;
+  const sourceFileId = Number(fileInfo.value?.id || 0);
+  const savedFilePath = overrides.destFilePath || fileInfo.value.file_path;
+  const saveAsNew = savedFilePath !== fileInfo.value.file_path;
   try {
-    success = await editImage(params);
+    success = await editImage(setEditParams(overrides));
   } finally {
-    isSaving.value = false;
+    isProcessing.value = false;
     if (success) {
-      uiStore.updateFileVersion(sourceFilePath);
-      if (saveAsNew) {
-        uiStore.updateFileVersion(destFilePath);
+      uiStore.updateFileVersion(fileInfo.value.file_path);
+      if (savedFilePath !== fileInfo.value.file_path) {
+        uiStore.updateFileVersion(savedFilePath);
       }
-      if (uiStore.activeAdjustments.filePath === sourceFilePath) {
+      if (uiStore.activeAdjustments.filePath === fileInfo.value.file_path) {
         uiStore.clearActiveAdjustments();
       }
-      sendToParent({ type: 'success', sourceFileId, saveAsNew, filePath: destFilePath, libraryId: libConfig._libraryId });
+      sendToParent({ type: 'success', sourceFileId, saveAsNew, filePath: savedFilePath });
     } else {
-      sendToParent({ type: 'failed', sourceFileId, libraryId: libConfig._libraryId });
+      sendToParent({ type: 'failed', sourceFileId });
     }
   }
 };
 
 const clickSave = async () => {
-  if (cropStatus.value === 1 || isProcessing.value || pendingDiscard.value) return;
+  if (cropStatus.value === 1 || isProcessing.value) return;
 
-  const sourceFileId = editorTargetId.value;
-  const sourceFilePath = fileInfo.value.file_path;
   if (effectiveSaveAsNew.value) {
-    const params = setEditParams('', getSelectedOutputFormat());
-    const folderPath = getFolderPath(sourceFilePath);
-    const baseName = newFileName.value;
-    isSaving.value = true;
+    isProcessing.value = true;
     try {
+      const folderPath = getFolderPath(fileInfo.value.file_path);
+      const ext = getSelectedOutputFormat();
+      const baseName = newFileName.value;
+
       let counter = 1;
-      let candidatePath = getFullPath(folderPath, combineFileName(`${baseName}_${counter}`, params.outputFormat));
+      let candidateName = `${baseName}_${counter}`;
+      let candidatePath = getFullPath(folderPath, combineFileName(candidateName, ext));
 
       while (await checkFileExists(candidatePath)) {
         counter++;
-        candidatePath = getFullPath(folderPath, combineFileName(`${baseName}_${counter}`, params.outputFormat));
+        candidateName = `${baseName}_${counter}`;
+        candidatePath = getFullPath(folderPath, combineFileName(candidateName, ext));
       }
 
-      params.destFilePath = candidatePath;
+      await executeSave({
+        fileName: candidateName,
+        destFilePath: candidatePath,
+      });
     } catch {
-      isSaving.value = false;
-      sendToParent({ type: 'failed', sourceFileId });
-      return;
+      isProcessing.value = false;
+      sendToParent({ type: 'failed', sourceFileId: Number(fileInfo.value?.id || 0) });
     }
-    await executeSave(sourceFileId, params);
   } else {
-    await changeVersion({ action: 'save', params: setEditParams('', ''), base_version_id: versionState.value?.state.activeVersionId || null });
+    showOverwriteConfirm.value = true;
   }
 };
 
@@ -2530,9 +2393,10 @@ const clickSave = async () => {
   left: 50%;
   transform: translateX(-50%);
   background-color: rgba(0, 0, 0, 0.5);
-  color: rgba(255, 255, 255, 0.85);
+  color: #aaa;
   padding: 2px 8px;
   border-radius: 14px;
+  font-size: 12px;
   white-space: nowrap;
 }
 </style>

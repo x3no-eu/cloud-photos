@@ -32,7 +32,6 @@ export type ShortcutActionId =
   | 'file.trash'
   | 'file.deletePermanently'
   | 'file.reveal'
-  | 'file.refreshInfo'
   | 'file.searchSimilar'
   | 'meta.favorite'
   | 'meta.rating.clear'
@@ -46,15 +45,12 @@ export type ShortcutActionId =
   | 'meta.culling.unreviewed'
   | 'meta.tag'
   | 'meta.collection'
-  | 'meta.quickCollection'
   | 'meta.edit'
   | 'meta.rotate'
   | 'meta.rotateCounterclockwise'
   | 'meta.info'
   | 'view.quickPreview'
   | 'view.togglePlayback'
-  | 'view.seekBackward'
-  | 'view.seekForward'
   | 'view.close'
   | 'view.next'
   | 'view.previous'
@@ -69,7 +65,6 @@ export type ShortcutActionId =
   | 'view.zoomFit'
   | 'view.cycleRawPreview'
   | 'view.toggleAfAreas'
-  | 'view.toggleFaces'
   | 'view.toggleFullscreen'
   | 'view.cycleBackground'
   | 'view.backgroundTheme'
@@ -276,13 +271,6 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     ],
   },
   {
-    id: 'file.refreshInfo',
-    contexts: ['content', 'image-viewer'],
-    defaultBindings: [
-      { code: 'KeyR', modifiers: ['cmdOrCtrl', 'shift'], label: { mac: '⇧⌘R', windows: 'Ctrl+Shift+R', linux: 'Ctrl+Shift+R' } },
-    ],
-  },
-  {
     id: 'file.searchSimilar',
     contexts: ['content'],
     defaultBindings: [{ code: 'KeyS', allowShift: true, label: 'S' }],
@@ -366,11 +354,6 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     defaultBindings: [{ code: 'KeyB', label: 'B' }],
   },
   {
-    id: 'meta.quickCollection',
-    contexts: ['content', 'media-viewer', 'image-viewer'],
-    defaultBindings: [{ code: 'KeyQ', label: 'Q' }],
-  },
-  {
     id: 'meta.edit',
     contexts: ['content', 'media-viewer', 'image-viewer'],
     defaultBindings: [{ code: 'KeyM', label: 'M' }],
@@ -410,16 +393,6 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     id: 'view.togglePlayback',
     contexts: ['content', 'media-viewer', 'image-viewer'],
     defaultBindings: [{ key: ' ', label: 'Space' }, { key: 'Space', label: 'Space' }],
-  },
-  {
-    id: 'view.seekBackward',
-    contexts: ['content', 'image-viewer'],
-    defaultBindings: [{ key: 'ArrowLeft', modifiers: ['shift'], label: { mac: '⇧←', windows: 'Shift+←', linux: 'Shift+←' } }],
-  },
-  {
-    id: 'view.seekForward',
-    contexts: ['content', 'image-viewer'],
-    defaultBindings: [{ key: 'ArrowRight', modifiers: ['shift'], label: { mac: '⇧→', windows: 'Shift+→', linux: 'Shift+→' } }],
   },
   {
     id: 'view.next',
@@ -499,11 +472,6 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     id: 'view.toggleAfAreas',
     contexts: ['content', 'media-viewer', 'image-viewer'],
     defaultBindings: [{ code: 'KeyA', modifiers: ['alt'], label: { mac: '⌥A', windows: 'Alt+A', linux: 'Alt+A' } }],
-  },
-  {
-    id: 'view.toggleFaces',
-    contexts: ['content', 'media-viewer', 'image-viewer'],
-    defaultBindings: [{ code: 'KeyF', modifiers: ['alt'], label: { mac: '⌥F', windows: 'Alt+F', linux: 'Alt+F' } }],
   },
   {
     id: 'view.cycleBackground',

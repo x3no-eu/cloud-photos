@@ -6,57 +6,6 @@ import { config, libConfig } from '@/common/config';
 import { separator, localeComp, formatTimestamp } from '@/common/utils';
 import { getRawDisplayOptions } from './rawDisplay';
 
-export async function getStandaloneLaunchPath() {
-  try {
-    return await invoke('get_standalone_launch_path');
-  } catch (error) {
-    console.warn('Could not read standalone launch path', error);
-  }
-  return null;
-}
-
-export async function listStandaloneDirectoryFiles(filePath) {
-  return await invoke('list_standalone_directory_files', { filePath });
-}
-
-export async function getStandaloneFileMetadata(filePath) {
-  try {
-    return await invoke('get_standalone_file_metadata', { filePath });
-  } catch (error) {
-    console.warn('Failed to read standalone file metadata:', error);
-  }
-  return null;
-}
-
-export async function loadGpxTracks(folderPaths, includeSubfolders = true) {
-  try {
-    if (!Array.isArray(folderPaths) || folderPaths.length === 0) return [];
-    const tracks = await invoke('load_gpx_tracks', { folderPaths, includeSubfolders });
-    return Array.isArray(tracks) ? tracks : [];
-  } catch (error) {
-    console.warn('Failed to load GPX tracks:', error);
-  }
-  return [];
-}
-
-export async function openMainWindow() {
-  try {
-    await invoke('open_main_window');
-  } catch (error) {
-    console.error('Failed to open main window:', error);
-  }
-}
-
-export async function getSystemTheme() {
-  try {
-    const theme = await invoke('get_system_theme');
-    if (theme === 'dark' || theme === 'light') return theme;
-  } catch (error) {
-    console.warn('Could not read system theme', error);
-  }
-  return null;
-}
-
 export async function getSystemRegionLocale() {
   // plugin-os reports language preferences, which can differ from date/time region.
   try {
@@ -146,10 +95,6 @@ export async function resetDbStorageDir() {
     console.error('Failed to reset DB storage dir:', error);
     throw error;
   }
-}
-
-export function getThumbnailCacheSize() {
-  return invoke('get_thumbnail_cache_size');
 }
 
 export function getThumbnailCacheLocation() {
@@ -487,32 +432,23 @@ export async function recountAlbum(albumId) {
   return null;
 }
 
-export async function getAlbumVisibleCounts(albumId = null) {
+export async function getAlbumVisibleCounts() {
   try {
-    return await invoke('get_album_visible_counts', { albumId });
+    return await invoke('get_album_visible_counts');
   } catch (error) {
     console.error('getAlbumVisibleCounts:', error);
   }
   return null;
 }
 
-export async function getAlbumScanCounts(albumId) {
-  try {
-    return await invoke('get_album_scan_counts', { albumId });
-  } catch (error) {
-    console.error('getAlbumScanCounts:', error);
-    return null;
-  }
-}
-
 // add an album to db
-export async function addAlbum(folderPath, name, description, filters, scanImmediately = true) {
+export async function addAlbum(folderPath, name, description, filters) {
   if(!folderPath) {
     return null;
   }
   try {
     const { fileTypes, smallImageFilter, excludedFolders } = filters;
-    const newAlbum = await invoke('add_album', { folderPath, name, description, fileTypes, smallImageFilter, excludedFolders, scanImmediately });
+    const newAlbum = await invoke('add_album', { folderPath, name, description, fileTypes, smallImageFilter, excludedFolders });
     console.log('add_album', newAlbum);
     if(newAlbum) {
       return {
@@ -646,6 +582,16 @@ export async function fetchFolder(path, isRecursive, sort = 0) {
   try {
     const folder = await invoke('fetch_folder', { path, isRecursive, sort });
     if(folder) {
+      // get root folder status
+      folder.is_favorite = await getFolderFavorite(folder.path);
+      folder.is_excluded_from_search = await getFolderSearchExcluded(folder.path);
+      // get folder children's favorite status
+      for (let i = 0; i < folder.children.length; i++) {
+        const child = folder.children[i];
+        child.is_favorite = await getFolderFavorite(child.path);
+        child.is_excluded_from_search = await getFolderSearchExcluded(child.path);
+      }
+      console.log('fetchFolder:', folder);
       return folder;
     };
   } catch (error) {
@@ -948,7 +894,9 @@ export async function getQueryFilePosition(params, fileId) {
       params,
       fileId,
     });
-    return pos ?? -1;
+    if (pos === 0 || pos) {
+      return pos;
+    }
   } catch (error) {
     console.error('getQueryFilePosition error:', error);
   }
@@ -1134,15 +1082,12 @@ export async function getFolderFiles(folderId, folderPath, fromDbOnly) {
 };
 
 // sync a single folder's mtime and DB records with the filesystem
-export async function syncAlbumFolderMtimes(albumId, folderId, folderPath, onFirstBatch, firstBatchSize) {
+export async function syncAlbumFolderMtimes(albumId, folderId, folderPath) {
   try {
     const result = await invoke('sync_album_folder_mtimes', {
-      libraryId: libConfig._libraryId,
       albumId,
       folderId,
       folderPath,
-      firstBatchSize,
-      onFirstBatch: new Channel(typeof onFirstBatch === 'function' ? onFirstBatch : () => {}),
       groupRawJpegPairs: Boolean(config.settings.groupRawJpegPairs),
     });
     if (result) {
@@ -1237,7 +1182,7 @@ export function renameFile(fileId, filePath, newName) {
 }
 
 // One explicit action owns the backend directory index, including early failures.
-export async function withFileTransferBatch(action, onCleanupError = null) {
+export async function withFileTransferBatch(action) {
   let batchId = null;
   try {
     batchId = await invoke('begin_file_transfer_batch');
@@ -1252,11 +1197,6 @@ export async function withFileTransferBatch(action, onCleanupError = null) {
         await invoke('end_file_transfer_batch', { batchId });
       } catch (error) {
         console.error('Failed to end file transfer batch:', error);
-        try {
-          onCleanupError?.(error);
-        } catch (callbackError) {
-          console.error('Failed to report file transfer cleanup error:', callbackError);
-        }
       }
     }
   }
@@ -1266,7 +1206,6 @@ export async function withFileTransferBatch(action, onCleanupError = null) {
 export async function moveFile(fileId, filePath, newFolderId, newFolderPath, conflictPolicy = 'keep_both', batchId = null) {
   try {
     const result = await invoke('move_file', { fileId, filePath, newFolderId, newFolderPath, conflictPolicy, batchId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
-    if (result?.pairingWarning) console.warn('Failed to update media pairs after moving:', result.pairingWarning);
     if(result) {
       return result;
     };
@@ -1286,12 +1225,12 @@ export async function moveFileOutsideLibrary(fileId, filePath, newFolderPath, co
 }
 
 // copy a file
-export async function copyFile(filePath, newFolderPath, conflictPolicy = 'keep_both', batchId = null, destinationFolderId = null) {
+export async function copyFile(filePath, newFolderPath, conflictPolicy = 'keep_both', batchId = null) {
   try {
-    const result = await invoke('copy_file', { filePath, newFolderPath, conflictPolicy, batchId, destinationFolderId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
-    if (result?.indexError) console.error('Failed to index copied media:', result.indexError);
-    if (result?.pairingWarning) console.warn('Failed to update media pairs after copying:', result.pairingWarning);
-    return result;
+    const result = await invoke('copy_file', { filePath, newFolderPath, conflictPolicy, batchId, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
+    if(result) {
+      return result;
+    };
   } catch (error) {
     console.log('Failed to copy file:', error);
   }
@@ -1334,26 +1273,6 @@ export async function batchDeleteFiles(files, permanently = false, selection = n
     console.error('batchDeleteFiles error:', error);
     throw error;
   }
-}
-
-export function previewGeoLocation(latitude, longitude) {
-  return invoke('preview_geo_location', { latitude, longitude });
-}
-
-export function getGeoI18n(locale) {
-  return invoke('get_geo_i18n', { locale });
-}
-
-export function searchGeoLocations(query, limit = 12, locale = undefined) {
-  return invoke('search_geo_locations', { query, limit, locale });
-}
-
-export function previewNativeCapture(libraryId, fileId) {
-  return invoke('preview_native_capture', { libraryId, fileId });
-}
-
-export function editCaptureMetadata(libraryId, fileIds, changes) {
-  return invoke('edit_capture_metadata', { libraryId, fileIds, changes });
 }
 
 export function editFileMetadata(libraryId, fileIds, changes) {
@@ -1671,10 +1590,9 @@ export async function setFolderSearchExcluded(albumId, folderPath, isExcluded) {
 
 // set file favorite
 export async function setFileFavorite(fileId, isFavorite) {
-  if (!Number.isInteger(fileId) || fileId <= 0) return null;
   try {
     const result = await invoke('set_file_favorite', { fileId, isFavorite });
-    if (typeof result === 'number' && result > 0) {
+    if(result) {
       return result;
     };
   } catch (error) {
@@ -1685,10 +1603,9 @@ export async function setFileFavorite(fileId, isFavorite) {
 
 // set file rating
 export async function setFileRating(fileId, rating) {
-  if (!Number.isInteger(fileId) || fileId <= 0) return null;
   try {
     const result = await invoke('set_file_rating', { fileId, rating });
-    if (typeof result === 'number' && result > 0) {
+    if(result !== null && result !== undefined) {
       return result;
     };
   } catch (error) {
@@ -1699,12 +1616,9 @@ export async function setFileRating(fileId, rating) {
 
 // set file culling status (0: unreviewed, 1: pick, 2: reject)
 export async function setFileCullingFlag(fileId, cullingFlag) {
-  if (!Number.isInteger(fileId) || fileId <= 0) {
-    return null;
-  }
   try {
     const result = await invoke('set_file_culling_flag', { fileId, cullingFlag });
-    if (typeof result === 'number' && result > 0) {
+    if (result !== null && result !== undefined) {
       return result;
     }
   } catch (error) {
@@ -1801,17 +1715,6 @@ export async function deleteTag(tagId) {
   return null;
 }
 
-// delete multiple tags
-export async function deleteTags(tagIds) {
-  try {
-    const result = await invoke('delete_tags', { tagIds });
-    return result;
-  } catch (error) {
-    console.error('Failed to delete tags:', error);
-  }
-  return null;
-}
-
 // get tags for a file
 export async function getTagsForFile(fileId) {
   try {
@@ -1863,19 +1766,6 @@ export async function applyTagsToFiles(fileIds, addTagIds, removeTagIds) {
     console.error('Failed to apply tags to files:', error);
     return null;
   }
-}
-
-export async function suggestTagsForFile(libraryId, fileId, threshold, maxResults = 6) {
-  return await invoke('suggest_tags_for_file', {
-    libraryId,
-    fileId,
-    threshold,
-    maxResults,
-  });
-}
-
-export async function getCardLabels(libraryId, fileIds, tags, people) {
-  return invoke('get_card_labels', { libraryId, fileIds, tags, people });
 }
 
 // calendar
@@ -2091,13 +1981,23 @@ export async function cancelIndexing(albumId) {
   }
 }
 
-export async function getIndexRecoveryInfo(albumId) {
+export async function getIndexRecoveryInfo() {
   try {
-    return await invoke('get_index_recovery_info', { albumId });
+    return await invoke('get_index_recovery_info');
   } catch (error) {
     console.error('getIndexRecoveryInfo error:', error);
   }
   return null;
+}
+
+export async function clearIndexRecoveryInfo() {
+  try {
+    await invoke('clear_index_recovery_info');
+    return true;
+  } catch (error) {
+    console.error('Failed to clear index recovery info:', error);
+  }
+  return false;
 }
 
 // listen index progress
@@ -2108,21 +2008,8 @@ export async function listenIndexProgress(callback) {
 // deduplication
 
 // start deduplication scan
-export async function dedupStartScan(
-  params = null,
-  collectionId = null,
-  fileIds = null,
-  keepRules = null,
-  ignoreJpegMetadata = Boolean(config.dedup?.ignoreJpegMetadata),
-) {
-  return await invoke('dedup_start_scan', {
-    params,
-    collectionId,
-    fileIds,
-    keepRules,
-    groupRawPairs: Boolean(config.settings.groupRawJpegPairs),
-    ignoreJpegMetadata: Boolean(ignoreJpegMetadata),
-  });
+export async function dedupStartScan(params = null, collectionId = null, fileIds = null, keepRules = null) {
+  return await invoke('dedup_start_scan', { params, collectionId, fileIds, keepRules, groupRawPairs: Boolean(config.settings.groupRawJpegPairs) });
 }
 
 // get deduplication scan status
@@ -2186,12 +2073,11 @@ export async function dedupDelete({
   permanently = false,
   preview = false,
   planToken = null,
-  libraryId = libConfig._libraryId,
 } = {}) {
   try {
     return await invoke('dedup_delete', {
       request: {
-        groupIds, fileIds, similarGroupId, deleteAll, permanently, preview, planToken, libraryId,
+        groupIds, fileIds, similarGroupId, deleteAll, permanently, preview, planToken,
         groupRawPairs: Boolean(config.settings.groupRawJpegPairs),
       },
     });
@@ -2295,10 +2181,6 @@ export async function listenFaceIndexProgress(callback) {
   return await listen('face_index_progress', callback);
 }
 
-export async function listenEmbeddingProgress(callback) {
-  return await listen('embedding_progress', callback);
-}
-
 // listen face index finished
 export async function listenFaceIndexFinished(callback) {
   return await listen('face_index_finished', callback);
@@ -2333,72 +2215,6 @@ export async function getPersonsPage(request) {
   return null;
 }
 
-export async function getPersonGroups() {
-  try {
-    return await invoke('get_person_groups');
-  } catch (error) {
-    console.error('Failed to get person groups:', error);
-  }
-  return null;
-}
-
-export async function createPersonGroup(name) {
-  try {
-    return await invoke('create_person_group', { name });
-  } catch (error) {
-    console.error('Failed to create person group:', error);
-  }
-  return null;
-}
-
-export async function renamePersonGroup(groupId, name) {
-  try {
-    return await invoke('rename_person_group', { groupId, name });
-  } catch (error) {
-    console.error('Failed to rename person group:', error);
-  }
-  return null;
-}
-
-export async function deletePersonGroup(groupId) {
-  try {
-    await invoke('delete_person_group', { groupId });
-    return true;
-  } catch (error) {
-    console.error('Failed to delete person group:', error);
-  }
-  return false;
-}
-
-export async function reorderPersonGroups(groupIds) {
-  try {
-    await invoke('reorder_person_groups', { groupIds });
-    return true;
-  } catch (error) {
-    console.error('Failed to reorder person groups:', error);
-  }
-  return false;
-}
-
-export async function setPersonGroups(personIds, groupIds) {
-  try {
-    await invoke('set_person_groups', { personIds, groupIds });
-    return true;
-  } catch (error) {
-    console.error('Failed to set person groups:', error);
-  }
-  return false;
-}
-
-export async function getPersonGroupMemberships(personIds) {
-  try {
-    return await invoke('get_person_group_memberships', { personIds });
-  } catch (error) {
-    console.error('Failed to get person group memberships:', error);
-  }
-  return null;
-}
-
 // rename a person
 export async function renamePerson(personId, name) {
   try {
@@ -2406,16 +2222,6 @@ export async function renamePerson(personId, name) {
     return result;
   } catch (error) {
     console.error('Failed to rename person:', error);
-  }
-  return null;
-}
-
-export async function setPersonBirthDate(personId, birthDate) {
-  try {
-    const result = await invoke('set_person_birth_date', { personId, birthDate });
-    return result;
-  } catch (error) {
-    console.error('Failed to set person birth date:', error);
   }
   return null;
 }
@@ -2454,126 +2260,6 @@ export async function getPersonThumbnail(personId) {
   return null;
 }
 
-export async function mergePersons(sourceIds, targetId) {
-  try {
-    return await invoke('merge_persons', { sourceIds, targetId });
-  } catch (error) {
-    console.error('Failed to merge persons:', error);
-    return null;
-  }
-}
-
-export async function removeFacesFromPerson(faceIds, personId) {
-  try {
-    await invoke('remove_faces_from_person', { faceIds, personId });
-    return true;
-  } catch (error) {
-    console.error('Failed to remove faces from person:', error);
-    return false;
-  }
-}
-
-export async function reassignFaces(faceIds, targetPersonId = null, newName = null) {
-  try {
-    return await invoke('reassign_faces', { faceIds, targetPersonId, newName });
-  } catch (error) {
-    console.error('Failed to reassign faces:', error);
-    return null;
-  }
-}
-
-export async function addManualFace(fileId, x, y, width, height, targetPersonId = null, newName = null) {
-  try {
-    return await invoke('add_manual_face', {
-      fileId, x, y, width, height, targetPersonId, newName,
-    });
-  } catch (error) {
-    console.error('Failed to add manual face:', error);
-  }
-  return null;
-}
-
-export async function getFaceActionUndoSnapshot(faceId) {
-  try {
-    return await invoke('get_face_action_undo_snapshot', { faceId });
-  } catch (error) {
-    console.error('Failed to prepare face undo snapshot:', error);
-  }
-  return null;
-}
-
-export async function undoFaceAction(snapshot) {
-  try {
-    await invoke('undo_face_action', { snapshot });
-    return true;
-  } catch (error) {
-    console.error('Failed to undo face action:', error);
-  }
-  return false;
-}
-
-export async function ignoreFaces(faceIds, ignored) {
-  try {
-    await invoke('ignore_faces', { faceIds, ignored });
-    return true;
-  } catch (error) {
-    console.error('Failed to update ignored faces:', error);
-    return false;
-  }
-}
-
-export async function setPersonHidden(personId, hidden) {
-  try {
-    await invoke('set_person_hidden', { personId, hidden });
-    return true;
-  } catch (error) {
-    console.error('Failed to hide person:', error);
-    return false;
-  }
-}
-
-export async function setPersonPinned(personId, pinned) {
-  try {
-    await invoke('set_person_pinned', { personId, pinned });
-    return true;
-  } catch (error) {
-    console.error('Failed to pin person:', error);
-    return false;
-  }
-}
-
-export async function setPersonCoverFace(personId, faceId) {
-  try {
-    return await invoke('set_person_cover_face', { personId, faceId });
-  } catch (error) {
-    console.error('Failed to set person cover:', error);
-    return null;
-  }
-}
-
-export async function getFileFaces(fileId) {
-  try {
-    const faces = await invoke('get_file_faces', { fileId });
-    return faces || [];
-  } catch (error) {
-    console.error('Failed to get file faces:', error);
-    return [];
-  }
-}
-
-export async function searchPersonNames(query, limit = 10) {
-  try {
-    return await invoke('search_person_names', { query, limit });
-  } catch (error) {
-    console.error('Failed to search person names:', error);
-    return [];
-  }
-}
-
-export async function listenPeopleChanged(callback) {
-  return await listen('people-changed', callback);
-}
-
 export async function listAlbumSubfolders(path) {
   return invoke('list_album_subfolders', { path });
 }
@@ -2596,63 +2282,6 @@ export async function setXmpImportSettings(importXmpSidecars) {
   }
 }
 
-export async function getXmpPersonGroupMapping() {
-  try {
-    return await invoke('get_xmp_person_group_mapping');
-  } catch (error) {
-    console.error('Failed to get XMP person group mapping:', error);
-  }
-  return null;
-}
-
-export async function setXmpPersonGroupMapping(enabled) {
-  try {
-    await invoke('set_xmp_person_group_mapping', { enabled });
-    return true;
-  } catch (error) {
-    console.error('Failed to set XMP person group mapping:', error);
-  }
-  return false;
-}
-
-export async function getXmpSidecarNaming() {
-  try {
-    return await invoke('get_xmp_sidecar_naming');
-  } catch (error) {
-    console.error('Failed to get XMP sidecar naming:', error);
-  }
-  return 'extension';
-}
-
-export async function setXmpSidecarNaming(naming) {
-  try {
-    await invoke('set_xmp_sidecar_naming', { naming });
-    return true;
-  } catch (error) {
-    console.error('Failed to set XMP sidecar naming:', error);
-  }
-  return false;
-}
-
-export async function getGoogleTakeoutImport() {
-  try {
-    return await invoke('get_google_takeout_import');
-  } catch (error) {
-    console.error('Failed to get Google Takeout JSON import setting:', error);
-  }
-  return false;
-}
-
-export async function setGoogleTakeoutImport(enabled) {
-  try {
-    await invoke('set_google_takeout_import', { enabled });
-    return true;
-  } catch (error) {
-    console.error('Failed to set Google Takeout JSON import setting:', error);
-  }
-  return false;
-}
-
 export async function saveXmpMetadata(fileIds, libraryId) {
   try {
     return await invoke('save_xmp_metadata', { fileIds, libraryId });
@@ -2662,21 +2291,3 @@ export async function saveXmpMetadata(fileIds, libraryId) {
   }
 }
 
-export async function hasXmpSidecar(filePath) {
-  if (!filePath) return false;
-  try {
-    return Boolean(await invoke('has_xmp_sidecar', { filePath }));
-  } catch (error) {
-    console.error('Failed to check XMP sidecar:', error);
-    return false;
-  }
-}
-
-export async function readXmpMetadata(fileIds, libraryId) {
-  try {
-    return await invoke('read_xmp_metadata', { fileIds, libraryId });
-  } catch (error) {
-    console.error('Failed to read XMP metadata:', error);
-    throw error;
-  }
-}

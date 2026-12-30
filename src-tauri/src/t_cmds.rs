@@ -11,15 +11,14 @@ use crate::t_montage;
 use crate::metadata::apple_sidecar::{
     apple_aae_sidecar_paths, build_apple_sidecar_rename_plan,
     collect_original_rename_db_names, collect_replaced_file_ids_for_targets,
-    preflight_rename_plan, resolve_group_primary_target,
+    delete_apple_aae_sidecars, preflight_rename_plan, resolve_group_primary_target,
     rollback_copied_transfers, rollback_rename_changes, rollback_renamed_sidecars,
 };
 use crate::t_similar;
 use crate::t_sqlite::{
     ACamera, ACollection, ACollectionOrder, ACollectionSelectionCount, AFile, AFileCollection, AFolder, ALens, ALocation, ATag, ATagFileState,
-    ATagSelectionCount, AThumb, ATimeLine, Album, AlbumDisplayOrder, FaceActionUndoSnapshot,
-    FileFaceItem, GroupedQueryResult, ImageSearchParams, Person, PersonGroup, PersonGroupMembership,
-    PersonPage, PersonPageRequest, PersonSuggestion, QueryParams, SmartQueryParams,
+    ATagSelectionCount, AThumb, ATimeLine, Album, AlbumDisplayOrder, GroupedQueryResult, ImageSearchParams, Person,
+    PersonPage, PersonPageRequest, QueryParams, SmartQueryParams,
 };
 use crate::t_storage;
 use crate::t_utils;
@@ -37,7 +36,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 // Scoped refreshes and RAW thumbnail requests can open several connections.
 // Keep their library stable until all reads and writes have completed.
-pub(crate) static FILE_REFRESH_LIBRARY_LOCK: RwLock<()> = RwLock::new(());
+static FILE_REFRESH_LIBRARY_LOCK: RwLock<()> = RwLock::new(());
 
 // Linux serves clipboard data from its owner; keep it alive between commands.
 // Serialize writes from the main window and separate viewer windows.
@@ -112,527 +111,6 @@ pub struct SupportedFormatExtensions {
 include!(concat!(env!("OUT_DIR"), "/build_info.rs"));
 
 // system region
-
-pub struct StandaloneLaunchState(pub std::sync::Mutex<Option<String>>);
-
-#[derive(serde::Serialize, Clone, Debug)]
-pub struct StandaloneFileItem {
-    pub id: i64,
-    pub name: String,
-    pub file_path: String,
-    pub file_type: i32,
-    pub size: u64,
-}
-
-#[derive(serde::Serialize, Clone, Debug)]
-pub struct StandaloneDirectoryListing {
-    pub files: Vec<StandaloneFileItem>,
-    pub current_index: usize,
-}
-
-pub fn classify_standalone_file_type(path: &std::path::Path) -> Option<i32> {
-    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-    match ext.as_str() {
-        "jpg" | "jpeg" | "png" | "webp" | "gif" | "heic" | "heif" | "avif" | "jxl" | "tif"
-        | "tiff" | "bmp" | "ico" | "svg" => Some(1),
-        "mp4" | "mov" | "mkv" | "webm" | "m4v" | "avi" | "wmv" | "flv" | "3gp" => Some(2),
-        "dng" | "cr2" | "cr3" | "nef" | "nrw" | "arw" | "srf" | "sr2" | "raf" | "orf" | "rw2"
-        | "pef" | "srw" | "3fr" | "iiq" | "x3f" | "erf" | "kdc" | "dcr" | "mrw" | "raw" => Some(3),
-        _ => None,
-    }
-}
-
-#[tauri::command]
-pub fn get_standalone_launch_path(
-    state: tauri::State<'_, StandaloneLaunchState>,
-) -> Option<String> {
-    state.0.lock().ok().and_then(|g| g.clone())
-}
-
-#[tauri::command]
-pub fn list_standalone_directory_files(
-    app_handle: tauri::AppHandle,
-    file_path: String,
-) -> Result<StandaloneDirectoryListing, String> {
-    let target = std::path::PathBuf::from(&file_path);
-    if !target.is_file() {
-        return Err(format!("File not found: {file_path}"));
-    }
-    let parent = target
-        .parent()
-        .ok_or_else(|| format!("Cannot resolve parent directory for {file_path}"))?;
-
-    // Grant asset protocol access to the opened file's directory so convertFileSrc works.
-    let _ = app_handle
-        .asset_protocol_scope()
-        .allow_directory(parent, false);
-
-    let mut entries: Vec<(String, std::path::PathBuf, i32, u64)> = Vec::new();
-    let read_dir = std::fs::read_dir(parent)
-        .map_err(|e| format!("Failed to read directory {}: {e}", parent.display()))?;
-    for entry in read_dir.flatten() {
-        let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        let Some(file_type) = classify_standalone_file_type(&path) else {
-            continue;
-        };
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if name.starts_with('.') {
-            continue;
-        }
-        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
-        entries.push((name.to_string(), path, file_type, size));
-    }
-
-    entries.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()).then_with(|| a.0.cmp(&b.0)));
-
-    let target_canon = std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
-    let mut current_index = 0usize;
-    let files: Vec<StandaloneFileItem> = entries
-        .into_iter()
-        .enumerate()
-        .map(|(idx, (name, path, file_type, size))| {
-            let path_canon = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
-            if path_canon == target_canon {
-                current_index = idx;
-            }
-            StandaloneFileItem {
-                id: -((idx as i64) + 1),
-                name,
-                file_path: path.to_string_lossy().into_owned(),
-                file_type,
-                size,
-            }
-        })
-        .collect();
-
-    Ok(StandaloneDirectoryListing {
-        files,
-        current_index,
-    })
-}
-
-#[derive(serde::Serialize, Clone, Debug, Default)]
-pub struct StandaloneFileMetadata {
-    pub width: Option<u32>,
-    pub height: Option<u32>,
-    pub e_make: Option<String>,
-    pub e_model: Option<String>,
-    pub e_lens_model: Option<String>,
-    pub e_exposure_time: Option<String>,
-    pub e_f_number: Option<String>,
-    pub e_iso_speed: Option<String>,
-    pub e_focal_length: Option<String>,
-    pub e_date_time: Option<String>,
-}
-
-#[tauri::command]
-pub async fn get_standalone_file_metadata(
-    file_path: String,
-) -> Result<StandaloneFileMetadata, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut meta = StandaloneFileMetadata::default();
-        let dims = if classify_standalone_file_type(std::path::Path::new(&file_path)) == Some(3) {
-            crate::t_libraw::get_raw_dimensions(&file_path)
-                .ok()
-                .filter(|&(w, h)| w > 0 && h > 0)
-                .or_else(|| crate::t_image::get_image_dimensions(&file_path).ok())
-        } else {
-            crate::t_image::get_image_dimensions(&file_path).ok()
-        };
-        if let Some((w, h)) = dims.filter(|&(w, h)| w > 0 && h > 0) {
-            meta.width = Some(w);
-            meta.height = Some(h);
-        }
-        if let Some(exif) = crate::t_image::read_exif_permissive(&file_path) {
-            let field_str = |tag: exif::Tag| -> Option<String> {
-                exif.get_field(tag, exif::In::PRIMARY)
-                    .map(|f| f.display_value().with_unit(&exif).to_string())
-                    .map(|s| s.trim().trim_matches('"').to_string())
-                    .filter(|s| !s.is_empty())
-            };
-            meta.e_make = field_str(exif::Tag::Make);
-            meta.e_model = field_str(exif::Tag::Model);
-            meta.e_lens_model = field_str(exif::Tag::LensModel);
-            meta.e_exposure_time = field_str(exif::Tag::ExposureTime);
-            meta.e_f_number = field_str(exif::Tag::FNumber);
-            meta.e_iso_speed = field_str(exif::Tag::PhotographicSensitivity);
-            meta.e_focal_length = field_str(exif::Tag::FocalLength);
-            meta.e_date_time = field_str(exif::Tag::DateTimeOriginal)
-                .or_else(|| field_str(exif::Tag::DateTimeDigitized))
-                .or_else(|| field_str(exif::Tag::DateTime));
-        }
-        Ok(meta)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[derive(serde::Serialize, Clone, Debug, PartialEq)]
-pub struct GpxTrackOverlay {
-    pub file_path: String,
-    pub file_name: String,
-    pub name: String,
-    pub segments: Vec<Vec<[f64; 2]>>,
-}
-
-fn parse_gpx_content(content: &str, file_path: &str, file_name: &str) -> Vec<GpxTrackOverlay> {
-    use quick_xml::events::Event;
-    use quick_xml::Reader;
-
-    let mut reader = Reader::from_str(content);
-    reader.config_mut().trim_text(true);
-
-    let mut tracks: Vec<GpxTrackOverlay> = Vec::new();
-    let mut in_trk = false;
-    let mut in_rte = false;
-    let mut in_trkseg = false;
-    let mut in_name = false;
-    let mut current_name = String::new();
-    let mut current_segments: Vec<Vec<[f64; 2]>> = Vec::new();
-    let mut current_points: Vec<[f64; 2]> = Vec::new();
-
-    let parse_lat_lon = |e: &quick_xml::events::BytesStart<'_>| -> Option<[f64; 2]> {
-        let mut lat: Option<f64> = None;
-        let mut lon: Option<f64> = None;
-        for attr in e.attributes().flatten() {
-            let key = attr.key.as_ref();
-            if key == b"lat" {
-                lat = std::str::from_utf8(&attr.value).ok()?.trim().parse::<f64>().ok();
-            } else if key == b"lon" {
-                lon = std::str::from_utf8(&attr.value).ok()?.trim().parse::<f64>().ok();
-            }
-        }
-        let (lat, lon) = (lat?, lon?);
-        if lat.is_finite()
-            && lon.is_finite()
-            && (-90.0..=90.0).contains(&lat)
-            && (-180.0..=180.0).contains(&lon)
-        {
-            Some([lat, lon])
-        } else {
-            None
-        }
-    };
-
-    let downsample = |pts: Vec<[f64; 2]>| -> Vec<[f64; 2]> {
-        const MAX_PTS: usize = 2000;
-        if pts.len() <= MAX_PTS {
-            return pts;
-        }
-        let step = (pts.len() - 1) as f64 / (MAX_PTS - 1) as f64;
-        let mut out = Vec::with_capacity(MAX_PTS);
-        for i in 0..MAX_PTS - 1 {
-            out.push(pts[(i as f64 * step).round() as usize]);
-        }
-        if let Some(&last) = pts.last() {
-            out.push(last);
-        }
-        out
-    };
-
-    let mut buf = Vec::new();
-    loop {
-        match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(ref e)) => match e.local_name().as_ref() {
-                b"trk" => {
-                    in_trk = true;
-                    current_name.clear();
-                    current_segments.clear();
-                }
-                b"rte" => {
-                    in_rte = true;
-                    current_name.clear();
-                    current_points.clear();
-                }
-                b"trkseg" if in_trk => {
-                    in_trkseg = true;
-                    current_points.clear();
-                }
-                b"trkpt" if in_trk && in_trkseg => {
-                    if let Some(pt) = parse_lat_lon(e) {
-                        current_points.push(pt);
-                    }
-                }
-                b"rtept" if in_rte => {
-                    if let Some(pt) = parse_lat_lon(e) {
-                        current_points.push(pt);
-                    }
-                }
-                b"name" if (in_trk || in_rte) && !in_trkseg => {
-                    in_name = true;
-                }
-                _ => {}
-            },
-            Ok(Event::Empty(ref e)) => match e.local_name().as_ref() {
-                b"trkpt" if in_trk && in_trkseg => {
-                    if let Some(pt) = parse_lat_lon(e) {
-                        current_points.push(pt);
-                    }
-                }
-                b"rtept" if in_rte => {
-                    if let Some(pt) = parse_lat_lon(e) {
-                        current_points.push(pt);
-                    }
-                }
-                _ => {}
-            },
-            Ok(Event::Text(e)) if in_name => {
-                if let Ok(text) = e.unescape() {
-                    current_name.push_str(text.trim());
-                }
-            }
-            Ok(Event::End(ref e)) => match e.local_name().as_ref() {
-                b"name" => in_name = false,
-                b"trkseg" if in_trk => {
-                    in_trkseg = false;
-                    if current_points.len() >= 2 {
-                        current_segments.push(downsample(std::mem::take(&mut current_points)));
-                    } else {
-                        current_points.clear();
-                    }
-                }
-                b"trk" if in_trk => {
-                    in_trk = false;
-                    if !current_segments.is_empty() {
-                        let name = if current_name.is_empty() {
-                            file_name.to_string()
-                        } else {
-                            std::mem::take(&mut current_name)
-                        };
-                        tracks.push(GpxTrackOverlay {
-                            file_path: file_path.to_string(),
-                            file_name: file_name.to_string(),
-                            name,
-                            segments: std::mem::take(&mut current_segments),
-                        });
-                    }
-                }
-                b"rte" if in_rte => {
-                    in_rte = false;
-                    if current_points.len() >= 2 {
-                        let name = if current_name.is_empty() {
-                            file_name.to_string()
-                        } else {
-                            std::mem::take(&mut current_name)
-                        };
-                        tracks.push(GpxTrackOverlay {
-                            file_path: file_path.to_string(),
-                            file_name: file_name.to_string(),
-                            name,
-                            segments: vec![downsample(std::mem::take(&mut current_points))],
-                        });
-                    } else {
-                        current_points.clear();
-                    }
-                }
-                _ => {}
-            },
-            Ok(Event::Eof) | Err(_) => break,
-            _ => {}
-        }
-        buf.clear();
-    }
-
-    tracks
-}
-
-#[tauri::command]
-pub async fn load_gpx_tracks(
-    folder_paths: Vec<String>,
-    include_subfolders: Option<bool>,
-) -> Result<Vec<GpxTrackOverlay>, String> {
-    let recursive = include_subfolders.unwrap_or(true);
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut seen = std::collections::HashSet::new();
-        let mut gpx_files: Vec<std::path::PathBuf> = Vec::new();
-        for dir in folder_paths {
-            let root = std::path::PathBuf::from(&dir);
-            if !root.is_dir() {
-                continue;
-            }
-            let walker = walkdir::WalkDir::new(&root)
-                .max_depth(if recursive { 8 } else { 1 })
-                .follow_links(false);
-            for entry in walker.into_iter().flatten() {
-                let path = entry.path();
-                if !path.is_file() {
-                    continue;
-                }
-                let is_gpx = path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("gpx"));
-                if !is_gpx {
-                    continue;
-                }
-                let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-                if seen.insert(canon) {
-                    gpx_files.push(path.to_path_buf());
-                    if gpx_files.len() >= 50 {
-                        break;
-                    }
-                }
-            }
-            if gpx_files.len() >= 50 {
-                break;
-            }
-        }
-        gpx_files.sort();
-
-        let mut all_tracks = Vec::new();
-        for path in gpx_files {
-            if let Ok(content) = std::fs::read_to_string(&path) {
-                let file_path = path.to_string_lossy().into_owned();
-                let file_name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("track.gpx")
-                    .to_string();
-                all_tracks.extend(parse_gpx_content(&content, &file_path, &file_name));
-            }
-        }
-        Ok(all_tracks)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub fn open_main_window(
-    app_handle: tauri::AppHandle,
-    state: tauri::State<'_, StandaloneLaunchState>,
-) -> Result<(), String> {
-    if let Ok(mut guard) = state.0.lock() {
-        *guard = None;
-    }
-    if let Some(window) = app_handle.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
-    Ok(())
-}
-
-/// Read the OS color scheme when WebView `prefers-color-scheme` is unreliable (Linux/WebKitGTK).
-/// Returns `Some("dark")`, `Some("light")`, or `None` to fall back to `matchMedia`.
-#[tauri::command]
-pub async fn get_system_theme() -> Option<String> {
-    #[cfg(target_os = "linux")]
-    {
-        detect_linux_system_theme().await.map(str::to_string)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        None
-    }
-}
-
-#[cfg(any(target_os = "linux", test))]
-fn parse_portal_color_scheme(output: &str) -> Option<&'static str> {
-    // XDG Desktop Portal Settings.Read returns e.g. "(<<uint32 1>>,)"
-    // 0 = no preference (light in GNOME), 1 = prefer-dark, 2 = prefer-light
-    if output.contains("uint32 1") {
-        Some("dark")
-    } else if output.contains("uint32 0") || output.contains("uint32 2") {
-        Some("light")
-    } else {
-        None
-    }
-}
-
-#[cfg(any(target_os = "linux", test))]
-fn parse_gsettings_color_scheme(output: &str) -> Option<&'static str> {
-    let value = output.trim().trim_matches('\'').trim_matches('"');
-    match value {
-        "prefer-dark" => Some("dark"),
-        "default" | "prefer-light" => Some("light"),
-        _ => None,
-    }
-}
-
-#[cfg(target_os = "linux")]
-async fn run_command_stdout_with_timeout(program: &str, args: &[&str]) -> Option<String> {
-    use std::time::Duration;
-    use tokio::process::Command;
-
-    let mut cmd = Command::new(program);
-    cmd.args(args).kill_on_drop(true);
-
-    let output = tokio::time::timeout(Duration::from_millis(500), cmd.output())
-        .await
-        .ok()?
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-#[cfg(target_os = "linux")]
-async fn detect_linux_system_theme() -> Option<&'static str> {
-    // 1. XDG Desktop Portal (GNOME 42+, KDE Plasma 5.24+, COSMIC, etc.)
-    if let Some(stdout) = run_command_stdout_with_timeout(
-        "gdbus",
-        &[
-            "call",
-            "--session",
-            "--dest",
-            "org.freedesktop.portal.Desktop",
-            "--object-path",
-            "/org/freedesktop/portal/desktop",
-            "--method",
-            "org.freedesktop.portal.Settings.Read",
-            "org.freedesktop.appearance",
-            "color-scheme",
-        ],
-    )
-    .await
-    {
-        if let Some(theme) = parse_portal_color_scheme(&stdout) {
-            return Some(theme);
-        }
-    }
-
-    // 2. Fallback: GNOME gsettings color-scheme
-    if let Some(stdout) = run_command_stdout_with_timeout(
-        "gsettings",
-        &["get", "org.gnome.desktop.interface", "color-scheme"],
-    )
-    .await
-    {
-        if let Some(theme) = parse_gsettings_color_scheme(&stdout) {
-            return Some(theme);
-        }
-    }
-
-    // 3. Fallback: GNOME GTK theme name
-    if let Some(stdout) = run_command_stdout_with_timeout(
-        "gsettings",
-        &["get", "org.gnome.desktop.interface", "gtk-theme"],
-    )
-    .await
-    {
-        let value = stdout
-            .trim()
-            .trim_matches('\'')
-            .trim_matches('"')
-            .to_ascii_lowercase();
-        if !value.is_empty() {
-            return Some(if value.ends_with("-dark") || value.contains("dark") {
-                "dark"
-            } else {
-                "light"
-            });
-        }
-    }
-
-    None
-}
 
 /// Read the region used for dates and times, independently of UI language.
 #[tauri::command]
@@ -862,13 +340,16 @@ fn ensure_db_storage_change_allowed(
         return Err("Database storage migration is already in progress.".to_string());
     }
 
-    if t_utils::has_active_album_scans() {
+    let is_library_indexing = t_config::get_current_library_state()
+        .map(|state| state.index.status == 1)
+        .unwrap_or(false);
+    if is_library_indexing {
         return Err(
             "Cannot change database storage while library indexing is running.".to_string(),
         );
     }
 
-    if *status_state.0.lock().unwrap_or_else(|e| e.into_inner()) {
+    if *status_state.0.lock().unwrap() {
         return Err("Cannot change database storage while face indexing is running.".to_string());
     }
 
@@ -947,50 +428,12 @@ pub fn edit_library(id: &str, name: &str) -> Result<(), String> {
     t_config::edit_library(id, name)
 }
 
-fn cancel_all_library_background_jobs(app_handle: &tauri::AppHandle) {
-    if let Some(state) = app_handle.try_state::<IndexCancellation>() {
-        if let Ok(mut flags) = state.0.lock() {
-            for flag in flags.values_mut() {
-                *flag = true;
-            }
-        }
-    }
-    if let Some(state) = app_handle.try_state::<crate::t_face::FaceIndexCancellation>() {
-        let mut cancelled = state.0.lock().unwrap_or_else(|e| e.into_inner());
-        *cancelled = true;
-    }
-    if let Some(state) = app_handle.try_state::<crate::t_dedup::DedupState>() {
-        state.cancel_flag.store(true, std::sync::atomic::Ordering::SeqCst);
-    }
-    if let Some(state) = app_handle.try_state::<crate::t_similar::SimilarState>() {
-        state.cancel_flag.store(true, std::sync::atomic::Ordering::SeqCst);
-    }
-    if let Some(state) = app_handle.try_state::<ImportCancellation>() {
-        let mut import = state.0.lock().unwrap_or_else(|e| e.into_inner());
-        import.cancelled = true;
-    }
-    t_utils::cancel_folder_mtime_sync();
-}
-
 /// remove a library (also deletes the database file)
 #[tauri::command]
-pub async fn remove_library(app_handle: tauri::AppHandle, id: String) -> Result<(), String> {
-    let removing_active = t_config::current_library_id().ok().as_deref() == Some(id.as_str());
-    if removing_active {
-        cancel_all_library_background_jobs(&app_handle);
-    }
+pub async fn remove_library(id: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = FILE_REFRESH_LIBRARY_LOCK.write().map_err(|e| e.to_string())?;
-        let is_active = t_config::current_library_id().ok().as_deref() == Some(id.as_str());
-        if is_active {
-            t_utils::clear_album_accessibility();
-            t_sqlite::clear_conn_pool();
-        }
-        t_config::remove_library(&id)?;
-        if is_active {
-            let _ = t_sqlite::create_db();
-        }
-        Ok(())
+        t_config::remove_library(&id)
     }).await.map_err(|e| e.to_string())?
 }
 
@@ -1003,7 +446,6 @@ pub fn is_database_corrupted() -> bool {
 /// switch to a different library
 #[tauri::command]
 pub async fn switch_library(app_handle: tauri::AppHandle, id: String) -> Result<(), String> {
-    cancel_all_library_background_jobs(&app_handle);
     // The blocking task reports whether the target library turned out to be corrupt, deciding from
     // create_db's returned error itself rather than re-reading the process-global flag afterwards
     // (which a concurrent switch could resolve against a different library).
@@ -1033,18 +475,8 @@ pub async fn switch_library(app_handle: tauri::AppHandle, id: String) -> Result<
     })
     .await
     .map_err(|e| format!("Failed to join album accessibility check: {}", e))??;
-    t_utils::start_folder_mtime_sync(app_handle.clone());
-    if let Ok(library_id) = t_config::current_library_id() {
-        t_utils::spawn_background_embedding_worker(app_handle, library_id);
-    }
+    t_utils::start_folder_mtime_sync(app_handle);
     Ok(())
-}
-
-#[tauri::command]
-pub async fn get_thumbnail_cache_size() -> Result<u64, String> {
-    tauri::async_runtime::spawn_blocking(t_config::get_thumbnail_cache_size)
-        .await
-        .map_err(|error| format!("Failed to join thumbnail cache size task: {error}"))?
 }
 
 /// get library statistics
@@ -1105,10 +537,10 @@ pub fn get_all_albums(refresh_accessibility: bool) -> Result<Vec<Album>, String>
 #[tauri::command]
 pub fn get_all_album_folders(include_excluded: Option<bool>) -> Result<Vec<AFolder>, String> {
     if include_excluded == Some(true) {
-        return AFolder::get_all_with_scan_state();
+        return AFolder::get_all();
     }
     let albums = Album::get_all_albums()?;
-    Ok(AFolder::get_all_with_scan_state()?.into_iter().filter(|folder| albums.iter()
+    Ok(AFolder::get_all()?.into_iter().filter(|folder| albums.iter()
         .find(|album| album.id == Some(folder.album_id))
         .is_some_and(|album| !album.excludes_path(std::path::Path::new(&folder.path)))).collect())
 }
@@ -1121,41 +553,6 @@ pub fn generate_directory_thumbnails(
     thumbnail_size: u32,
 ) -> Result<t_image::BatchThumbnailStats, String> {
     t_image::generate_directory_thumbnails(dir_path, output_dir, thumbnail_size)
-}
-
-/// Compare the catalog with a recursively enumerated target directory.
-#[tauri::command]
-pub async fn preview_album_relink(
-    library_id: String,
-    album_id: i64,
-    expected_path: String,
-    target: Option<String>,
-    request_id: String,
-    on_progress: tauri::ipc::Channel<crate::t_utils::RelinkProgress>,
-) -> Result<serde_json::Value, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        t_utils::preview_album_relink(&library_id, album_id, &expected_path, target.as_deref(), &request_id,
-            |progress| on_progress.send(progress).map_err(|_| "album.relink.errors.cancelled".into()))
-    }).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub fn cancel_album_relink(request_id: String) {
-    t_utils::cancel_album_relink(&request_id);
-}
-
-/// Relink an album to a new path.
-#[tauri::command]
-pub async fn relink_album(
-    app_handle: tauri::AppHandle,
-    library_id: String,
-    album_id: i64,
-    expected_path: String,
-    target: String,
-) -> Result<Album, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        t_utils::relink_album(&app_handle, &library_id, album_id, &expected_path, &target)
-    }).await.map_err(|e| e.to_string())?
 }
 
 /// get one album
@@ -1193,25 +590,15 @@ pub fn recount_album(album_id: i64) -> Result<Album, String> {
 }
 
 #[tauri::command]
-pub async fn get_album_visible_counts(album_id: Option<i64>) -> Result<HashMap<i64, i64>, String> {
-    let library_id = t_config::current_library_id()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        with_current_library(&library_id, || Album::get_visible_counts(album_id))
-    }).await.map_err(|e| format!("Album count task failed: {e}"))?
-}
-
-#[tauri::command]
-pub async fn get_album_scan_counts(album_id: i64) -> Result<t_sqlite::FolderScanCounts, String> {
-    let library_id = t_config::current_library_id()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        with_current_library(&library_id, || t_sqlite::FolderScanState::album_counts(album_id))
-    }).await.map_err(|e| format!("Album scan count task failed: {e}"))?
+pub fn get_album_visible_counts() -> Result<HashMap<i64, i64>, String> {
+    Album::get_visible_counts()
+        .map_err(|e| format!("Error while getting album visible counts: {}", e))
 }
 
 /// add an album
 #[tauri::command]
 pub fn add_album(app_handle: tauri::AppHandle, folder_path: &str, name: String, description: String,
-    file_types: i64, small_image_filter: i64, excluded_folders: Vec<String>, scan_immediately: Option<bool>) -> Result<Album, String> {
+    file_types: i64, small_image_filter: i64, excluded_folders: Vec<String>) -> Result<Album, String> {
     t_utils::authorize_directory_scope(&app_handle, folder_path).map_err(|e| {
         format!(
             "Error while authorizing album folder '{}': {}",
@@ -1221,14 +608,7 @@ pub fn add_album(app_handle: tauri::AppHandle, folder_path: &str, name: String, 
 
     let album = Album::add_album_to_db(folder_path)?;
     let id = album.id.ok_or("New album has no id")?;
-    let save = Album::edit(id, &name, &description, file_types, small_image_filter, &excluded_folders)
-        .and_then(|_| {
-            if !scan_immediately.unwrap_or(true) {
-                t_sqlite::FolderScanState::defer_album(id, folder_path)?;
-            }
-            Ok(())
-        });
-    if let Err(error) = save {
+    if let Err(error) = Album::edit(id, &name, &description, file_types, small_image_filter, &excluded_folders) {
         let _ = Album::delete_from_db(id);
         return Err(error);
     }
@@ -1254,28 +634,18 @@ pub async fn edit_album(state: State<'_, IndexCancellation>, id: i64, name: Stri
     Album::edit(id, &name, &description, file_types, small_image_filter, &excluded_folders)
 }
 
-#[derive(serde::Serialize)]
-pub struct AlbumSubfolderEntry {
-    name: String,
-    has_subfolders: bool,
-}
-
 #[tauri::command]
-pub async fn list_album_subfolders(path: String) -> Result<Vec<AlbumSubfolderEntry>, String> {
+pub async fn list_album_subfolders(path: String) -> Result<Vec<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut entries = Vec::new();
+        let mut names = Vec::new();
         for entry in std::fs::read_dir(path).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
-            if entry.file_type().map_err(|e| e.to_string())?.is_dir()
-                && !t_utils::is_fs_entry_hidden(&entry)
-            {
-                let name = entry.file_name().to_string_lossy().to_string();
-                let has_subfolders = t_utils::detect_visible_subfolder(&entry.path()).unwrap_or(false);
-                entries.push(AlbumSubfolderEntry { name, has_subfolders });
+            if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
+                names.push(entry.file_name().to_string_lossy().to_string());
             }
         }
-        entries.sort_by_key(|entry| entry.name.to_lowercase());
-        Ok(entries)
+        names.sort_by_key(|name| name.to_lowercase());
+        Ok(names)
     }).await.map_err(|e| e.to_string())?
 }
 
@@ -1356,25 +726,19 @@ pub fn index_album(
 /// cancel indexing
 #[tauri::command]
 pub fn cancel_indexing(state: State<IndexCancellation>, album_id: i64) -> Result<(), String> {
-    let library_id = t_config::current_library_id()?;
-    let mut flags = state.0.lock().unwrap();
-    flags.insert(album_id, true);
-    match std::fs::remove_file(t_utils::index_marker_path(&library_id, album_id)?) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error.to_string()),
-    }
+    state.0.lock().unwrap().insert(album_id, true);
     Ok(())
 }
 
 #[tauri::command]
-pub fn get_index_recovery_info(album_id: i64) -> Result<Option<String>, String> {
-    let library_id = t_config::current_library_id()?;
-    match std::fs::read_to_string(t_utils::index_marker_path(&library_id, album_id)?) {
-        Ok(path) => Ok(Some(path)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.to_string()),
-    }
+pub fn get_index_recovery_info() -> Option<crate::t_utils::IndexRecoveryInfo> {
+    crate::t_utils::read_index_trace()
+}
+
+#[tauri::command]
+pub fn clear_index_recovery_info() -> Result<(), String> {
+    t_utils::clear_index_trace();
+    Ok(())
 }
 
 // folder
@@ -1451,16 +815,12 @@ pub fn select_folder(
 
 /// fetch folder and build a FileNode
 #[tauri::command]
-pub async fn fetch_folder(
-    path: String,
+pub fn fetch_folder(
+    path: &str,
     is_recursive: bool,
     sort: i64,
 ) -> Result<t_utils::FileNode, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        t_utils::FileNode::build_nodes(&path, is_recursive, sort)
-    })
-    .await
-    .map_err(|e| format!("Failed to fetch folder: {}", e))?
+    t_utils::FileNode::build_nodes(path, is_recursive, sort)
 }
 
 /// count all files in a folder (include all sub-folders)
@@ -1483,31 +843,25 @@ pub async fn count_folder(path: String, file_types: Option<i64>, excluded_folder
 /// create a new folder
 #[tauri::command]
 pub fn create_folder(path: &str, folder_name: &str) -> Option<String> {
-    if crate::t_batch_rename::validate_name(folder_name).is_err() {
-        return None;
-    }
     let folder_path = t_utils::get_file_path(path, folder_name);
     t_utils::create_new_folder(&folder_path)
 }
 
 /// rename a folder
 #[tauri::command]
-pub fn rename_folder(folder_path: &str, new_folder_name: &str) -> Result<Option<String>, String> {
-    crate::t_batch_rename::validate_name(new_folder_name)?;
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
+pub fn rename_folder(folder_path: &str, new_folder_name: &str) -> Option<String> {
     let new_folder_path = t_utils::rename_folder(folder_path, new_folder_name);
 
-    Ok(match new_folder_path {
+    match new_folder_path {
         Some(new_path) => {
             if let Err(e) = Album::rename_root_folder(folder_path, &new_path) {
                 eprintln!("Error while renaming root folder in DB: {}", e);
-                return Ok(None);
+                return None;
             }
-            crate::metadata::xmp::sidecars_changed(&[PathBuf::from(folder_path), PathBuf::from(&new_path)]);
             Some(new_path)
         }
         None => None,
-    })
+    }
 }
 
 /// move a folder
@@ -1518,7 +872,6 @@ pub fn move_folder(
     new_folder_path: &str,
     conflict_policy: &str,
 ) -> Result<String, String> {
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     let old_album_id = AFolder::fetch(folder_path)?.map(|folder| folder.album_id);
     let moved_thumb_keys = if old_album_id.is_some_and(|album_id| album_id != new_album_id) {
         AThumb::get_thumb_keys_in_subtree(folder_path)?
@@ -1548,21 +901,7 @@ pub fn move_folder(
     }
     if let Some(old_album_id) = old_album_id {
         AThumb::relocate_for_thumb_keys(&moved_thumb_keys, old_album_id, new_album_id);
-        if old_album_id != new_album_id {
-            if let Ok(folders) = AFolder::get_in_album(new_album_id) {
-                let moved_root = Path::new(&new_path);
-                for folder in folders {
-                    if let Some(folder_id) = folder.id {
-                        let candidate = Path::new(&folder.path);
-                        if candidate == moved_root || candidate.starts_with(moved_root) {
-                            let _ = t_utils::reconcile_raw_pairs_in_folder(folder_id, true);
-                        }
-                    }
-                }
-            }
-        }
     }
-    crate::metadata::xmp::sidecars_changed(&[PathBuf::from(folder_path), PathBuf::from(&new_path)]);
     transfer.finalize()
 }
 
@@ -1573,8 +912,6 @@ pub fn move_folder_outside_library(
     new_folder_path: &str,
     conflict_policy: &str,
 ) -> Result<String, String> {
-    crate::metadata::xmp::writeback::flush_path(Path::new(folder_path), false)?;
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     let transfer = t_utils::move_folder_with_policy(
         folder_path,
         new_folder_path,
@@ -1592,8 +929,6 @@ pub fn move_folder_outside_library(
         });
     }
 
-    let moved_path = transfer.path.clone();
-    crate::metadata::xmp::sidecars_changed(&[PathBuf::from(folder_path), PathBuf::from(&moved_path)]);
     transfer.finalize()
 }
 
@@ -1605,8 +940,6 @@ pub fn copy_folder(
     new_album_id: i64,
     conflict_policy: &str,
 ) -> Result<String, String> {
-    crate::metadata::xmp::writeback::flush_path(Path::new(folder_path), false)?;
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     let transfer = t_utils::copy_folder_with_policy(
         folder_path,
         new_folder_path,
@@ -1630,7 +963,6 @@ pub fn copy_folder(
             });
         }
     }
-    crate::metadata::xmp::sidecars_changed(&[PathBuf::from(&new_path)]);
     transfer.finalize()
 }
 
@@ -1829,7 +1161,6 @@ mod folder_trash_failure_tests {
 #[tauri::command]
 pub fn delete_folder(folder_path: &str, library_id: &str, expected_identity: &str) -> Result<FolderTrashResult, String> {
     with_current_library(library_id, || {
-        let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
         validate_folder_delete(folder_path, library_id)?;
         verify_folder_delete_identity(folder_path, expected_identity)?;
         #[cfg(windows)]
@@ -1860,7 +1191,6 @@ pub fn delete_folder(folder_path: &str, library_id: &str, expected_identity: &st
         }
         let deleted_count = AFolder::delete_folder(folder_path)
             .map_err(|e| format!("Error while deleting folder from DB: {}", e))?;
-        crate::metadata::xmp::sidecars_changed(&[PathBuf::from(folder_path)]);
         Ok(FolderTrashResult { deleted_count, can_delete_permanently: false, may_have_partially_completed: false, error: None })
     })
 }
@@ -1869,24 +1199,19 @@ pub fn delete_folder(folder_path: &str, library_id: &str, expected_identity: &st
 #[tauri::command]
 pub fn delete_folder_permanently(folder_path: &str, library_id: &str, expected_identity: &str) -> Result<usize, String> {
     with_current_library(library_id, || {
-        let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
         validate_folder_delete(folder_path, library_id)?;
         verify_folder_delete_identity(folder_path, expected_identity)?;
         t_utils::delete_folder_permanently(folder_path)?;
 
-        let deleted_count = AFolder::delete_folder(folder_path)
-            .map_err(|e| format!("Error while deleting folder from DB: {}", e))?;
-        crate::metadata::xmp::sidecars_changed(&[PathBuf::from(folder_path)]);
-        Ok(deleted_count)
+        AFolder::delete_folder(folder_path)
+            .map_err(|e| format!("Error while deleting folder from DB: {}", e))
     })
 }
 
 /// reveal a file or folder in the file explorer (or finder)
 #[tauri::command]
-pub async fn reveal_path(path: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || t_utils::reveal_path(&path))
-        .await
-        .map_err(|e| e.to_string())?
+pub fn reveal_path(path: &str) -> Result<(), String> {
+    t_utils::reveal_path(path)
 }
 
 /// open an external URL or app-specific deep link
@@ -2072,124 +1397,13 @@ pub fn open_files_with_app(file_paths: Vec<String>, app_path: &str) -> Result<()
 
     #[cfg(not(target_os = "macos"))]
     {
-        let mut command = Command::new(app_path);
-        command.args(&file_paths);
-
-        // An AppImage exports its own library paths. Passing those to a system
-        // application makes the dynamic loader mix Lap's bundled libraries
-        // with the system's, which can fail before the external app starts.
-        #[cfg(target_os = "linux")]
-        sanitize_linux_external_app_env(&mut command);
-
-        command.spawn().map_err(|e| e.to_string())?;
+        Command::new(app_path)
+            .args(&file_paths)
+            .spawn()
+            .map_err(|e| e.to_string())?;
     }
 
     Ok(())
-}
-
-#[cfg(target_os = "linux")]
-fn sanitize_linux_external_app_env(command: &mut Command) {
-    let app_dir = std::env::var_os("APPDIR").map(PathBuf::from);
-
-    for key in ["APPIMAGE", "APPDIR", "ARGV0", "OWD"] {
-        command.env_remove(key);
-    }
-
-    for key in ["LD_LIBRARY_PATH", "LD_PRELOAD", "GIO_EXTRA_MODULES"] {
-        let Some(value) = std::env::var_os(key) else { continue };
-        let filtered = filter_external_app_paths(&value, app_dir.as_deref(), key == "LD_PRELOAD", key == "LD_LIBRARY_PATH");
-
-        if let Some(filtered) = filtered {
-            command.env(key, filtered);
-        } else {
-            command.env_remove(key);
-        }
-    }
-}
-
-// Work on Unix bytes so valid non-UTF-8 paths survive unchanged. LD_PRELOAD
-// accepts spaces as separators. preserve_empty selects LD_LIBRARY_PATH
-// semantics, including current-directory entries.
-#[cfg(any(target_os = "linux", all(test, unix)))]
-fn filter_external_app_paths(
-    value: &std::ffi::OsStr,
-    app_dir: Option<&Path>,
-    preload: bool,
-    preserve_empty: bool,
-) -> Option<std::ffi::OsString> {
-    use std::os::unix::ffi::{OsStrExt, OsStringExt};
-    let mut filtered = Vec::new();
-    let mut retained = false;
-    for entry in value.as_bytes().split(|byte| *byte == b':' || (preload && *byte == b' ')) {
-        if entry.is_empty() && !preserve_empty {
-            continue;
-        }
-        let path = Path::new(std::ffi::OsStr::from_bytes(entry));
-        if app_dir.is_some_and(|dir| path == dir || path.starts_with(dir))
-            || entry.windows(b"/.mount_".len()).any(|part| part == b"/.mount_")
-        {
-            continue;
-        }
-        if retained {
-            filtered.push(b':');
-        }
-        retained = true;
-        filtered.extend_from_slice(entry);
-    }
-    retained.then(|| std::ffi::OsString::from_vec(filtered))
-}
-
-#[cfg(all(test, unix))]
-mod external_app_env_tests {
-    use super::filter_external_app_paths;
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt;
-    use std::path::Path;
-
-    #[test]
-    fn preserves_spaces_and_non_utf8_search_paths() {
-        let value = OsStr::from_bytes(b"/tmp/.mount_Lap_123/usr/lib:/opt/Photo Tools/lib:/opt/\xff/lib");
-        let filtered = filter_external_app_paths(value, None, false, false).unwrap();
-        assert_eq!(filtered.as_bytes(), b"/opt/Photo Tools/lib:/opt/\xff/lib");
-    }
-
-    #[test]
-    fn removes_only_bundle_paths_and_respects_path_boundaries() {
-        let value = OsStr::new("/opt/Lap/usr/lib:/opt/Lap-tools/lib:/usr/lib");
-        assert_eq!(filter_external_app_paths(value, Some(Path::new("/opt/Lap")), false, false).unwrap(),
-            OsStr::new("/opt/Lap-tools/lib:/usr/lib"));
-        assert!(filter_external_app_paths(OsStr::new("/opt/Lap/lib"), Some(Path::new("/opt/Lap")), false, false).is_none());
-    }
-
-    #[test]
-    fn library_search_preserves_empty_entries_and_order() {
-        for (input, expected) in [
-            (":/opt/custom/lib", ":/opt/custom/lib"),
-            ("/opt/Lap/lib:/usr/local/lib", "/usr/local/lib"),
-            (":/opt/Lap/lib::/usr/lib:", "::/usr/lib:"),
-            ("/usr/lib::/opt/custom/lib:", "/usr/lib::/opt/custom/lib:"),
-            ("/opt/Lap/lib:", ""),
-            ("", ""),
-        ] {
-            assert_eq!(filter_external_app_paths(OsStr::new(input), Some(Path::new("/opt/Lap")), false, true),
-                Some(OsStr::new(expected).to_os_string()));
-        }
-        assert_eq!(filter_external_app_paths(OsStr::new("/opt/Lap/lib"), Some(Path::new("/opt/Lap")), false, true), None);
-    }
-
-    #[test]
-    fn semicolons_are_literal_in_external_app_paths() {
-        let value = OsStr::new("/opt/custom;name/lib");
-        assert_eq!(filter_external_app_paths(value, None, false, false), Some(value.to_os_string()));
-        assert_eq!(filter_external_app_paths(value, None, true, false), Some(value.to_os_string()));
-        assert_eq!(filter_external_app_paths(value, None, false, true), Some(value.to_os_string()));
-    }
-
-    #[test]
-    fn preload_accepts_both_space_and_colon_separators() {
-        let value = OsStr::new("/tmp/.mount_Lap_123/lib/hook.so /usr/lib/a.so:/usr/lib/b.so");
-        assert_eq!(filter_external_app_paths(value, None, true, false).unwrap(), OsStr::new("/usr/lib/a.so:/usr/lib/b.so"));
-    }
 }
 
 // file
@@ -2508,27 +1722,19 @@ pub fn get_folder_files(
 #[tauri::command]
 pub async fn sync_album_folder_mtimes(
     app_handle: tauri::AppHandle,
-    library_id: String,
     album_id: i64,
     folder_id: i64,
     folder_path: String,
     group_raw_jpeg_pairs: bool,
-    first_batch_size: Option<u32>,
-    on_first_batch: tauri::ipc::Channel<()>,
 ) -> Result<crate::t_utils::FolderMtimeSyncResult, String> {
     let sync_app_handle = app_handle.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let notify = || {
-            let _ = on_first_batch.send(());
-        };
         crate::t_utils::sync_single_folder(
             &sync_app_handle,
-            &library_id,
             album_id,
             Some(folder_id),
             &folder_path,
             group_raw_jpeg_pairs,
-            Some((first_batch_size.unwrap_or(32).clamp(1, 256), &notify)),
         )
     })
     .await
@@ -2563,9 +1769,11 @@ pub async fn refresh_album_folders(
 ) -> Result<t_utils::FolderMtimeSyncResult, String> {
     let sync_app_handle = app_handle.clone();
     let sync = tauri::async_runtime::spawn_blocking(move || {
-        t_utils::sync_single_folder(
-            &sync_app_handle, &library_id, album_id, None, &folder_path, group_raw_jpeg_pairs, None,
-        )
+        with_current_library(&library_id, || {
+            t_utils::sync_single_folder(
+                &sync_app_handle, album_id, None, &folder_path, group_raw_jpeg_pairs,
+            )
+        })
     })
     .await
     .map_err(|error| format!("Folder refresh task failed: {error}"))??;
@@ -2667,10 +1875,6 @@ pub async fn batch_rename_files(
 /// rename a file
 #[tauri::command]
 pub fn rename_file(file_id: i64, file_path: &str, new_name: &str) -> Result<Option<String>, String> {
-    crate::t_batch_rename::validate_name(new_name)?;
-    let _rename_guard = crate::t_batch_rename::RENAME_LOCK
-        .lock()
-        .map_err(|e| e.to_string())?;
     let sidecar_rename_plan = build_apple_sidecar_rename_plan(file_id, file_path, new_name)?;
     if !preflight_rename_plan(file_path, new_name, &sidecar_rename_plan) {
         return Ok(None);
@@ -2685,12 +1889,7 @@ pub fn rename_file(file_id: i64, file_path: &str, new_name: &str) -> Result<Opti
 
     let mut renamed_sidecars: Vec<(PathBuf, PathBuf)> = Vec::new();
     for plan in &sidecar_rename_plan {
-        let rename_result = if t_utils::is_case_only_rename(&plan.old_path, &plan.new_path) {
-            fs::rename(&plan.old_path, &plan.new_path).map_err(|e| e.to_string())
-        } else {
-            crate::t_batch_rename::rename_exclusive(&plan.old_path, &plan.new_path)
-        };
-        if let Err(error) = rename_result {
+        if let Err(error) = fs::rename(&plan.old_path, &plan.new_path) {
             eprintln!(
                 "Failed to rename sidecar '{}' to '{}': {}",
                 plan.old_path.display(),
@@ -2730,9 +1929,6 @@ pub fn rename_file(file_id: i64, file_path: &str, new_name: &str) -> Result<Opti
                 return Ok(None);
             }
             xmp.commit();
-            if let Ok(Some(file_info)) = AFile::get_file_info(file_id) {
-                let _ = t_utils::reconcile_raw_pairs_in_folder(file_info.folder_id, true);
-            }
             Ok(Some(new_file_path))
         }
         None => {
@@ -2740,13 +1936,6 @@ pub fn rename_file(file_id: i64, file_path: &str, new_name: &str) -> Result<Opti
             Ok(None)
         }
     }
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MoveFileResult {
-    path: String,
-    pairing_warning: Option<String>,
 }
 
 /// move a file to dest folder
@@ -2759,11 +1948,10 @@ pub fn move_file(
     conflict_policy: &str,
     batch_id: Option<u64>,
     group_raw_pairs: bool,
-) -> Result<MoveFileResult, String> {
-    let (path, pairing_warning) = crate::metadata::files::with_transfer_cache(batch_id, |xmp_cache| {
-        move_file_with_cache(file_id, file_path, new_folder_id, new_folder_path, conflict_policy, group_raw_pairs, batch_id.is_some(), xmp_cache)
-    })?;
-    Ok(MoveFileResult { path, pairing_warning })
+) -> Result<String, String> {
+    crate::metadata::files::with_transfer_cache(batch_id, |xmp_cache| {
+        move_file_with_cache(file_id, file_path, new_folder_id, new_folder_path, conflict_policy, group_raw_pairs, xmp_cache)
+    })
 }
 
 type MovedComponent = (Option<i64>, PathBuf, t_utils::TransferResult);
@@ -2805,58 +1993,6 @@ fn move_file_group(
     Ok((transfer, component_transfers))
 }
 
-fn transfer_xmp_guard(
-    source: &str,
-    target: &Path,
-    sidecars: &[crate::metadata::apple_sidecar::SidecarTransferPlan],
-    policy: t_utils::FileConflictPolicy,
-    copying: bool,
-    cache: &mut crate::metadata::files::Cache,
-) -> Result<crate::metadata::files::Guard, String> {
-    use crate::metadata::files::{Guard, Operation};
-    use t_utils::FileConflictPolicy;
-    let operation = match (copying, policy == FileConflictPolicy::Replace) {
-        (false, false) => Operation::Move,
-        (false, true) => Operation::ReplaceMove,
-        (true, false) => Operation::Copy,
-        (true, true) => Operation::ReplaceCopy,
-    };
-    Guard::with_cache(
-        std::iter::once((Path::new(source), target))
-            .chain(sidecars.iter().map(|p| (p.old_path.as_path(), p.new_path.as_path()))),
-        operation,
-        cache,
-    )
-}
-
-fn reconcile_transferred_pairs(
-    folder_id: i64,
-    update: crate::metadata::files::PairUpdate,
-) -> Result<(), String> {
-    // Live Photos must be recognized first so their stills cannot become RAW companions.
-    if !update.live_photo_names.is_empty() {
-        AFile::pair_live_photos_in_folder(folder_id, &update.live_photo_names, false)?;
-    }
-    if update.raw_pairs {
-        t_utils::reconcile_raw_pairs_in_folder(folder_id, true)?;
-    }
-    Ok(())
-}
-
-fn update_transferred_pairs(
-    cache: &mut crate::metadata::files::Cache,
-    deferred: bool,
-    folder_id: i64,
-    update: crate::metadata::files::PairUpdate,
-) -> Result<(), String> {
-    if deferred {
-        cache.defer_pair_update(&t_config::current_library_id()?, folder_id, update);
-        Ok(())
-    } else {
-        reconcile_transferred_pairs(folder_id, update)
-    }
-}
-
 fn move_file_with_cache(
     file_id: i64,
     file_path: &str,
@@ -2864,9 +2000,8 @@ fn move_file_with_cache(
     new_folder_path: &str,
     conflict_policy: &str,
     group_raw_pairs: bool,
-    defer_pair_updates: bool,
     xmp_cache: &mut crate::metadata::files::Cache,
-) -> Result<(String, Option<String>), String> {
+) -> Result<String, String> {
     let old_file_info = AFile::get_file_info(file_id).ok().flatten();
     let old_album_id = old_file_info.as_ref().and_then(|file| file.album_id);
     let new_album_id = AFolder::get_by_id(new_folder_id)
@@ -2876,24 +2011,27 @@ fn move_file_with_cache(
     let policy = t_utils::FileConflictPolicy::from_str(conflict_policy);
     let (primary_target, sidecar_plans) =
         resolve_group_primary_target(Some(file_id), file_path, new_folder_path, policy, group_raw_pairs, xmp_cache)?;
-    let xmp = transfer_xmp_guard(
-        file_path, &primary_target, &sidecar_plans, policy, false, xmp_cache,
+    let xmp = crate::metadata::files::Guard::with_cache(
+        std::iter::once((Path::new(file_path), primary_target.as_path()))
+            .chain(sidecar_plans.iter().map(|p| (p.old_path.as_path(), p.new_path.as_path()))),
+        crate::metadata::files::Operation::Move, xmp_cache,
     )?;
+    let mut replaced_file_ids = Vec::new();
     let mut source_file_ids = HashSet::from([file_id]);
     for plan in &sidecar_plans {
         if let Some(component_id) = plan.file_id {
             source_file_ids.insert(component_id);
         }
     }
-    let replaced_file_ids = if policy == t_utils::FileConflictPolicy::Replace {
+    if policy == t_utils::FileConflictPolicy::Replace {
         collect_replaced_file_ids_for_targets(
             new_folder_id,
-            std::iter::once(&primary_target).chain(sidecar_plans.iter().filter(|plan| plan.file_id.is_some()).map(|plan| &plan.new_path)),
+            std::iter::once(&primary_target).chain(sidecar_plans.iter().map(|plan| &plan.new_path)),
             &source_file_ids,
-        )?
-    } else {
-        Vec::new()
-    };
+            &mut replaced_file_ids,
+            group_raw_pairs,
+        );
+    }
 
     let (transfer, component_transfers) =
         move_file_group(file_path, &primary_target, &sidecar_plans, policy)?;
@@ -2919,19 +2057,10 @@ fn move_file_with_cache(
         });
     }
 
-    let mut live_photo_names = HashSet::new();
-    for (_, moved_file_path) in &moved_files {
-        let name = t_utils::get_file_name(moved_file_path);
-        if t_utils::is_live_photo_candidate_name(&name) {
-            live_photo_names.insert(name);
-        }
-    }
-
     if let (Some(old_album_id), Some(new_album_id)) = (old_album_id, new_album_id) {
         let _ = AThumb::relocate_for_file(file_id, old_album_id, new_album_id)
             .map_err(|e| format!("Error while relocating thumbnail cache: {}", e));
     }
-    xmp.commit_with_cache(xmp_cache);
     for (component_id, _, transfer) in component_transfers {
         if let Some(component_id) = component_id {
             if let (Some(old_album_id), Some(new_album_id)) = (old_album_id, new_album_id) {
@@ -2943,29 +2072,8 @@ fn move_file_with_cache(
         }
         transfer.finalize()?;
     }
-    let moved_path = transfer.finalize()?;
-    let mut pairing_warnings = Vec::new();
-    if group_raw_pairs || !live_photo_names.is_empty() {
-        if let Err(error) = update_transferred_pairs(xmp_cache, defer_pair_updates, new_folder_id, crate::metadata::files::PairUpdate {
-            raw_pairs: group_raw_pairs,
-            live_photo_names,
-        }) {
-            eprintln!("Failed to reconcile media pairs after moving {moved_path}: {error}");
-            pairing_warnings.push(format!("Folder {new_folder_id}: {error}"));
-        }
-    }
-    if group_raw_pairs {
-        if let Some(old_folder_id) = old_file_info.as_ref().map(|file| file.folder_id).filter(|id| *id != new_folder_id) {
-            if let Err(error) = update_transferred_pairs(xmp_cache, defer_pair_updates, old_folder_id, crate::metadata::files::PairUpdate {
-                raw_pairs: true,
-                live_photo_names: HashSet::new(),
-            }) {
-                eprintln!("Failed to reconcile RAW pairs after moving {moved_path}: {error}");
-                pairing_warnings.push(format!("Folder {old_folder_id}: {error}"));
-            }
-        }
-    }
-    Ok((moved_path, (!pairing_warnings.is_empty()).then(|| pairing_warnings.join("; "))))
+    xmp.commit_with_cache(xmp_cache);
+    transfer.finalize()
 }
 
 #[tauri::command]
@@ -2973,17 +2081,8 @@ pub fn begin_file_transfer_batch() -> Result<u64, String> {
     crate::metadata::files::begin_transfer_batch()
 }
 #[tauri::command]
-pub fn end_file_transfer_batch(batch_id: u64) -> Result<(), String> {
-    let folders = crate::metadata::files::end_transfer_batch(batch_id)?;
-    let mut errors = Vec::new();
-    for ((library_id, folder_id), update) in folders {
-        if let Err(error) = with_current_library(&library_id, || {
-            reconcile_transferred_pairs(folder_id, update)
-        }) {
-            errors.push(format!("Media pair update for folder {folder_id}: {error}"));
-        }
-    }
-    if errors.is_empty() { Ok(()) } else { Err(errors.join("; ")) }
+pub fn end_file_transfer_batch(batch_id: u64) {
+    crate::metadata::files::end_transfer_batch(batch_id);
 }
 
 /// move a file outside the library and remove its database record
@@ -2996,17 +2095,8 @@ pub fn move_file_outside_library(
     batch_id: Option<u64>,
     group_raw_pairs: bool,
 ) -> Result<String, String> {
-    crate::metadata::xmp::writeback::flush_path(Path::new(file_path), group_raw_pairs)?;
     crate::metadata::files::with_transfer_cache(batch_id, |xmp_cache| {
-        move_file_outside_library_with_cache(
-            file_id,
-            file_path,
-            new_folder_path,
-            conflict_policy,
-            group_raw_pairs,
-            batch_id.is_some(),
-            xmp_cache,
-        )
+        move_file_outside_library_with_cache(file_id, file_path, new_folder_path, conflict_policy, group_raw_pairs, xmp_cache)
     })
 }
 
@@ -3016,19 +2106,15 @@ fn move_file_outside_library_with_cache(
     new_folder_path: &str,
     conflict_policy: &str,
     group_raw_pairs: bool,
-    defer_pair_updates: bool,
     xmp_cache: &mut crate::metadata::files::Cache,
 ) -> Result<String, String> {
-    let old_folder_id = if group_raw_pairs {
-        AFile::get_file_info(file_id).ok().flatten().map(|file| file.folder_id)
-    } else {
-        None
-    };
     let policy = t_utils::FileConflictPolicy::from_str(conflict_policy);
     let (primary_target, sidecar_plans) =
         resolve_group_primary_target(Some(file_id), file_path, new_folder_path, policy, group_raw_pairs, xmp_cache)?;
-    let xmp = transfer_xmp_guard(
-        file_path, &primary_target, &sidecar_plans, policy, false, xmp_cache,
+    let xmp = crate::metadata::files::Guard::with_cache(
+        std::iter::once((Path::new(file_path), primary_target.as_path()))
+            .chain(sidecar_plans.iter().map(|p| (p.old_path.as_path(), p.new_path.as_path()))),
+        crate::metadata::files::Operation::Move, xmp_cache,
     )?;
     let (transfer, component_transfers) =
         move_file_group(file_path, &primary_target, &sidecar_plans, policy)?;
@@ -3052,34 +2138,14 @@ fn move_file_outside_library_with_cache(
         });
     }
 
-    xmp.commit_with_cache(xmp_cache);
-    if let Some(folder_id) = old_folder_id {
-        let _ = update_transferred_pairs(
-            xmp_cache,
-            defer_pair_updates,
-            folder_id,
-            crate::metadata::files::PairUpdate {
-                raw_pairs: true,
-                live_photo_names: HashSet::new(),
-            },
-        );
-    }
     for (_, _, transfer) in component_transfers {
         transfer.finalize()?;
     }
+    xmp.commit_with_cache(xmp_cache);
     transfer.finalize()
 }
 
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CopyFileResult {
-    path: String,
-    index_error: Option<String>,
-    metadata_failed: usize,
-    pairing_warning: Option<String>,
-}
-
-/// Copy a file and its companions, then index every copied media file.
+/// copy a file to dest folder
 #[tauri::command]
 pub fn copy_file(
     file_path: &str,
@@ -3087,50 +2153,10 @@ pub fn copy_file(
     conflict_policy: &str,
     batch_id: Option<u64>,
     group_raw_pairs: bool,
-    destination_folder_id: Option<i64>,
-) -> Result<CopyFileResult, String> {
-    crate::metadata::xmp::writeback::flush_path(Path::new(file_path), group_raw_pairs)?;
-    let (path, companion_paths) = crate::metadata::files::with_transfer_cache(batch_id, |xmp_cache| {
-        copy_file_with_cache(
-            file_path, new_folder_path, conflict_policy, group_raw_pairs, destination_folder_id, xmp_cache,
-        )
-    })?;
-    let mut metadata_failed = 0;
-    let mut pairing_warning = None;
-    let index_error = destination_folder_id.and_then(|folder_id| {
-        let mut errors = Vec::new();
-        let mut live_photo_names = HashSet::new();
-        for copied_path in std::iter::once(path.as_str()).chain(companion_paths.iter().map(String::as_str)) {
-            match add_file_to_db(folder_id, copied_path) {
-                Ok(Some(file)) => {
-                    if file.metadata_pending && file.id.is_some_and(|id| {
-                        crate::t_sqlite::has_recent_xmp_import_failure(id, copied_path)
-                    }) {
-                        metadata_failed += 1;
-                    }
-                    if t_utils::is_live_photo_candidate_name(&file.name) {
-                        live_photo_names.insert(file.name);
-                    }
-                }
-                Ok(None) => {}
-                Err(error) => errors.push(format!("{copied_path}: {error}")),
-            }
-        }
-        if group_raw_pairs || !live_photo_names.is_empty() {
-            let update = crate::metadata::files::PairUpdate {
-                raw_pairs: group_raw_pairs,
-                live_photo_names,
-            };
-            let result = crate::metadata::files::with_transfer_cache(batch_id, |cache| {
-                update_transferred_pairs(cache, batch_id.is_some(), folder_id, update)
-            });
-            if let Err(error) = result {
-                pairing_warning = Some(error);
-            }
-        }
-        (!errors.is_empty()).then(|| errors.join("; "))
-    });
-    Ok(CopyFileResult { path, index_error, metadata_failed, pairing_warning })
+) -> Result<String, String> {
+    crate::metadata::files::with_transfer_cache(batch_id, |xmp_cache| {
+        copy_file_with_cache(file_path, new_folder_path, conflict_policy, group_raw_pairs, xmp_cache)
+    })
 }
 
 fn copy_file_with_cache(
@@ -3138,14 +2164,15 @@ fn copy_file_with_cache(
     new_folder_path: &str,
     conflict_policy: &str,
     group_raw_pairs: bool,
-    destination_folder_id: Option<i64>,
     xmp_cache: &mut crate::metadata::files::Cache,
-) -> Result<(String, Vec<String>), String> {
+) -> Result<String, String> {
     let policy = t_utils::FileConflictPolicy::from_str(conflict_policy);
     let (primary_target, sidecar_plans) =
         resolve_group_primary_target(None, file_path, new_folder_path, policy, group_raw_pairs, xmp_cache)?;
-    let xmp = transfer_xmp_guard(
-        file_path, &primary_target, &sidecar_plans, policy, true, xmp_cache,
+    let xmp = crate::metadata::files::Guard::with_cache(
+        std::iter::once((Path::new(file_path), primary_target.as_path()))
+            .chain(sidecar_plans.iter().map(|p| (p.old_path.as_path(), p.new_path.as_path()))),
+        crate::metadata::files::Operation::Copy, xmp_cache,
     )?;
     let mut sidecar_transfers = Vec::new();
     for plan in &sidecar_plans {
@@ -3168,356 +2195,18 @@ fn copy_file_with_cache(
         }
     };
 
-    if let Some(folder_id) = destination_folder_id.filter(|_| policy == t_utils::FileConflictPolicy::Replace) {
-        // Replacement is a new file at this path. Drop the obsolete catalog
-        // record and its pending writes before indexing the copied metadata.
-        let replace_records = || -> Result<(), String> {
-            let ids = collect_replaced_file_ids_for_targets(
-                folder_id,
-                std::iter::once(&primary_target).chain(sidecar_plans.iter().filter(|plan| plan.file_id.is_some()).map(|plan| &plan.new_path)),
-                &HashSet::new(),
-            )?;
-            AFile::batch_delete(&ids)?;
-            Ok(())
-        };
-        if let Err(error) = replace_records() {
-            let rollback_error = transfer.rollback_copy().err();
-            rollback_copied_transfers(sidecar_transfers);
-            return Err(match rollback_error {
-                Some(rollback) => format!("{error}; copy rollback failed: {rollback}"),
-                None => error,
-            });
-        }
-    }
-
-    xmp.commit_with_cache(xmp_cache);
     let copied_file_path = match transfer.finalize() {
         Ok(path) => path,
         Err(error) => {
+            rollback_copied_transfers(sidecar_transfers);
             return Err(error);
         }
     };
     for transfer in sidecar_transfers {
         transfer.finalize()?;
     }
-    let companion_paths = sidecar_plans.into_iter()
-        .filter(|plan| plan.file_id.is_some())
-        .map(|plan| plan.new_path.to_string_lossy().into_owned())
-        .collect();
-    Ok((copied_file_path, companion_paths))
-}
-
-#[cfg(test)]
-mod copy_transfer_tests {
-    use super::*;
-    use crate::t_sqlite::scan_test_support::Catalog;
-
-    #[test]
-    fn copy_replace_imports_source_rating_and_pick_over_existing_catalog_metadata() {
-        let catalog = Catalog::new();
-        let (_, source_folder) = catalog.album("source", true);
-        let (_, destination_folder) = catalog.album("destination", true);
-        let source = catalog.0.join("source/photo.jpg");
-        let destination = catalog.0.join("destination/photo.jpg");
-        let write_photo = |path: &Path, pixel: [u8; 3], rating: u8, pick: i8| {
-            image::RgbImage::from_pixel(16, 16, image::Rgb(pixel)).save(path).unwrap();
-            std::fs::write(
-                path.with_extension("jpg.xmp"),
-                format!(r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:dm="http://ns.adobe.com/xmp/1.0/DynamicMedia/" xmp:Rating="{rating}" dm:pick="{pick}"/></rdf:RDF>"#),
-            )
-            .unwrap();
-        };
-        write_photo(&source, [100, 20, 0], 5, 1);
-        write_photo(&destination, [0, 10, 100], 2, -1);
-        let source_id = source_folder.id.unwrap();
-        let destination_id = destination_folder.id.unwrap();
-        let source_path = source.to_str().unwrap();
-        let destination_path = destination.to_str().unwrap();
-        add_file_to_db(source_id, source_path).unwrap().unwrap();
-        let before = add_file_to_db(destination_id, destination_path).unwrap().unwrap();
-        assert_eq!((before.rating, before.culling_flag), (Some(2), Some(2)));
-
-        let result = copy_file(
-            source_path,
-            destination.parent().unwrap().to_str().unwrap(),
-            "replace",
-            None,
-            false,
-            Some(destination_id),
-        )
-        .unwrap();
-        assert_eq!(result.path, destination_path);
-        assert!(result.index_error.is_none(), "{:?}", result.index_error);
-        let after = AFile::fetch(destination_id, destination_path).unwrap().unwrap();
-        assert_eq!((after.rating, after.culling_flag), (Some(5), Some(1)));
-        assert_eq!(std::fs::read(&source).unwrap(), std::fs::read(&destination).unwrap());
-        assert_eq!(
-            std::fs::read(source.with_extension("jpg.xmp")).unwrap(),
-            std::fs::read(destination.with_extension("jpg.xmp")).unwrap()
-        );
-    }
-
-    #[test]
-    fn copy_replace_without_source_xmp_clears_old_destination_metadata() {
-        let catalog = Catalog::new();
-        let (_, source) = catalog.album("source", true);
-        let (_, destination) = catalog.album("destination", true);
-        let original = catalog.0.join("source/photo.jpg");
-        let target = catalog.0.join("destination/photo.jpg");
-        image::RgbImage::new(16, 16).save(&original).unwrap();
-        image::RgbImage::from_pixel(16, 16, image::Rgb([0, 20, 100])).save(&target).unwrap();
-        let old_xmp = target.with_extension("jpg.xmp");
-        std::fs::write(
-            &old_xmp,
-            r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="5"/></rdf:RDF>"#,
-        ).unwrap();
-        add_file_to_db(source.id.unwrap(), original.to_str().unwrap()).unwrap().unwrap();
-        let dest_id = destination.id.unwrap();
-        assert_eq!(add_file_to_db(dest_id, target.to_str().unwrap()).unwrap().unwrap().rating, Some(5));
-
-        let result = copy_file(original.to_str().unwrap(), &destination.path, "replace", None, false, Some(dest_id)).unwrap();
-        assert!(result.index_error.is_none());
-        assert_eq!(result.metadata_failed, 0);
-        assert!(!old_xmp.exists());
-        assert_eq!(AFile::fetch(dest_id, target.to_str().unwrap()).unwrap().unwrap().rating.unwrap_or(0), 0);
-        assert_eq!(std::fs::read(&original).unwrap(), std::fs::read(&target).unwrap());
-    }
-
-    #[test]
-    fn move_outside_library_keep_both_preserves_destination_and_renames_xmp() {
-        let catalog = Catalog::new();
-        let (_, source) = catalog.album("source", true);
-        let outside = catalog.0.join("external");
-        std::fs::create_dir(&outside).unwrap();
-        let incoming = catalog.0.join("source/photo.jpg");
-        let occupied = outside.join("photo.jpg");
-        image::RgbImage::new(16, 16).save(&incoming).unwrap();
-        image::RgbImage::from_pixel(16, 16, image::Rgb([0, 30, 90])).save(&occupied).unwrap();
-        let original_xmp = incoming.with_extension("jpg.xmp");
-        let incoming_metadata = r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="3"/></rdf:RDF>"#;
-        std::fs::write(&original_xmp, incoming_metadata).unwrap();
-        std::fs::write(occupied.with_extension("jpg.xmp"), b"existing metadata").unwrap();
-        let occupied_bytes = std::fs::read(&occupied).unwrap();
-        let file = add_file_to_db(source.id.unwrap(), incoming.to_str().unwrap()).unwrap().unwrap();
-
-        let moved = move_file_outside_library(
-            file.id.unwrap(), incoming.to_str().unwrap(), outside.to_str().unwrap(),
-            "keep_both", None, false,
-        ).unwrap();
-        let moved = Path::new(&moved);
-        assert_ne!(moved, occupied);
-        assert!(moved.exists());
-        assert_eq!(std::fs::read(moved.with_extension("jpg.xmp")).unwrap(), incoming_metadata.as_bytes());
-        assert_eq!(std::fs::read(&occupied).unwrap(), occupied_bytes);
-        assert_eq!(std::fs::read(occupied.with_extension("jpg.xmp")).unwrap(), b"existing metadata");
-        assert!(!incoming.exists());
-        assert!(!original_xmp.exists());
-        assert!(AFile::get_file_info(file.id.unwrap()).unwrap().is_none());
-    }
-
-    #[test]
-    fn copy_reports_invalid_xmp_without_reporting_a_copy_or_index_failure() {
-        let catalog = Catalog::new();
-        catalog.album("source", true);
-        let (_, destination) = catalog.album("destination", true);
-        let photo = catalog.0.join("source/photo.jpg");
-        image::RgbImage::new(16, 16).save(&photo).unwrap();
-        std::fs::write(photo.with_extension("jpg.xmp"), b"<broken").unwrap();
-
-        let result = copy_file(
-            photo.to_str().unwrap(), &destination.path, "keep_both", None, false, destination.id,
-        ).unwrap();
-        assert!(result.index_error.is_none());
-        assert_eq!(result.metadata_failed, 1);
-        assert!(Path::new(&result.path).with_extension("jpg.xmp").exists());
-        assert!(AFile::fetch(destination.id.unwrap(), &result.path).unwrap().is_some());
-    }
-
-    #[test]
-    fn copy_live_photo_pairs_both_single_and_batched_copies_without_raw_grouping() {
-        let catalog = Catalog::new();
-        let (_, source) = catalog.album("source", true);
-        let (_, destination) = catalog.album("destination", true);
-        let source_folder = source.id.unwrap();
-        let destination_folder = destination.id.unwrap();
-        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
-        let _runtime = runtime.enter();
-
-        let (still, movie) = if let Some(samples) = std::env::var_os("LAP_MEDIA_PAIR_SAMPLES") {
-            let samples = PathBuf::from(samples);
-            let still = catalog.0.join("source/IMG_0841.HEIC");
-            let movie = catalog.0.join("source/IMG_0841.mov");
-            std::fs::copy(samples.join("IMG_0841.HEIC"), &still).unwrap();
-            std::fs::copy(samples.join("IMG_0841.mov"), &movie).unwrap();
-            (still, movie)
-        } else {
-            // A tiny JPEG and MOV with matching Apple identifiers exercise the
-            // production probe and pairing paths without external image fixtures.
-            let still = catalog.0.join("source/photo.jpg");
-            let movie = catalog.0.join("source/photo.mov");
-            let identifier = "A1B2C3D4-1234-5678-9ABC-0123456789AB";
-            image::RgbImage::new(16, 16).save(&still).unwrap();
-            let mut bytes = std::fs::read(&still).unwrap();
-            bytes.extend_from_slice(format!(r#" ContentIdentifier="{identifier}" "#).as_bytes());
-            std::fs::write(&still, bytes).unwrap();
-
-            let output = match std::process::Command::new("ffmpeg")
-                .args(["-v", "error", "-f", "lavfi", "-i", "color=s=16x16",
-                    "-frames:v", "1", "-c:v", "mpeg4", "-movflags", "use_metadata_tags",
-                    "-metadata", &format!("com.apple.quicktime.content.identifier={identifier}")])
-                .arg(&movie).output()
-            {
-                Ok(output) => output,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
-                Err(error) => panic!("Could not run ffmpeg: {error}"),
-            };
-            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-            (still, movie)
-        };
-        let sidecar = std::path::PathBuf::from(format!("{}.xmp", still.display()));
-        std::fs::write(
-            &sidecar,
-            r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="4"/></rdf:RDF>"#,
-        ).unwrap();
-        let files = [
-            add_file_to_db(source_folder, still.to_str().unwrap()).unwrap().unwrap(),
-            add_file_to_db(source_folder, movie.to_str().unwrap()).unwrap().unwrap(),
-        ];
-        reconcile_imported_media_pairs(source_folder, &files, false).unwrap();
-        let primary = AFile::get_file_info(files[0].id.unwrap()).unwrap().unwrap();
-        assert_eq!(primary.media_subtype.as_deref(), Some("live_photo"));
-        assert_eq!(primary.live_photo_video_id, files[1].id);
-
-        let mut previous_pair = None;
-        for batched in [false, true] {
-            let batch_id = batched.then(|| begin_file_transfer_batch().unwrap());
-            let result = copy_file(still.to_str().unwrap(), &destination.path, "keep_both", batch_id, false, Some(destination_folder)).unwrap();
-            assert!(result.index_error.is_none(), "{:?}", result.index_error);
-            assert!(result.pairing_warning.is_none(), "{:?}", result.pairing_warning);
-            let copied = AFile::fetch(destination_folder, &result.path).unwrap().unwrap();
-            assert_eq!(copied.rating, Some(4));
-            if let Some(batch_id) = batch_id {
-                assert!(copied.live_photo_video_id.is_none());
-                end_file_transfer_batch(batch_id).unwrap();
-            }
-            let copied = AFile::fetch(destination_folder, &result.path).unwrap().unwrap();
-            assert_eq!(copied.media_subtype.as_deref(), Some("live_photo"));
-            let video_id = copied.live_photo_video_id.unwrap();
-            let copied_video = AFile::get_file_info(video_id).unwrap().unwrap();
-            assert_eq!(
-                Path::new(&result.path).file_stem(),
-                Path::new(copied_video.file_path.as_deref().unwrap()).file_stem(),
-            );
-            assert_eq!(std::fs::read(copied_video.file_path.unwrap()).unwrap(), std::fs::read(&movie).unwrap());
-            if let Some((previous_id, previous_video_id)) = previous_pair {
-                assert_ne!(video_id, previous_video_id);
-                assert_eq!(AFile::get_file_info(previous_id).unwrap().unwrap().live_photo_video_id, Some(previous_video_id));
-            }
-            previous_pair = Some((copied.id.unwrap(), video_id));
-        }
-        assert!(still.exists() && movie.exists() && sidecar.exists());
-    }
-
-    #[test]
-    fn copy_indexes_both_members_of_a_raw_jpeg_pair() {
-        let catalog = Catalog::new();
-        let (_, source) = catalog.album("source", true);
-        let (_, destination) = catalog.album("destination", true);
-        let jpeg_path = catalog.0.join("source/photo.jpg");
-        let raw_path = catalog.0.join("source/photo.dng");
-        image::RgbImage::new(16, 16).save(&jpeg_path).unwrap();
-        // The grouping code uses filenames; image bytes keep indexing self-contained.
-        std::fs::copy(&jpeg_path, &raw_path).unwrap();
-        std::fs::write(
-            jpeg_path.with_extension("jpg.xmp"),
-            r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="4"/></rdf:RDF>"#,
-        ).unwrap();
-        let source_id = source.id.unwrap();
-        let destination_id = destination.id.unwrap();
-        add_file_to_db(source_id, jpeg_path.to_str().unwrap()).unwrap().unwrap();
-        add_file_to_db(source_id, raw_path.to_str().unwrap()).unwrap().unwrap();
-        AFile::pair_raw_jpeg_in_folder(source_id).unwrap();
-
-        let batch_id = begin_file_transfer_batch().unwrap();
-        let result = copy_file(
-            raw_path.to_str().unwrap(),
-            &destination.path,
-            "keep_both",
-            Some(batch_id),
-            true,
-            Some(destination_id),
-        ).unwrap();
-
-        assert!(result.index_error.is_none(), "{:?}", result.index_error);
-        assert!(result.pairing_warning.is_none(), "{:?}", result.pairing_warning);
-        let raw_before_batch_end = AFile::fetch(destination_id, &result.path).unwrap().unwrap();
-        assert!(raw_before_batch_end.live_photo_video_id.is_none());
-        end_file_transfer_batch(batch_id).unwrap();
-        let raw = AFile::fetch(destination_id, &result.path).unwrap().unwrap();
-        let copied_jpeg = catalog.0.join("destination/photo.jpg");
-        let jpeg = AFile::fetch(destination_id, copied_jpeg.to_str().unwrap()).unwrap().unwrap();
-        assert_eq!(jpeg.rating, Some(4));
-        assert_eq!(raw.live_photo_video_id, jpeg.id);
-
-        let (_, unpaired) = catalog.album("unpaired", true);
-        let replacement_path = catalog.0.join("unpaired/photo.dng");
-        std::fs::copy(&raw_path, &replacement_path).unwrap();
-        let replacement = add_file_to_db(unpaired.id.unwrap(), replacement_path.to_str().unwrap())
-            .unwrap()
-            .unwrap();
-        move_file(
-            replacement.id.unwrap(),
-            replacement_path.to_str().unwrap(),
-            destination_id,
-            &destination.path,
-            "replace",
-            None,
-            true,
-        ).unwrap();
-
-        assert!(copied_jpeg.exists());
-        let retained_jpeg = AFile::fetch(destination_id, copied_jpeg.to_str().unwrap()).unwrap().unwrap();
-        assert_eq!(retained_jpeg.id, jpeg.id);
-        let moved = AFile::fetch(destination_id, &result.path).unwrap().unwrap();
-        assert_eq!(moved.id, replacement.id);
-        assert_eq!(moved.live_photo_video_id, jpeg.id);
-    }
-
-    #[test]
-    fn move_replace_of_companion_unpairs_destination_primary() {
-        let catalog = Catalog::new();
-        let (_, source) = catalog.album("source", true);
-        let (_, destination) = catalog.album("destination", true);
-        let dest_jpeg = catalog.0.join("destination/photo.jpg");
-        let dest_raw = catalog.0.join("destination/photo.dng");
-        let incoming_jpeg = catalog.0.join("source/photo.jpg");
-        image::RgbImage::new(16, 16).save(&dest_jpeg).unwrap();
-        std::fs::copy(&dest_jpeg, &dest_raw).unwrap();
-        image::RgbImage::from_pixel(16, 16, image::Rgb([50, 60, 70])).save(&incoming_jpeg).unwrap();
-
-        let source_id = source.id.unwrap();
-        let destination_id = destination.id.unwrap();
-        let old_jpeg = add_file_to_db(destination_id, dest_jpeg.to_str().unwrap()).unwrap().unwrap();
-        let dest_raw_file = add_file_to_db(destination_id, dest_raw.to_str().unwrap()).unwrap().unwrap();
-        AFile::pair_raw_jpeg_in_folder(destination_id).unwrap();
-        assert_eq!(AFile::get_file_info(dest_raw_file.id.unwrap()).unwrap().unwrap().live_photo_video_id, old_jpeg.id);
-
-        let incoming = add_file_to_db(source_id, incoming_jpeg.to_str().unwrap()).unwrap().unwrap();
-        let result = move_file(
-            incoming.id.unwrap(),
-            incoming_jpeg.to_str().unwrap(),
-            destination_id,
-            &destination.path,
-            "replace",
-            None,
-            false,
-        ).unwrap();
-        assert!(result.pairing_warning.is_none(), "{:?}", result.pairing_warning);
-        let raw_after = AFile::get_file_info(dest_raw_file.id.unwrap()).unwrap().unwrap();
-        assert_eq!(raw_after.live_photo_video_id, None);
-        assert_eq!(raw_after.media_subtype, None);
-    }
-
+    xmp.commit_with_cache(xmp_cache);
+    Ok(copied_file_path)
 }
 
 /// import a file into a folder preserving the original file name
@@ -3538,17 +2227,7 @@ pub async fn import_file(
     .map_err(|error| format!("Failed to import file: {error}"))?
 }
 
-fn validate_import_destination(folder_id: i64, folder_path: &str) -> Result<(), String> {
-    let folder = AFolder::fetch(folder_path)?
-        .ok_or_else(|| format!("Import destination folder is not in the library: {}", folder_path))?;
-    if folder.id != Some(folder_id) {
-        return Err(format!("Import destination folder ID mismatch for: {}", folder_path));
-    }
-    Ok(())
-}
-
 fn import_single_file(file_path: &str, folder_id: i64, folder_path: &str) -> Result<AFile, String> {
-    validate_import_destination(folder_id, folder_path)?;
     t_utils::require_local_content(Path::new(file_path)).map_err(|error| error.to_string())?;
     // Validate the source is a supported type *before* copying.
     t_utils::get_file_type(file_path)
@@ -3597,7 +2276,6 @@ pub async fn import_files(
 ) -> Result<Vec<(String, String)>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         with_current_library(&library_id, || {
-            validate_import_destination(folder_id, &folder_path)?;
             let paths = file_paths.iter().map(Path::new).collect::<Vec<_>>();
             // Small selections can afford content-ID verification; large batches
             // use the same filename pairing as folder imports to stay linear.
@@ -3676,7 +2354,6 @@ pub fn import_and_organize(
     completed_paths: Vec<String>,
     group_raw_jpeg_pairs: bool,
 ) -> Result<(), String> {
-    let import_library_id = t_config::current_library_id()?;
     {
         let mut import = state.0.lock().map_err(|_| "Import cancellation state is unavailable")?;
         if import.running {
@@ -3685,33 +2362,21 @@ pub fn import_and_organize(
         import.cancelled = false;
         import.running = true;
     }
-    struct ImportRunGuard(std::sync::Arc<std::sync::Mutex<ImportState>>);
-    impl Drop for ImportRunGuard {
-        fn drop(&mut self) {
-            let mut import = self.0.lock().unwrap_or_else(|e| e.into_inner());
-            import.running = false;
-        }
-    }
     let cancellation = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let guard = ImportRunGuard(cancellation.clone());
-        let cancel_library_id = import_library_id.clone();
-        let result = with_current_library(&import_library_id, || {
-            t_utils::import_and_organize(
-                album_id,
-                &source_path,
-                &destination_path,
-                &layout,
-                completed_paths.into_iter().collect(),
-                group_raw_jpeg_pairs,
-                |progress| { let _ = app_handle.emit("import-organize-progress", progress); },
-                || {
-                    cancellation.lock().map(|import| import.cancelled).unwrap_or(true)
-                        || t_config::current_library_id().ok().as_deref() != Some(cancel_library_id.as_str())
-                },
-            )
-        });
-        drop(guard);
+        let result = t_utils::import_and_organize(
+            album_id,
+            &source_path,
+            &destination_path,
+            &layout,
+            completed_paths.into_iter().collect(),
+            group_raw_jpeg_pairs,
+            |progress| { let _ = app_handle.emit("import-organize-progress", progress); },
+            || cancellation.lock().map(|import| import.cancelled).unwrap_or(true),
+        );
+        if let Ok(mut import) = cancellation.lock() {
+            import.running = false;
+        }
         let payload = match result {
             Ok(result) => ImportOrganizeFinished { result: Some(result), error: None },
             Err(error) => ImportOrganizeFinished { result: None, error: Some(error) },
@@ -3769,10 +2434,6 @@ async fn import_url_inner(
     folder_id: i64,
     folder_path: String,
 ) -> Result<Option<AFile>, String> {
-    let library_id = t_config::current_library_id()?;
-    with_current_library(&library_id, || {
-        validate_import_destination(folder_id, &folder_path)
-    })?;
     let response = reqwest::get(url)
         .await
         .map_err(|e| format!("Failed to download image: {}", e))?;
@@ -3820,18 +2481,10 @@ async fn import_url_inner(
             })
             .or_else(|| t_utils::save_bytes_to_folder(&bytes, &mime, &dest_folder))
             .ok_or_else(|| "Failed to save downloaded image".to_string())?;
-        let file_type = t_utils::get_file_type(&new_path).ok_or_else(|| {
-            let _ = std::fs::remove_file(&new_path);
-            format!("Unsupported file type: {}", new_path)
-        })?;
+        let file_type = t_utils::get_file_type(&new_path)
+            .ok_or_else(|| format!("Unsupported file type: {}", new_path))?;
         let now = chrono::Utc::now().timestamp_millis();
-        let (file, _) = with_current_library(&library_id, || {
-            AFile::add_to_db(folder_id, &new_path, file_type, now)
-        })
-        .map_err(|err| {
-            let _ = std::fs::remove_file(&new_path);
-            err
-        })?;
+        let (file, _) = AFile::add_to_db(folder_id, &new_path, file_type, now)?;
         Ok(Some(file))
     })
     .await
@@ -3915,7 +2568,6 @@ pub async fn import_file_bytes(
     if bytes.is_empty() {
         return Err("Dropped file is empty".to_string());
     }
-    let library_id = t_config::current_library_id()?;
     let dest_folder = folder_path.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let new_path = t_utils::save_bytes_with_name(&bytes, &name, &dest_folder)
@@ -3925,13 +2577,7 @@ pub async fn import_file_bytes(
             format!("Unsupported file type: {}", new_path)
         })?;
         let now = chrono::Utc::now().timestamp_millis();
-        let (file, _) = with_current_library(&library_id, || {
-            AFile::add_to_db(folder_id, &new_path, file_type, now)
-        })
-        .map_err(|err| {
-            let _ = std::fs::remove_file(&new_path);
-            err
-        })?;
+        let (file, _) = AFile::add_to_db(folder_id, &new_path, file_type, now)?;
         Ok(Some(file))
     })
     .await
@@ -4239,7 +2885,6 @@ pub(crate) fn import_clipboard_paths(
     folder_path: &str,
     group_raw_jpeg_pairs: bool,
 ) -> Result<Vec<AFile>, String> {
-    validate_import_destination(folder_id, folder_path)?;
     let mut seen = HashSet::new();
     let paths = paths.into_iter().filter_map(|path| {
         let path = path.as_ref();
@@ -4633,8 +3278,6 @@ pub(crate) fn delete_file_group_with(
     group_raw_pairs: bool,
     delete: impl Fn(&str) -> Result<(), String>,
 ) -> Result<BatchDeleteResult, String> {
-    verify_file_delete_target(file_id, file_path)?;
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     let component_files = AFile::grouped_component_files(file_id, group_raw_pairs)?;
     for component in &component_files {
         if let Some(path) = component.file_path.as_deref()
@@ -4658,7 +3301,6 @@ pub(crate) fn delete_file_group_with(
     }
     deleted_file_ids.push(file_id);
 
-    let mut trash_failed_file_ids = Vec::new();
     for component in &component_files {
         if let Some(path) = component.file_path.as_deref() {
             match delete(path) {
@@ -4667,19 +3309,16 @@ pub(crate) fn delete_file_group_with(
                         deleted_file_ids.push(id);
                     }
                 }
-                Err(error) => {
-                    if !permanently {
-                        if let Some(id) = component.id {
-                            trash_failed_file_ids.push(id);
-                        }
-                    }
-                    delete_errors.push(format!(
-                        "Failed to delete paired media '{}': {}",
-                        path, error
-                    ));
-                }
+                Err(error) => delete_errors.push(format!(
+                    "Failed to delete paired media '{}': {}",
+                    path, error
+                )),
             }
         }
+    }
+
+    if let Err(error) = delete_apple_aae_sidecars(file_path, permanently) {
+        delete_errors.push(format!("Failed to delete Apple sidecar: {}", error));
     }
 
     if let Err(error) = crate::metadata::files::delete_orphans(
@@ -4692,22 +3331,6 @@ pub(crate) fn delete_file_group_with(
     AFile::batch_delete(&deleted_file_ids)
         .map_err(|e| format!("Error while deleting removed files from DB: {}", e))?;
 
-    let protected_aae: Vec<PathBuf> = component_files
-        .iter()
-        .filter(|file| file.id.is_none_or(|id| !deleted_file_ids.contains(&id)))
-        .filter_map(|file| file.file_path.as_deref().map(PathBuf::from))
-        .collect();
-    let removed_aae_owners = std::iter::once(file_path).chain(
-        component_files
-            .iter()
-            .filter(|file| file.id.is_some_and(|id| deleted_file_ids.contains(&id)))
-            .filter_map(|file| file.file_path.as_deref()),
-    );
-    let aae_failed = delete_unowned_aae(removed_aae_owners, &protected_aae, permanently);
-    if aae_failed > 0 {
-        delete_errors.push(format!("Failed to delete {} Apple sidecar(s)", aae_failed));
-    }
-
     let failed_count = usize::from(!delete_errors.is_empty());
     for error in delete_errors {
         eprintln!("{}", error);
@@ -4715,7 +3338,7 @@ pub(crate) fn delete_file_group_with(
     Ok(BatchDeleteResult {
         failed_count,
         deleted_file_ids,
-        trash_failed_file_ids,
+        trash_failed_file_ids: Vec::new(),
     })
 }
 
@@ -4856,7 +3479,6 @@ fn delete_selected_file_targets(
     catalog: &HashMap<i64, AFile>,
     group_raw_pairs: bool,
 ) -> Result<BatchDeleteResult, String> {
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     let mut targets = Vec::new();
     let mut owners = Vec::new();
     let mut raw_pairs = Vec::new();
@@ -4872,12 +3494,6 @@ fn delete_selected_file_targets(
         let primary_path = file.file_path.clone();
         owners.push((primary_id, primary_path.clone()));
         let Some(companion) = paired_file else {
-            let has_active_companion = primary.live_photo_video_id.is_some()
-                && (primary.media_subtype.as_deref() == Some("live_photo")
-                    || (group_raw_pairs && primary.media_subtype.as_deref() == Some("raw_jpeg_pair")));
-            if has_active_companion {
-                return Err("File deletion selection changed".into());
-            }
             targets.push(file);
             continue;
         };
@@ -4945,15 +3561,6 @@ fn delete_selected_file_targets(
         }
     }
     result.failed_count += delete_unowned_aae(removed, &retained, permanently);
-    if group_raw_pairs && !deleted.is_empty() {
-        let folder_ids: HashSet<i64> = deleted
-            .iter()
-            .filter_map(|id| catalog.get(id).map(|file| file.folder_id))
-            .collect();
-        for folder_id in folder_ids {
-            let _ = t_utils::reconcile_raw_pairs_in_folder(folder_id, true);
-        }
-    }
     Ok(result)
 }
 
@@ -5108,36 +3715,7 @@ pub(crate) fn delete_files_grouped(
     permanently: bool,
     group_raw_pairs: bool,
 ) -> Result<BatchDeleteResult, String> {
-    verify_batch_file_delete_targets(&files)?;
     delete_files_with_components(files, permanently, group_raw_pairs, None)
-}
-
-/// Confirm an IPC deletion target still belongs to the given file record before
-/// moving or removing anything named by the caller.
-fn verify_file_delete_target(file_id: i64, file_path: &str) -> Result<(), String> {
-    let file = AFile::get_file_info(file_id)?
-        .ok_or_else(|| format!("File {file_id} no longer exists"))?;
-    if file.file_path.as_deref() != Some(file_path) {
-        return Err("File deletion target does not match the file record".into());
-    }
-    Ok(())
-}
-
-fn verify_batch_file_delete_targets(files: &[BatchDeleteFile]) -> Result<(), String> {
-    let ids = files.iter().map(|file| file.file_id).collect::<Vec<_>>();
-    let catalog = AFile::get_files_by_ids(&ids)?
-        .into_iter()
-        .filter_map(|file| Some((file.id?, file)))
-        .collect::<HashMap<_, _>>();
-    for file in files {
-        let record = catalog
-            .get(&file.file_id)
-            .ok_or_else(|| format!("File {} no longer exists", file.file_id))?;
-        if record.file_path.as_deref() != Some(file.file_path.as_str()) {
-            return Err("File deletion target does not match the file record".into());
-        }
-    }
-    Ok(())
 }
 
 pub(crate) fn delete_files_with_components(
@@ -5156,7 +3734,6 @@ fn delete_resolved_files(
     mut resolved_components: Option<HashMap<i64, Vec<(i64, String)>>>,
     cleanup_sidecars: bool,
 ) -> Result<BatchDeleteResult, String> {
-    let _xmp_activity = crate::metadata::files::SidecarLease::mutation()?;
     struct DeleteGroup {
         primary_id: i64,
         primary_path: String,
@@ -5226,9 +3803,6 @@ fn delete_resolved_files(
                 deleted_file_ids.push(*file_id);
             } else {
                 group_failed = true;
-                if !permanently {
-                    trash_failed_file_ids.push(*file_id);
-                }
                 eprintln!("Failed to delete paired file: {}", file_path);
             }
         }
@@ -5263,453 +3837,6 @@ fn delete_resolved_files(
     })
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CaptureMetadataChanges {
-    pub date_mode: Option<String>,
-    pub taken_date: Option<i64>,
-    pub date_offset_secs: Option<i64>,
-    pub gps_mode: Option<String>,
-    pub latitude: Option<f64>,
-    pub longitude: Option<f64>,
-    pub altitude: Option<f64>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct CaptureMetadataItem {
-    pub id: i64,
-    pub e_date_time: Option<String>,
-    pub taken_date: Option<i64>,
-    pub gps_latitude: Option<f64>,
-    pub gps_longitude: Option<f64>,
-    pub gps_altitude: Option<f64>,
-    pub geo_name: Option<String>,
-    pub geo_admin1: Option<String>,
-    pub geo_admin2: Option<String>,
-    pub geo_cc: Option<String>,
-}
-
-fn validate_gps_coordinates(lat: f64, lon: f64) -> Result<(), String> {
-    if !lat.is_finite() || !(-90.0..=90.0).contains(&lat) {
-        return Err("Latitude must be between -90 and 90".into());
-    }
-    if !lon.is_finite() || !(-180.0..=180.0).contains(&lon) {
-        return Err("Longitude must be between -180 and 180".into());
-    }
-    Ok(())
-}
-
-#[derive(Debug, Serialize)]
-pub struct GeoLocationPreview {
-    pub geo_name: Option<String>,
-    pub geo_admin1: Option<String>,
-    pub geo_admin2: Option<String>,
-    pub geo_cc: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct GeoLocationSearchResult {
-    pub latitude: f64,
-    pub longitude: f64,
-    pub geo_name: String,
-    pub geo_admin1: String,
-    pub geo_admin2: String,
-    pub geo_cc: String,
-}
-
-#[tauri::command]
-pub fn preview_geo_location(latitude: f64, longitude: f64) -> Result<GeoLocationPreview, String> {
-    validate_gps_coordinates(latitude, longitude)?;
-    let (geo_name, geo_admin1, geo_admin2, geo_cc) =
-        crate::t_sqlite::AFile::geocode(Some(latitude), Some(longitude));
-    Ok(GeoLocationPreview {
-        geo_name,
-        geo_admin1,
-        geo_admin2,
-        geo_cc,
-    })
-}
-
-#[tauri::command]
-pub async fn get_geo_i18n(locale: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || t_utils::load_geo_i18n_json(&locale))
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub async fn search_geo_locations(
-    query: String,
-    limit: Option<usize>,
-    locale: Option<String>,
-) -> Result<Vec<GeoLocationSearchResult>, String> {
-    let cap = limit.unwrap_or(12).clamp(1, 30);
-    tauri::async_runtime::spawn_blocking(move || {
-        t_utils::GEOCODER
-            .search_by_name_localized(&query, cap, locale.as_deref())
-            .into_iter()
-            .map(|r| GeoLocationSearchResult {
-                latitude: r.lat,
-                longitude: r.lon,
-                geo_name: r.name.to_string(),
-                geo_admin1: r.admin1.to_string(),
-                geo_admin2: r.admin2.to_string(),
-                geo_cc: r.cc.to_string(),
-            })
-            .collect()
-    })
-    .await
-    .map_err(|e| e.to_string())
-}
-
-fn format_capture_timestamp(ts: i64, max_year: i32) -> Result<String, String> {
-    use chrono::Datelike;
-    let dt = chrono::DateTime::from_timestamp(ts, 0)
-        .ok_or("Invalid capture timestamp")?
-        .with_timezone(&chrono::Local);
-    let year = dt.year();
-    if !(1900..=max_year).contains(&year) {
-        return Err(format!("Capture year must be between 1900 and {max_year}"));
-    }
-    Ok(dt.format("%Y:%m:%d %H:%M:%S").to_string())
-}
-
-#[tauri::command]
-pub async fn preview_native_capture(
-    library_id: String,
-    file_id: i64,
-) -> Result<CaptureMetadataItem, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        with_current_library(&library_id, || {
-            let conn = crate::t_sqlite::open_conn()?;
-            let (folder, name): (String, String) = conn
-                .query_row(
-                    "SELECT f.path, a.name FROM afiles a JOIN afolders f ON f.id = a.folder_id WHERE a.id = ?1",
-                    [file_id],
-                    |r| Ok((r.get(0)?, r.get(1)?)),
-                )
-                .map_err(|_| format!("File {file_id} no longer exists"))?;
-            let file_path = t_utils::get_file_path(&folder, &name);
-            let meta = std::fs::metadata(&file_path)
-                .map_err(|_| format!("Original file is not available locally: {name}"))?;
-            if !meta.is_file() || t_utils::is_cloud_only(&meta) {
-                return Err(format!("Original file is not available locally: {name}"));
-            }
-            let native = crate::metadata::xmp::try_read_native_capture(&file_path, true, true)?;
-            let (e_date_time, taken_date) = native.date.unwrap_or((None, None));
-            let (gps_latitude, gps_longitude, gps_altitude) = native.gps.unwrap_or((None, None, None));
-            let (geo_name, geo_admin1, geo_admin2, geo_cc) =
-                crate::t_sqlite::AFile::geocode(gps_latitude, gps_longitude);
-            Ok(CaptureMetadataItem {
-                id: file_id,
-                e_date_time,
-                taken_date,
-                gps_latitude,
-                gps_longitude,
-                gps_altitude,
-                geo_name,
-                geo_admin1,
-                geo_admin2,
-                geo_cc,
-            })
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn edit_capture_metadata(
-    library_id: String,
-    file_ids: Vec<i64>,
-    changes: CaptureMetadataChanges,
-) -> Result<Vec<CaptureMetadataItem>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        edit_capture_metadata_sync(library_id, file_ids, changes)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-fn edit_capture_metadata_sync(
-    library_id: String,
-    file_ids: Vec<i64>,
-    changes: CaptureMetadataChanges,
-) -> Result<Vec<CaptureMetadataItem>, String> {
-    if file_ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    with_current_library(&library_id, || {
-        let mut conn = crate::t_sqlite::open_conn()?;
-        apply_capture_metadata_changes(&mut conn, &file_ids, &changes)
-    })
-}
-
-fn apply_capture_metadata_changes(
-    conn: &mut rusqlite::Connection,
-    file_ids: &[i64],
-    changes: &CaptureMetadataChanges,
-) -> Result<Vec<CaptureMetadataItem>, String> {
-    use chrono::Datelike;
-    if file_ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    let max_year = chrono::Local::now().year();
-    let mut dirty_mask = 0;
-    let mut reset_date = false;
-    let mut reset_gps = false;
-    if let Some(mode) = changes.date_mode.as_deref() {
-        match mode {
-            "set" => {
-                let ts = changes.taken_date.ok_or("Missing capture timestamp")?;
-                format_capture_timestamp(ts, max_year)?;
-            }
-            "clear" => {}
-            "shift" => {
-                changes.date_offset_secs.ok_or("Missing date shift offset")?;
-            }
-            "reset" => {
-                reset_date = true;
-            }
-            other => return Err(format!("Invalid date mode: {other}")),
-        }
-        dirty_mask |= crate::metadata::schema::CAPTURE_DATE_BIT;
-    }
-    let resolved_geo = match changes.gps_mode.as_deref() {
-        Some("set") => {
-            let lat = changes.latitude.ok_or("Missing latitude")?;
-            let lon = changes.longitude.ok_or("Missing longitude")?;
-            validate_gps_coordinates(lat, lon)?;
-            if let Some(alt) = changes.altitude
-                && !alt.is_finite()
-            {
-                return Err("Invalid altitude".into());
-            }
-            dirty_mask |= crate::metadata::schema::GPS_BIT;
-            Some((lat, lon, changes.altitude, crate::t_sqlite::AFile::geocode(Some(lat), Some(lon))))
-        }
-        Some("clear") => {
-            dirty_mask |= crate::metadata::schema::GPS_BIT;
-            None
-        }
-        Some("reset") => {
-            reset_gps = true;
-            dirty_mask |= crate::metadata::schema::GPS_BIT;
-            None
-        }
-        Some(other) => return Err(format!("Invalid GPS mode: {other}")),
-        None => None,
-    };
-
-    // Read native capture metadata from disk before starting the SQLite write transaction.
-    let mut native_captures = std::collections::HashMap::new();
-    if reset_date || reset_gps {
-        let mut stmt = conn
-            .prepare("SELECT f.path, a.name FROM afiles a JOIN afolders f ON f.id = a.folder_id WHERE a.id = ?1")
-            .map_err(|e| e.to_string())?;
-        for &id in file_ids {
-            let (folder, name): (String, String) = stmt
-                .query_row([id], |r| Ok((r.get(0)?, r.get(1)?)))
-                .map_err(|_| format!("File {id} no longer exists"))?;
-            let file_path = t_utils::get_file_path(&folder, &name);
-            let meta = std::fs::metadata(&file_path)
-                .map_err(|_| format!("Original file is not available locally: {name}"))?;
-            if !meta.is_file() || t_utils::is_cloud_only(&meta) {
-                return Err(format!("Original file is not available locally: {name}"));
-            }
-            let native = crate::metadata::xmp::try_read_native_capture(&file_path, reset_gps, reset_date)
-                .map_err(|e| format!("{name}: {e}"))?;
-            native_captures.insert(id, native);
-        }
-    }
-
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    let file_id_set: std::collections::HashSet<i64> = file_ids.iter().copied().collect();
-    let mut results = Vec::with_capacity(file_ids.len());
-
-    for &id in file_ids {
-            let native_capture = native_captures.get(&id);
-
-            if let Some(mode) = changes.date_mode.as_deref() {
-                let (e_date_time, taken_date): (Option<String>, Option<i64>) = match mode {
-                    "set" => {
-                        let ts = changes.taken_date.unwrap();
-                        let display = format_capture_timestamp(ts, max_year)?;
-                        (Some(display), Some(ts))
-                    }
-                    "clear" => {
-                        let fallback: Option<i64> = tx
-                            .query_row(
-                                "SELECT COALESCE(modified_at, created_at) FROM afiles WHERE id = ?1",
-                                [id],
-                                |r| r.get(0),
-                            )
-                            .map_err(|_| format!("File {id} no longer exists"))?;
-                        (None, fallback)
-                    }
-                    "shift" => {
-                        let offset = changes.date_offset_secs.unwrap();
-                        let current: Option<i64> = tx
-                            .query_row(
-                                "SELECT COALESCE(taken_date, modified_at, created_at) FROM afiles WHERE id = ?1",
-                                [id],
-                                |r| r.get(0),
-                            )
-                            .map_err(|_| format!("File {id} no longer exists"))?;
-                        let shifted = current
-                            .ok_or_else(|| format!("File {id} has no base timestamp to shift"))?
-                            .checked_add(offset)
-                            .ok_or("Shifted timestamp is out of range")?;
-                        let display = format_capture_timestamp(shifted, max_year)?;
-                        (Some(display), Some(shifted))
-                    }
-                    "reset" => {
-                        let (display, native_ts) = native_capture
-                            .as_ref()
-                            .and_then(|c| c.date.clone())
-                            .unwrap_or((None, None));
-                        let taken = match native_ts {
-                            Some(ts) => Some(ts),
-                            None => tx
-                                .query_row(
-                                    "SELECT COALESCE(modified_at, created_at) FROM afiles WHERE id = ?1",
-                                    [id],
-                                    |r| r.get(0),
-                                )
-                                .map_err(|_| format!("File {id} no longer exists"))?,
-                        };
-                        (display, taken)
-                    }
-                    _ => unreachable!(),
-                };
-                if tx.execute(
-                    "UPDATE afiles SET e_date_time = ?1, taken_date = ?2 WHERE id = ?3",
-                    rusqlite::params![e_date_time, taken_date, id],
-                ).map_err(|e| e.to_string())? != 1 {
-                    return Err(format!("File {id} no longer exists"));
-                }
-            }
-
-            if let Some(mode) = changes.gps_mode.as_deref() {
-                let updated = match mode {
-                    "set" => {
-                        let (lat, lon, alt, (name, admin1, admin2, cc)) = resolved_geo.as_ref().unwrap();
-                        tx.execute(
-                            "UPDATE afiles SET gps_latitude = ?1, gps_longitude = ?2, gps_altitude = ?3,
-                             geo_name = ?4, geo_admin1 = ?5, geo_admin2 = ?6, geo_cc = ?7 WHERE id = ?8",
-                            rusqlite::params![lat, lon, alt, name, admin1, admin2, cc, id],
-                        ).map_err(|e| e.to_string())?
-                    }
-                    "clear" => {
-                        tx.execute(
-                            "UPDATE afiles SET gps_latitude = NULL, gps_longitude = NULL, gps_altitude = NULL,
-                             geo_name = NULL, geo_admin1 = NULL, geo_admin2 = NULL, geo_cc = NULL WHERE id = ?1",
-                            [id],
-                        ).map_err(|e| e.to_string())?
-                    }
-                    "reset" => {
-                        let (lat, lon, alt) = native_capture
-                            .as_ref()
-                            .and_then(|c| c.gps)
-                            .unwrap_or((None, None, None));
-                        let (name, admin1, admin2, cc) = crate::t_sqlite::AFile::geocode(lat, lon);
-                        tx.execute(
-                            "UPDATE afiles SET gps_latitude = ?1, gps_longitude = ?2, gps_altitude = ?3,
-                             geo_name = ?4, geo_admin1 = ?5, geo_admin2 = ?6, geo_cc = ?7 WHERE id = ?8",
-                            rusqlite::params![lat, lon, alt, name, admin1, admin2, cc, id],
-                        ).map_err(|e| e.to_string())?
-                    }
-                    _ => unreachable!(),
-                };
-                if updated != 1 {
-                    return Err(format!("File {id} no longer exists"));
-                }
-            }
-
-            // Keep local-edit protection set on reset as well so an older XMP sidecar
-            // cannot overwrite the restored native value when auto-writeback is off.
-            if dirty_mask != 0 {
-                tx.execute(
-                    "INSERT INTO axmp_imports(file_id, dirty) VALUES(?1, ?2)
-                     ON CONFLICT(file_id) DO UPDATE SET dirty = dirty | excluded.dirty",
-                    rusqlite::params![id, dirty_mask],
-                ).map_err(|e| e.to_string())?;
-            }
-
-            let (row, companion_id): (CaptureMetadataItem, Option<i64>) = tx.query_row(
-                "SELECT id, e_date_time, taken_date, gps_latitude, gps_longitude, gps_altitude,
-                 geo_name, geo_admin1, geo_admin2, geo_cc, live_photo_video_id FROM afiles WHERE id = ?1",
-                [id],
-                |r| Ok((CaptureMetadataItem {
-                    id: r.get(0)?,
-                    e_date_time: r.get(1)?,
-                    taken_date: r.get(2)?,
-                    gps_latitude: r.get(3)?,
-                    gps_longitude: r.get(4)?,
-                    gps_altitude: r.get(5)?,
-                    geo_name: r.get(6)?,
-                    geo_admin1: r.get(7)?,
-                    geo_admin2: r.get(8)?,
-                    geo_cc: r.get(9)?,
-                }, r.get(10)?)),
-            ).map_err(|_| format!("File {id} no longer exists"))?;
-
-            // Keep grouped RAW+JPEG / Live Photo companion row in sync with the primary
-            // without enqueuing spurious companion sidecars (e.g., .MOV.xmp).
-            if let Some(comp_id) = companion_id
-                && !file_id_set.contains(&comp_id)
-            {
-                let paused = tx
-                    .execute("UPDATE axmp_sync_control SET paused = paused + 1", [])
-                    .is_ok();
-                let mirror_res: Result<(), String> = (|| {
-                    if changes.date_mode.is_some() {
-                        tx.execute(
-                            "UPDATE afiles SET e_date_time = ?1, taken_date = ?2 WHERE id = ?3",
-                            rusqlite::params![row.e_date_time, row.taken_date, comp_id],
-                        )
-                        .map_err(|e| e.to_string())?;
-                    }
-                    if changes.gps_mode.is_some() {
-                        tx.execute(
-                            "UPDATE afiles SET gps_latitude = ?1, gps_longitude = ?2, gps_altitude = ?3,
-                             geo_name = ?4, geo_admin1 = ?5, geo_admin2 = ?6, geo_cc = ?7 WHERE id = ?8",
-                            rusqlite::params![
-                                row.gps_latitude,
-                                row.gps_longitude,
-                                row.gps_altitude,
-                                row.geo_name,
-                                row.geo_admin1,
-                                row.geo_admin2,
-                                row.geo_cc,
-                                comp_id
-                            ],
-                        )
-                        .map_err(|e| e.to_string())?;
-                    }
-                    if dirty_mask != 0 {
-                        tx.execute(
-                            "INSERT INTO axmp_imports(file_id, dirty) VALUES(?1, ?2)
-                             ON CONFLICT(file_id) DO UPDATE SET dirty = dirty | excluded.dirty",
-                            rusqlite::params![comp_id, dirty_mask],
-                        )
-                        .map_err(|e| e.to_string())?;
-                    }
-                    Ok(())
-                })();
-                if paused {
-                    let _ = tx.execute("UPDATE axmp_sync_control SET paused = paused - 1", []);
-                }
-                mirror_res?;
-            }
-
-            results.push(row);
-        }
-
-    tx.commit().map_err(|e| e.to_string())?;
-    Ok(results)
-}
-
 #[tauri::command]
 pub fn edit_file_metadata(
     library_id: String,
@@ -5717,19 +3844,7 @@ pub fn edit_file_metadata(
     changes: std::collections::HashMap<String, String>,
 ) -> Result<(), String> {
     for field in changes.keys() {
-        if !matches!(
-            field.as_str(),
-            "e_title"
-                | "e_headline"
-                | "comments"
-                | "e_artist"
-                | "e_copyright"
-                | "e_sublocation"
-                | "e_city"
-                | "e_state"
-                | "e_country"
-                | "e_country_code"
-        ) {
+        if !matches!(field.as_str(), "e_title" | "e_headline" | "comments" | "e_artist" | "e_copyright") {
             return Err(format!("Invalid metadata field: {field}"));
         }
     }
@@ -5788,13 +3903,10 @@ pub async fn get_file_thumb(
     thumbnail_seek_percent: Option<u8>,
     album_id: Option<i64>,
 ) -> Result<Option<AThumb>, String> {
-    let file = AFile::get_file_info(file_id)?;
-    if let Some(thumb) = file.as_ref().and_then(|file| AThumb::edit_reference(file, raw_display_options)) {
-        return Ok(Some(thumb));
-    }
     let album_id = match album_id.filter(|id| *id > 0) {
         Some(id) => id,
-        None => file
+        None => AFile::get_file_info(file_id)
+            .map_err(|e| format!("Error while getting file info for thumbnail: {}", e))?
             .and_then(|file| file.album_id)
             .unwrap_or(0),
     };
@@ -5843,9 +3955,6 @@ pub async fn get_file_thumb_by_id(
     let Some(file_path) = file.file_path.clone() else {
         return Ok(None);
     };
-    if let Some(thumb) = AThumb::edit_reference(&file, raw_display_options) {
-        return Ok(Some(thumb));
-    }
 
     let file_type = file.file_type.unwrap_or(0);
     let orientation = file.e_orientation.unwrap_or(1) as i32;
@@ -5905,10 +4014,6 @@ pub async fn get_file_thumbs(
                     thumbs.push(None);
                     continue;
                 };
-                if let Some(thumb) = AThumb::edit_reference(&file, raw_display_options) {
-                    thumbs.push(Some(thumb));
-                    continue;
-                }
                 let Some(path) = file.file_path.as_deref() else {
                     thumbs.push(None);
                     continue;
@@ -6192,7 +4297,7 @@ pub async fn change_video_thumbnail(
             AThumb::get_or_create_thumb(
                 file_id, file.file_path.as_deref().unwrap_or_default(), 2,
                 file.e_orientation.unwrap_or(1) as i32, thumbnail_size.clamp(64, 2048),
-                RawDisplayOptions::default(), true, file.duration.filter(|&d| d > 0).map(|d| d as u64), Some(seek_percent), false,
+                RawDisplayOptions::default(), true, file.duration.map(|d| d as u64), Some(seek_percent), false,
             )
         })
     }).await.map_err(|e| format!("Thumbnail task failed: {e}"))?
@@ -6334,22 +4439,10 @@ pub fn set_folder_search_excluded(
         .map_err(|e| format!("Error while setting folder search exclusion: {}", e))
 }
 
-fn update_file_metadata_column(
-    file_id: i64,
-    column: &str,
-    value: &dyn rusqlite::ToSql,
-) -> Result<usize, String> {
-    let updated = AFile::update_column(file_id, column, value)?;
-    if updated == 0 {
-        return Err(format!("No file record found for id {}", file_id));
-    }
-    Ok(updated)
-}
-
 /// set a file's favorite status (true or false)
 #[tauri::command]
 pub fn set_file_favorite(file_id: i64, is_favorite: bool) -> Result<usize, String> {
-    update_file_metadata_column(file_id, "is_favorite", &is_favorite)
+    AFile::update_column(file_id, "is_favorite", &is_favorite)
         .map_err(|e| format!("Error while setting file favorite: {}", e))
 }
 
@@ -6357,7 +4450,7 @@ pub fn set_file_favorite(file_id: i64, is_favorite: bool) -> Result<usize, Strin
 #[tauri::command]
 pub fn set_file_rating(file_id: i64, rating: i32) -> Result<usize, String> {
     let clamped = rating.clamp(0, 5);
-    update_file_metadata_column(file_id, "rating", &clamped)
+    AFile::update_column(file_id, "rating", &clamped)
         .map_err(|e| format!("Error while setting file rating: {}", e))
 }
 
@@ -6365,7 +4458,7 @@ pub fn set_file_rating(file_id: i64, rating: i32) -> Result<usize, String> {
 #[tauri::command]
 pub fn set_file_culling_flag(file_id: i64, culling_flag: i32) -> Result<usize, String> {
     let clamped = culling_flag.clamp(0, 2);
-    update_file_metadata_column(file_id, "culling_flag", &clamped)
+    AFile::update_column(file_id, "culling_flag", &clamped)
         .map_err(|e| format!("Error while setting file culling flag: {}", e))
 }
 
@@ -6414,90 +4507,6 @@ pub fn set_xmp_import_settings(import_xmp_sidecars: bool) {
 }
 
 #[tauri::command]
-pub fn get_xmp_person_group_mapping() -> Result<bool, String> {
-    Ok(t_config::load_app_config()?.xmp_person_group_mapping)
-}
-
-#[tauri::command]
-pub fn set_xmp_person_group_mapping(enabled: bool) -> Result<(), String> {
-    t_config::update_app_config(|config| {
-        config.xmp_person_group_mapping = enabled;
-        Ok(())
-    })?;
-    // Existing sidecars need one rewrite so enabling adds the mapped keywords
-    // and disabling removes them. enqueue_files respects Auto Save XMP.
-    t_sqlite::enqueue_all_person_group_mapping_files()
-}
-
-#[tauri::command]
-pub fn get_xmp_sidecar_naming() -> Result<String, String> {
-    let naming = t_config::load_app_config()?.xmp_sidecar_naming;
-    let normalized = if naming == "basename" { "basename" } else { "extension" };
-    crate::metadata::xmp::set_xmp_sidecar_use_basename(normalized == "basename");
-    Ok(normalized.to_string())
-}
-
-#[tauri::command]
-pub fn set_xmp_sidecar_naming(naming: String) -> Result<(), String> {
-    let normalized = match naming.as_str() {
-        "basename" => "basename",
-        "extension" => "extension",
-        _ => return Err(format!("Invalid XMP sidecar naming option: {naming}")),
-    };
-    t_config::update_app_config(|config| {
-        config.xmp_sidecar_naming = normalized.to_string();
-        Ok(())
-    })?;
-    crate::metadata::xmp::set_xmp_sidecar_use_basename(normalized == "basename");
-    Ok(())
-}
-
-#[tauri::command]
-pub fn get_google_takeout_import() -> Result<bool, String> {
-    let enabled = t_config::load_app_config()?.import_google_takeout_json;
-    crate::metadata::google_takeout::set_google_takeout_import_enabled(enabled);
-    Ok(enabled)
-}
-
-#[tauri::command]
-pub fn set_google_takeout_import(enabled: bool) -> Result<(), String> {
-    t_config::update_app_config(|config| {
-        config.import_google_takeout_json = enabled;
-        Ok(())
-    })?;
-    crate::metadata::google_takeout::set_google_takeout_import_enabled(enabled);
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn get_xmp_writeback_status() -> Result<crate::metadata::xmp::writeback::Status, String> {
-    tauri::async_runtime::spawn_blocking(crate::metadata::xmp::writeback::status)
-        .await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn set_xmp_auto_write(enabled: bool) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || crate::metadata::xmp::writeback::set_enabled(enabled))
-        .await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn resolve_xmp_writeback(library_id: String, file_id: i64, action: String) -> Result<Option<serde_json::Value>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        crate::metadata::xmp::writeback::resolve(&library_id, file_id, &action)?;
-        if action == "read" {
-            with_current_library(&library_id, || {
-                let Some(file) = AFile::get_file_info(file_id)? else { return Ok(None) };
-                let mut file = serde_json::to_value(file).map_err(|e| e.to_string())?;
-                file["tags"] = serde_json::to_value(ATag::get_tags_for_file(file_id)?).map_err(|e| e.to_string())?;
-                Ok(Some(file))
-            })
-        } else { Ok(None) }
-    })
-        .await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
 pub async fn save_xmp_metadata(
     library_id: String,
     file_ids: Vec<i64>,
@@ -6511,34 +4520,6 @@ pub async fn save_xmp_metadata(
         }
         let conn = crate::t_sqlite::open_conn()?;
         Ok(crate::metadata::xmp::save_batch(&conn, &file_ids))
-    })
-    .await
-    .map_err(|e| format!("Task join error: {}", e))?
-}
-
-#[tauri::command]
-pub async fn has_xmp_sidecar(file_path: String) -> Result<bool, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        Ok(crate::metadata::xmp::find_xmp_sidecar(Path::new(&file_path)).is_some())
-    })
-    .await
-    .map_err(|e| format!("Task join error: {}", e))?
-}
-
-#[tauri::command]
-pub async fn read_xmp_metadata(
-    library_id: String,
-    file_ids: Vec<i64>,
-) -> Result<crate::metadata::xmp::BatchResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let _guard = FILE_REFRESH_LIBRARY_LOCK
-            .read()
-            .map_err(|e| e.to_string())?;
-        if t_config::current_library_id()? != library_id {
-            return Err("Library changed".into());
-        }
-        let conn = crate::t_sqlite::open_conn()?;
-        Ok(crate::metadata::xmp::writeback::read_batch(&conn, &file_ids))
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
@@ -6593,119 +4574,11 @@ pub fn delete_tag(tag_id: i64) -> Result<usize, String> {
     ATag::delete(tag_id).map_err(|e| format!("Error while deleting tag: {}", e))
 }
 
-/// delete multiple tags
-#[tauri::command]
-pub fn delete_tags(tag_ids: Vec<i64>) -> Result<usize, String> {
-    ATag::delete_batch(&tag_ids).map_err(|e| format!("Error while deleting tags: {}", e))
-}
-
 /// get all tags for a specific file
 #[tauri::command]
 pub fn get_tags_for_file(file_id: i64) -> Result<Vec<ATag>, String> {
     ATag::get_tags_for_file(file_id)
         .map_err(|e| format!("Error while getting tags for file: {}", e))
-}
-
-#[derive(Default, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CardLabels {
-    tags: Vec<(String, String)>,
-    people: Vec<String>,
-}
-
-fn read_card_labels(
-    conn: &rusqlite::Connection,
-    file_ids: &[i64],
-    tags: bool,
-    people: bool,
-) -> Result<HashMap<i64, CardLabels>, String> {
-    let mut labels: HashMap<i64, CardLabels> = file_ids.iter().map(|id| (*id, CardLabels::default())).collect();
-    if file_ids.is_empty() { return Ok(labels); }
-    let ids = serde_json::to_string(file_ids).map_err(|e| e.to_string())?;
-    if tags {
-        let mut stmt = conn.prepare(
-            "WITH RECURSIVE paths(file_id,tag_id,name,parent_id,path) AS (
-                SELECT ft.file_id,t.id,t.name,t.parent_id,t.name
-                FROM json_each(?1) requested JOIN afile_tags ft ON ft.file_id=requested.value
-                JOIN atags t ON t.id=ft.tag_id
-                UNION ALL
-                SELECT p.file_id,p.tag_id,p.name,t.parent_id,t.name || '|' || p.path
-                FROM paths p JOIN atags t ON t.id=p.parent_id
-             )
-             SELECT file_id,name,path FROM paths WHERE parent_id IS NULL
-             ORDER BY file_id,path COLLATE NOCASE,tag_id"
-        ).map_err(|e| e.to_string())?;
-        let rows = stmt.query_map([&ids], |row| Ok((row.get::<_, i64>(0)?, row.get(1)?, row.get(2)?)))
-            .map_err(|e| e.to_string())?;
-        for row in rows {
-            let (id, name, path) = row.map_err(|e| e.to_string())?;
-            if let Some(label) = labels.get_mut(&id) { label.tags.push((name, path)); }
-        }
-    }
-    if people {
-        let mut stmt = conn.prepare(
-            "SELECT DISTINCT f.file_id,p.name
-             FROM json_each(?1) requested JOIN faces f ON f.file_id=requested.value
-             JOIN persons p ON p.id=f.person_id
-             WHERE p.name IS NOT NULL AND trim(p.name) <> ''
-             ORDER BY f.file_id,p.name COLLATE NOCASE,p.name"
-        ).map_err(|e| e.to_string())?;
-        let rows = stmt.query_map([&ids], |row| Ok((row.get::<_, i64>(0)?, row.get(1)?)))
-            .map_err(|e| e.to_string())?;
-        for row in rows {
-            let (id, name) = row.map_err(|e| e.to_string())?;
-            if let Some(label) = labels.get_mut(&id) { label.people.push(name); }
-        }
-    }
-    Ok(labels)
-}
-
-#[cfg(test)]
-mod card_label_tests {
-    use super::*;
-
-    #[test]
-    fn card_labels_are_scoped_and_include_only_named_people() {
-        let conn = rusqlite::Connection::open_in_memory().unwrap();
-        conn.execute_batch(
-            "CREATE TABLE atags(id INTEGER PRIMARY KEY,name TEXT,parent_id INTEGER);
-             CREATE TABLE afile_tags(file_id INTEGER,tag_id INTEGER);
-             CREATE TABLE persons(id INTEGER PRIMARY KEY,name TEXT);
-             CREATE TABLE faces(file_id INTEGER,person_id INTEGER);
-             INSERT INTO atags VALUES(1,'Furniture',NULL),(2,'Table',1),(3,'Wood',NULL);
-             INSERT INTO afile_tags VALUES(10,2),(10,3),(20,1);
-             INSERT INTO persons VALUES(1,'Alex'),(2,''),(3,NULL),(4,'Sam');
-             INSERT INTO faces VALUES(10,1),(10,1),(10,2),(10,3),(20,4);"
-        ).unwrap();
-        let rows = read_card_labels(&conn, &[10, 30], true, true).unwrap();
-        assert_eq!(rows[&10].tags, vec![
-            ("Table".to_string(), "Furniture|Table".to_string()),
-            ("Wood".to_string(), "Wood".to_string()),
-        ]);
-        assert_eq!(rows[&10].people, vec!["Alex"]);
-        assert!(rows[&30].tags.is_empty() && rows[&30].people.is_empty());
-        assert!(!rows.contains_key(&20));
-
-        let rows = read_card_labels(&conn, &[10], false, true).unwrap();
-        assert!(rows[&10].tags.is_empty());
-        assert_eq!(rows[&10].people, vec!["Alex"]);
-    }
-}
-
-#[tauri::command]
-pub async fn get_card_labels(
-    library_id: String,
-    file_ids: Vec<i64>,
-    tags: bool,
-    people: bool,
-) -> Result<HashMap<i64, CardLabels>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        with_current_library(&library_id, || {
-            let conn = t_sqlite::open_conn()?;
-            let ids: Vec<_> = file_ids.into_iter().filter(|id| *id > 0).collect::<HashSet<_>>().into_iter().collect();
-            read_card_labels(&conn, &ids, tags, people)
-        })
-    }).await.map_err(|e| e.to_string())?
 }
 
 /// add a tag to a file
@@ -6870,112 +4743,6 @@ pub async fn generate_embedding(
     .map_err(|e| e.to_string())?
 }
 
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TagSuggestionResult {
-    pub tag_ids: Vec<i64>,
-    pub needs_multilingual_model: bool,
-}
-
-fn tag_match_query(name: &str, path: Option<&str>) -> String {
-    if let Some(path) = path {
-        let parts: Vec<&str> = path
-            .split('|')
-            .map(str::trim)
-            .filter(|part| !part.is_empty())
-            .collect();
-        if parts.len() >= 2 {
-            return format!("{} {}", parts[parts.len() - 2], parts[parts.len() - 1]);
-        }
-        if let Some(only) = parts.first() {
-            return (*only).to_string();
-        }
-    }
-    name.trim().to_string()
-}
-
-fn cosine_similarity_slices(a: &[f32], a_norm: f32, b: &[f32], b_norm: f32) -> f32 {
-    if a_norm == 0.0 || b_norm == 0.0 || a.len() != b.len() {
-        return 0.0;
-    }
-    let dot: f32 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();
-    dot / (a_norm * b_norm)
-}
-
-#[tauri::command]
-pub async fn suggest_tags_for_file(
-    app_handle: AppHandle,
-    library_id: Option<String>,
-    file_id: i64,
-    threshold: Option<f32>,
-    max_results: Option<usize>,
-) -> Result<TagSuggestionResult, String> {
-    let library_id = library_id.unwrap_or(t_config::current_library_id()?);
-    let threshold = threshold.unwrap_or(0.26).clamp(0.0, 1.0);
-    let max_results = max_results.unwrap_or(6).clamp(1, 20);
-    tauri::async_runtime::spawn_blocking(move || {
-        crate::t_startup::ensure_ai(&app_handle, None)?;
-        let state = app_handle.state::<t_ai::AiState>();
-        let (embedding, tags) = with_current_library(&library_id, || {
-            let file = AFile::get_file_info(file_id)?
-                .ok_or_else(|| "File not found".to_string())?;
-            if !matches!(file.file_type, Some(1 | 3)) {
-                return Ok((Vec::new(), Vec::new()));
-            }
-            let tags = ATag::get_all(0)?;
-            if tags.is_empty() {
-                return Ok((Vec::new(), Vec::new()));
-            }
-            let embedding = match AFile::get_embedding_by_id(file_id) {
-                Ok(vec) if !vec.is_empty() => vec,
-                _ => {
-                    AFile::generate_embedding(&state, file_id)?;
-                    AFile::get_embedding_by_id(file_id)?
-                }
-            };
-            Ok((embedding, tags))
-        })?;
-        if embedding.is_empty() || tags.is_empty() {
-            return Ok(TagSuggestionResult {
-                tag_ids: Vec::new(),
-                needs_multilingual_model: false,
-            });
-        }
-        let img_norm = embedding.iter().map(|v| v * v).sum::<f32>().sqrt();
-        let mut engine = state.0.lock().map_err(|e| e.to_string())?;
-        let is_multilingual = engine.text_model_kind() == t_ai::ImageSearchTextModel::Multilingual;
-        let mut needs_multilingual_model = false;
-        let mut matches: Vec<(f32, i64)> = Vec::new();
-        for tag in tags {
-            let query = tag_match_query(&tag.name, Some(tag.path.as_str()));
-            if query.is_empty() {
-                continue;
-            }
-            if !is_multilingual && !query.is_ascii() {
-                needs_multilingual_model = true;
-                continue;
-            }
-            let (tag_vec, tag_norm) = engine.cached_text_vector(&query)?;
-            let score = cosine_similarity_slices(tag_vec, tag_norm, &embedding, img_norm);
-            if score >= threshold {
-                matches.push((score, tag.id));
-            }
-        }
-        matches.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let tag_ids = matches
-            .into_iter()
-            .take(max_results)
-            .map(|(_, id)| id)
-            .collect();
-        Ok(TagSuggestionResult {
-            tag_ids,
-            needs_multilingual_model,
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
 // search similar images
 #[tauri::command]
 pub async fn search_similar_images(
@@ -7115,10 +4882,8 @@ pub fn cancel_face_index(state: State<t_face::FaceIndexCancellation>) -> Result<
 
 /// reset all faces (delete all faces and persons)
 #[tauri::command]
-pub fn reset_faces(app: AppHandle) -> Result<(), String> {
-    t_sqlite::Face::reset_all().map_err(|e| format!("Error while resetting faces: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
+pub fn reset_faces() -> Result<(), String> {
+    t_sqlite::Face::reset_all().map_err(|e| format!("Error while resetting faces: {}", e))
 }
 
 /// check if face indexing is running, return (is_running, progress)
@@ -7136,68 +4901,6 @@ pub fn is_face_indexing(
     Ok((is_running, progress))
 }
 
-/// List custom person groups in display order.
-#[tauri::command]
-pub fn get_person_groups() -> Result<Vec<PersonGroup>, String> {
-    PersonGroup::get_all().map_err(|e| format!("Error while getting person groups: {}", e))
-}
-
-#[tauri::command]
-pub fn create_person_group(app: AppHandle, name: String) -> Result<PersonGroup, String> {
-    let group =
-        PersonGroup::create(&name).map_err(|e| format!("Error while creating person group: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(group)
-}
-
-#[tauri::command]
-pub fn rename_person_group(
-    app: AppHandle,
-    group_id: i64,
-    name: String,
-) -> Result<PersonGroup, String> {
-    let group = PersonGroup::rename(group_id, &name)
-        .map_err(|e| format!("Error while renaming person group: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(group)
-}
-
-#[tauri::command]
-pub fn delete_person_group(app: AppHandle, group_id: i64) -> Result<(), String> {
-    PersonGroup::delete(group_id)
-        .map_err(|e| format!("Error while deleting person group: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn reorder_person_groups(app: AppHandle, group_ids: Vec<i64>) -> Result<(), String> {
-    PersonGroup::reorder(&group_ids)
-        .map_err(|e| format!("Error while reordering person groups: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_person_groups(
-    app: AppHandle,
-    person_ids: Vec<i64>,
-    group_ids: Vec<i64>,
-) -> Result<(), String> {
-    PersonGroup::set_person_groups(&person_ids, &group_ids)
-        .map_err(|e| format!("Error while setting person groups: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn get_person_group_memberships(
-    person_ids: Vec<i64>,
-) -> Result<Vec<PersonGroupMembership>, String> {
-    PersonGroup::memberships(&person_ids)
-        .map_err(|e| format!("Error while getting person group memberships: {}", e))
-}
-
 /// get all persons with face counts
 #[tauri::command]
 pub fn get_persons(sort: i64) -> Result<Vec<Person>, String> {
@@ -7211,182 +4914,16 @@ pub fn get_persons_page(request: PersonPageRequest) -> Result<PersonPage, String
         .map_err(|e| format!("Error while getting persons page: {}", e))
 }
 
-/// Merge one or more source people into the target person.
-#[tauri::command]
-pub fn merge_persons(
-    app: AppHandle,
-    source_ids: Vec<i64>,
-    target_id: i64,
-) -> Result<Person, String> {
-    let person = Person::merge(source_ids, target_id)
-        .map_err(|e| format!("Error while merging persons: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(person)
-}
-
-/// Remove faces from a person ("not this person") and record rejections.
-#[tauri::command]
-pub fn remove_faces_from_person(
-    app: AppHandle,
-    face_ids: Vec<i64>,
-    person_id: i64,
-) -> Result<(), String> {
-    t_sqlite::Face::remove_from_person(face_ids, person_id)
-        .map_err(|e| format!("Error while removing faces: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-/// Move faces to an existing person or create a new named person.
-#[tauri::command]
-pub fn reassign_faces(
-    app: AppHandle,
-    face_ids: Vec<i64>,
-    target_person_id: Option<i64>,
-    new_name: Option<String>,
-) -> Result<Person, String> {
-    let person = t_sqlite::Face::reassign(face_ids, target_person_id, new_name)
-        .map_err(|e| format!("Error while reassigning faces: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(person)
-}
-
-/// Add a user-drawn face box and associate it with an existing or new person.
-#[tauri::command]
-pub fn add_manual_face(
-    app: AppHandle,
-    file_id: i64,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    target_person_id: Option<i64>,
-    new_name: Option<String>,
-) -> Result<i64, String> {
-    let face_id = t_sqlite::Face::add_manual(
-        file_id,
-        x,
-        y,
-        width,
-        height,
-        target_person_id,
-        new_name.as_deref(),
-    )
-    .map_err(|e| format!("Error while adding manual face: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(face_id)
-}
-
-/// Capture the state of a face immediately before a single-face correction.
-#[tauri::command]
-pub fn get_face_action_undo_snapshot(
-    face_id: i64,
-) -> Result<FaceActionUndoSnapshot, String> {
-    t_sqlite::Face::action_undo_snapshot(face_id)
-        .map_err(|e| format!("Error while preparing face undo: {}", e))
-}
-
-/// Undo a single-face removal, ignore, or move after the user confirms it.
-#[tauri::command]
-pub fn undo_face_action(
-    app: AppHandle,
-    snapshot: FaceActionUndoSnapshot,
-) -> Result<(), String> {
-    t_sqlite::Face::undo_action(&snapshot)
-        .map_err(|e| format!("Error while undoing face action: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-/// Ignore or restore faces (ignored faces stay out of clustering and counts).
-#[tauri::command]
-pub fn ignore_faces(app: AppHandle, face_ids: Vec<i64>, ignored: bool) -> Result<(), String> {
-    t_sqlite::Face::set_ignored(face_ids, ignored)
-        .map_err(|e| format!("Error while updating ignored faces: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_person_hidden(
-    app: AppHandle,
-    person_id: i64,
-    hidden: bool,
-) -> Result<(), String> {
-    Person::set_hidden(person_id, hidden)
-        .map_err(|e| format!("Error while hiding person: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_person_pinned(
-    app: AppHandle,
-    person_id: i64,
-    pinned: bool,
-) -> Result<(), String> {
-    Person::set_pinned(person_id, pinned)
-        .map_err(|e| format!("Error while pinning person: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_person_cover_face(
-    app: AppHandle,
-    person_id: i64,
-    face_id: i64,
-) -> Result<String, String> {
-    let thumbnail = Person::set_cover_face(person_id, face_id)
-        .map_err(|e| format!("Error while setting person cover: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(thumbnail)
-}
-
-/// Faces of one file for the Viewer overlay, including ignored faces.
-#[tauri::command]
-pub fn get_file_faces(file_id: i64) -> Result<Vec<FileFaceItem>, String> {
-    t_sqlite::Face::get_by_file(file_id)
-        .map_err(|e| format!("Error while getting file faces: {}", e))
-}
-
-/// Autocomplete candidates for renaming/merging people.
-#[tauri::command]
-pub fn search_person_names(
-    query: String,
-    limit: usize,
-) -> Result<Vec<PersonSuggestion>, String> {
-    Person::search_names(query, limit)
-        .map_err(|e| format!("Error while searching person names: {}", e))
-}
-
 /// rename a person
 #[tauri::command]
-pub fn rename_person(app: AppHandle, person_id: i64, name: String) -> Result<usize, String> {
-    let result = Person::rename(person_id, &name).map_err(|e| format!("Error while renaming person: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(result)
-}
-
-/// set or clear a person's birth date (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`)
-#[tauri::command]
-pub fn set_person_birth_date(
-    app: AppHandle,
-    person_id: i64,
-    birth_date: Option<String>,
-) -> Result<usize, String> {
-    let result = Person::set_birth_date(person_id, birth_date.as_deref())
-        .map_err(|e| format!("Error while updating person birth date: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(result)
+pub fn rename_person(person_id: i64, name: String) -> Result<usize, String> {
+    Person::rename(person_id, &name).map_err(|e| format!("Error while renaming person: {}", e))
 }
 
 /// delete a person
 #[tauri::command]
-pub fn delete_person(app: AppHandle, person_id: i64) -> Result<usize, String> {
-    let result = Person::delete(person_id).map_err(|e| format!("Error while deleting person: {}", e))?;
-    let _ = app.emit("people-changed", ());
-    Ok(result)
+pub fn delete_person(person_id: i64) -> Result<usize, String> {
+    Person::delete(person_id).map_err(|e| format!("Error while deleting person: {}", e))
 }
 
 /// get faces for a file
@@ -7416,18 +4953,8 @@ pub fn dedup_start_scan(
     file_ids: Option<Vec<i64>>,
     keep_rules: Option<crate::t_dedup::KeepRules>,
     group_raw_pairs: Option<bool>,
-    ignore_jpeg_metadata: Option<bool>,
 ) -> Result<(), String> {
-    crate::t_dedup::start_scan(
-        app_handle,
-        state,
-        params,
-        collection_id,
-        file_ids,
-        keep_rules,
-        group_raw_pairs.unwrap_or(false),
-        ignore_jpeg_metadata.unwrap_or(false),
-    )
+    crate::t_dedup::start_scan(app_handle, state, params, collection_id, file_ids, keep_rules, group_raw_pairs.unwrap_or(false))
 }
 
 #[tauri::command]
@@ -7486,15 +5013,9 @@ pub fn dedup_get_group_items(
 pub async fn dedup_delete(
     request: crate::t_dedup::DedupDeleteRequest,
 ) -> Result<crate::t_dedup::DedupDeleteResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if let Some(library_id) = request.library_id.clone() {
-            with_current_library(&library_id, || crate::t_dedup::delete(request))
-        } else {
-            crate::t_dedup::delete(request)
-        }
-    })
-    .await
-    .map_err(|e| format!("Failed to run dedup delete: {}", e))?
+    tauri::async_runtime::spawn_blocking(move || crate::t_dedup::delete(request))
+        .await
+        .map_err(|e| format!("Failed to run dedup delete: {}", e))?
 }
 
 // ----------------------------------------------------------------------------
@@ -7507,16 +5028,11 @@ pub fn get_db_storage_info() -> Result<Vec<t_storage::DbStorageInfo>, String> {
 }
 
 #[tauri::command]
-pub async fn backup_databases(
+pub fn backup_databases(
     library_ids: Vec<String>,
     dest_path: String,
 ) -> Result<t_storage::BackupResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let _guard = FILE_REFRESH_LIBRARY_LOCK.write().map_err(|e| e.to_string())?;
-        t_storage::backup_databases(&library_ids, &dest_path)
-    })
-    .await
-    .map_err(|e| format!("Failed to join backup task: {e}"))?
+    t_storage::backup_databases(&library_ids, &dest_path)
 }
 
 #[tauri::command]
@@ -7525,18 +5041,11 @@ pub fn parse_backup_file(path: String) -> Result<t_storage::BackupMetaData, Stri
 }
 
 #[tauri::command]
-pub async fn restore_databases(
-    app_handle: tauri::AppHandle,
+pub fn restore_databases(
     backup_path: String,
     selections: Vec<t_storage::RestoreSelection>,
 ) -> Result<t_storage::RestoreResult, String> {
-    cancel_all_library_background_jobs(&app_handle);
-    tauri::async_runtime::spawn_blocking(move || {
-        let _guard = FILE_REFRESH_LIBRARY_LOCK.write().map_err(|e| e.to_string())?;
-        t_storage::restore_databases(&backup_path, &selections)
-    })
-    .await
-    .map_err(|e| format!("Failed to join restore task: {e}"))?
+    t_storage::restore_databases(&backup_path, &selections)
 }
 
 #[cfg(test)]
@@ -7601,18 +5110,6 @@ mod system_locale_tests {
             normalize_locale_identifier(&identifier)
         );
         assert!(get_system_region_locale().unwrap().is_some());
-    }
-    #[test]
-    fn linux_system_theme_parsers_handle_portal_and_gsettings_values() {
-        assert_eq!(parse_portal_color_scheme("(<<uint32 1>>,)"), Some("dark"));
-        assert_eq!(parse_portal_color_scheme("(<<uint32 0>>,)"), Some("light"));
-        assert_eq!(parse_portal_color_scheme("(<<uint32 2>>,)"), Some("light"));
-        assert_eq!(parse_portal_color_scheme("unexpected"), None);
-
-        assert_eq!(parse_gsettings_color_scheme("'prefer-dark'\n"), Some("dark"));
-        assert_eq!(parse_gsettings_color_scheme("'default'\n"), Some("light"));
-        assert_eq!(parse_gsettings_color_scheme("'prefer-light'\n"), Some("light"));
-        assert_eq!(parse_gsettings_color_scheme("''"), None);
     }
 }
 
@@ -7700,217 +5197,5 @@ mod raw_display_library_tests {
         *current.lock().unwrap() = "library-b".into();
         drop(guard);
         assert!(with_library_context(&lock, "library-a", || Ok(current.lock().unwrap().clone()), || Ok(())).is_err());
-    }
-}
-
-#[cfg(test)]
-mod culling_persistence_tests {
-    use super::{set_file_culling_flag, set_file_rating, set_file_favorite};
-    use crate::t_sqlite::{TEST_DB_PATH, clear_conn_pool, open_conn};
-
-    struct TestDbDir(std::path::PathBuf);
-    impl Drop for TestDbDir {
-        fn drop(&mut self) {
-            clear_conn_pool();
-            TEST_DB_PATH.with(|path| path.replace(None));
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    #[test]
-    fn set_file_culling_flag_rejects_missing_id_and_persists_valid_updates() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir = TestDbDir(std::env::temp_dir().join(format!("lap-culling-test-{unique}")));
-        std::fs::create_dir(&dir.0).unwrap();
-        let db_path = dir.0.join("catalog.db");
-        TEST_DB_PATH.with(|path| path.replace(Some(db_path.to_str().unwrap().into())));
-
-        {
-            let conn = open_conn().unwrap();
-            conn.execute_batch(
-                "CREATE TABLE afiles(id INTEGER PRIMARY KEY, culling_flag INTEGER NOT NULL DEFAULT 0, rating INTEGER NOT NULL DEFAULT 0, is_favorite INTEGER NOT NULL DEFAULT 0);
-                 INSERT INTO afiles(id, culling_flag) VALUES (42, 0);",
-            )
-            .unwrap();
-        }
-
-        assert!(set_file_culling_flag(999, 2).is_err());
-        assert!(set_file_rating(999, 5).is_err());
-        assert!(set_file_favorite(999, true).is_err());
-        assert_eq!(set_file_rating(42, 99).unwrap(), 1);
-        assert_eq!(set_file_favorite(42, true).unwrap(), 1);
-        assert_eq!(set_file_culling_flag(42, 2).unwrap(), 1);
-        assert_eq!(set_file_culling_flag(42, 99).unwrap(), 1);
-
-        let verify_conn = rusqlite::Connection::open(&db_path).unwrap();
-        let persisted: i32 = verify_conn
-            .query_row("SELECT culling_flag FROM afiles WHERE id = 42", [], |row| row.get(0))
-            .unwrap();
-        assert_eq!(persisted, 2);
-        let (rating, favorite): (i32, bool) = verify_conn
-            .query_row("SELECT rating, is_favorite FROM afiles WHERE id = 42", [], |row| Ok((row.get(0)?, row.get(1)?)))
-            .unwrap();
-        assert_eq!(rating, 5);
-        assert!(favorite);
-    }
-
-    #[test]
-    fn capture_metadata_reset_restores_native_values_and_keeps_protection_bits() {
-        let dir = std::env::temp_dir().join(format!(
-            "lap-capture-reset-test-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let media = dir.join("photo.jpg");
-        // Minimal JPEG with embedded XMP GPS (Tokyo: 35.68, 139.77) and DateTimeOriginal.
-        let embedded_xmp = concat!(
-            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
-            "<rdf:Description xmlns:exif=\"http://ns.adobe.com/exif/1.0/\">",
-            "<exif:GPSLatitude>35,40.8N</exif:GPSLatitude>",
-            "<exif:GPSLongitude>139,46.2E</exif:GPSLongitude>",
-            "<exif:DateTimeOriginal>2024-05-01T10:00:00Z</exif:DateTimeOriginal>",
-            "</rdf:Description></rdf:RDF></x:xmpmeta>",
-        );
-        let xmp_header = b"http://ns.adobe.com/xap/1.0/\0";
-        let payload_len = (2 + xmp_header.len() + embedded_xmp.len()) as u16;
-        let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xE1];
-        jpeg.extend_from_slice(&payload_len.to_be_bytes());
-        jpeg.extend_from_slice(xmp_header);
-        jpeg.extend_from_slice(embedded_xmp.as_bytes());
-        jpeg.extend_from_slice(&[0xFF, 0xD9]);
-        std::fs::write(&media, &jpeg).unwrap();
-
-        // Sidecar overrides GPS to Paris (48.85, 2.35) and a different date.
-        let sidecar = media.with_extension("xmp");
-        std::fs::write(
-            &sidecar,
-            concat!(
-                "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
-                "<rdf:Description xmlns:exif=\"http://ns.adobe.com/exif/1.0/\">",
-                "<exif:GPSLatitude>48,51.0N</exif:GPSLatitude>",
-                "<exif:GPSLongitude>2,21.0E</exif:GPSLongitude>",
-                "<exif:DateTimeOriginal>2025-01-15T12:00:00Z</exif:DateTimeOriginal>",
-                "</rdf:Description></rdf:RDF></x:xmpmeta>",
-            ),
-        ).unwrap();
-
-        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
-        conn.execute_batch(
-            "CREATE TABLE afolders(id INTEGER PRIMARY KEY, path TEXT);
-             CREATE TABLE afiles(
-                id INTEGER PRIMARY KEY, folder_id INTEGER, name TEXT, file_type INTEGER,
-                created_at INTEGER, modified_at INTEGER, taken_date INTEGER,
-                e_date_time TEXT, e_title TEXT, e_headline TEXT, e_artist TEXT, e_copyright TEXT, e_software TEXT,
-                gps_latitude REAL, gps_longitude REAL, gps_altitude REAL,
-                geo_name TEXT, geo_admin1 TEXT, geo_admin2 TEXT, geo_cc TEXT,
-                e_sublocation TEXT, e_city TEXT, e_state TEXT, e_country TEXT, e_country_code TEXT,
-                is_favorite INTEGER DEFAULT 0, rating INTEGER DEFAULT 0, culling_flag INTEGER DEFAULT 0,
-                comments TEXT, has_tags INTEGER DEFAULT 0
-             );
-             CREATE TABLE atags(id INTEGER PRIMARY KEY, name TEXT, source TEXT, parent_id INTEGER);
-             CREATE TABLE afile_tags(file_id INTEGER, tag_id INTEGER);",
-        ).unwrap();
-        crate::metadata::xmp::initialize(&conn).unwrap();
-        conn.execute("INSERT INTO afolders(id, path) VALUES(1, ?1)", [dir.to_str().unwrap()]).unwrap();
-        conn.execute(
-            "INSERT INTO afiles(id, folder_id, name, file_type, created_at, modified_at) VALUES(1, 1, 'photo.jpg', 1, 1000, 1000)",
-            [],
-        ).unwrap();
-
-        // Initial import picks up sidecar overrides (Paris + 2025 date).
-        crate::metadata::xmp::import_with_system(
-            1,
-            media.to_str().unwrap(),
-            &conn,
-            crate::metadata::xmp::XmpImportMode::InitialScan,
-            None,
-            None,
-            None,
-        ).unwrap();
-        let (lat_before, date_before): (Option<f64>, Option<i64>) = conn
-            .query_row("SELECT gps_latitude, taken_date FROM afiles WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
-            .unwrap();
-        assert!((lat_before.unwrap() - 48.85).abs() < 0.05);
-
-        // Reset GPS only -> restores Tokyo (35.68), leaves date untouched, keeps GPS_BIT set.
-        let reset_gps = super::CaptureMetadataChanges {
-            date_mode: None,
-            taken_date: None,
-            date_offset_secs: None,
-            gps_mode: Some("reset".into()),
-            latitude: None,
-            longitude: None,
-            altitude: None,
-        };
-        let items = super::apply_capture_metadata_changes(&mut conn, &[1], &reset_gps).unwrap();
-        assert!((items[0].gps_latitude.unwrap() - 35.68).abs() < 0.05);
-        assert_eq!(items[0].taken_date, date_before);
-        let dirty: i32 = conn.query_row("SELECT dirty FROM axmp_imports WHERE file_id=1", [], |r| r.get(0)).unwrap();
-        assert_ne!(dirty & crate::metadata::schema::GPS_BIT, 0);
-        assert_eq!(dirty & crate::metadata::schema::CAPTURE_DATE_BIT, 0);
-
-        // Re-importing the stale sidecar must NOT overwrite the reset GPS back to Paris.
-        crate::metadata::xmp::import_with_system(
-            1,
-            media.to_str().unwrap(),
-            &conn,
-            crate::metadata::xmp::XmpImportMode::RefreshNonDestructive,
-            None,
-            None,
-            None,
-        ).unwrap();
-        let lat_after: Option<f64> = conn
-            .query_row("SELECT gps_latitude FROM afiles WHERE id=1", [], |r| r.get(0))
-            .unwrap();
-        assert!((lat_after.unwrap() - 35.68).abs() < 0.05);
-
-        // Batch reset fails before any write if any file fails native read (e.g. corrupt video).
-        let bad_video = dir.join("broken.mp4");
-        std::fs::write(&bad_video, b"not-a-valid-mp4").unwrap();
-        conn.execute(
-            "INSERT INTO afiles(id, folder_id, name, file_type, created_at, modified_at, gps_latitude, gps_longitude)
-             VALUES(2, 1, 'broken.mp4', 2, 1000, 1000, 10.0, 20.0)",
-            [],
-        ).unwrap();
-        conn.execute("UPDATE afiles SET gps_latitude = 11.0, gps_longitude = 22.0 WHERE id = 1", []).unwrap();
-        let err = super::apply_capture_metadata_changes(&mut conn, &[1, 2], &reset_gps);
-        assert!(err.is_err(), "expected batch reset to fail on unreadable video");
-        let (lat1, lat2): (Option<f64>, Option<f64>) = (
-            conn.query_row("SELECT gps_latitude FROM afiles WHERE id=1", [], |r| r.get(0)).unwrap(),
-            conn.query_row("SELECT gps_latitude FROM afiles WHERE id=2", [], |r| r.get(0)).unwrap(),
-        );
-        assert_eq!(lat1, Some(11.0));
-        assert_eq!(lat2, Some(10.0));
-        let dirty2: Option<i32> = conn
-            .query_row("SELECT dirty FROM axmp_imports WHERE file_id=2", [], |r| r.get(0))
-            .ok();
-        assert_eq!(dirty2, None);
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn tag_match_query_and_cosine_similarity_behave_as_expected() {
-        assert_eq!(super::tag_match_query("Sunset", None), "Sunset");
-        assert_eq!(
-            super::tag_match_query("Kingfisher", Some("Animals|Birds|Kingfisher")),
-            "Birds Kingfisher"
-        );
-        assert_eq!(
-            super::tag_match_query("京都", Some("旅行|日本|京都")),
-            "日本 京都"
-        );
-        assert_eq!(super::tag_match_query("  ", Some("")), "");
-
-        let a = [1.0f32, 0.0, 0.0];
-        let b = [1.0f32, 0.0, 0.0];
-        let c = [0.0f32, 1.0, 0.0];
-        assert!((super::cosine_similarity_slices(&a, 1.0, &b, 1.0) - 1.0).abs() < 1e-6);
-        assert!((super::cosine_similarity_slices(&a, 1.0, &c, 1.0)).abs() < 1e-6);
-        assert_eq!(super::cosine_similarity_slices(&a, 0.0, &b, 1.0), 0.0);
     }
 }

@@ -233,17 +233,10 @@ pub fn start_scan(
         groups: 0,
         is_scanning: true,
     };
-    struct SimilarScanGuard(Arc<AtomicBool>);
-    impl Drop for SimilarScanGuard {
-        fn drop(&mut self) {
-            self.0.store(false, Ordering::SeqCst);
-        }
-    }
     let status = state.status.clone();
     let running = state.is_scanning.clone();
     let cancel = state.cancel_flag.clone();
     std::thread::spawn(move || {
-        let guard = SimilarScanGuard(running.clone());
         let result = scan(
             &app,
             &status,
@@ -257,7 +250,7 @@ pub fn start_scan(
             group_raw_pairs,
             keep_rules,
         );
-        let mut current = status.lock().unwrap_or_else(|e| e.into_inner());
+        let mut current = status.lock().unwrap();
         current.state = if result.is_ok() && !cancel.load(Ordering::SeqCst) {
             "finished".into()
         } else if cancel.load(Ordering::SeqCst) {
@@ -266,7 +259,7 @@ pub fn start_scan(
             "error".into()
         };
         current.is_scanning = false;
-        drop(guard);
+        running.store(false, Ordering::SeqCst);
         let _ = app.emit("similar-scan-progress", current.clone());
     });
     Ok(())
@@ -276,7 +269,7 @@ pub fn cancel_scan(state: tauri::State<'_, SimilarState>) {
     state.cancel_flag.store(true, Ordering::SeqCst);
 }
 pub fn get_status(state: tauri::State<'_, SimilarState>) -> SimilarScanStatus {
-    state.status.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    state.status.lock().unwrap().clone()
 }
 
 fn cosine(a: &[f32], b: &[f32]) -> f32 {
@@ -306,10 +299,6 @@ fn scan(
     group_raw_pairs: bool,
     keep_rules: Option<t_dedup::KeepRules>,
 ) -> Result<(), String> {
-    let started_at = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
     let mut conn = get_db_conn()?;
     let vectors = load_vectors(&conn, resolve_scope(params, collection_id, file_ids, group_raw_pairs)?)?;
     {
@@ -408,8 +397,8 @@ fn scan(
     tx.execute("DELETE FROM similarity_scans", [])
         .map_err(|e| e.to_string())?;
     tx.execute(
-        "INSERT INTO similarity_scans(scope_key,source_version,status,file_count,group_count,created_at,completed_at) VALUES(?1,?2,'finished',?3,?4,?5,?6)",
-        params![scope_key, source_version, vectors.len() as i64, groups.len() as i64, started_at, now],
+        "INSERT INTO similarity_scans(scope_key,source_version,status,file_count,group_count,created_at,completed_at) VALUES(?1,?2,'finished',?3,?4,?5,?5)",
+        params![scope_key, source_version, vectors.len() as i64, groups.len() as i64, now],
     )
     .map_err(|e| e.to_string())?;
     let scan_id = tx.last_insert_rowid();

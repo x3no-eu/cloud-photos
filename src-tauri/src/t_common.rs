@@ -140,35 +140,15 @@ pub const AI_TOKENIZER: &str = "tokenizer.json";
 // Face Recognition Constants
 
 // models
-pub const DETECTION_MODEL: &str = "det_10g.onnx"; // SCRFD-10G (Buffalo-L)
+pub const DETECTION_MODEL: &str = "det_500m.onnx"; // RetinaFace
 pub const EMBEDDING_MODEL: &str = "w600k_mbf.onnx"; // MobileFaceNet
 
 // Quality thresholds - Recommended Values
-pub const MIN_CONFIDENCE: f32 = 0.5; // Standard SCRFD confidence threshold.
+pub const MIN_CONFIDENCE: f32 = 0.65; // 0.6-0.7 is standard. 0.65 balances precision/recall.
 // pub const MIN_FACE_RATIO: f32 = 0.0; // Disabled. Rely on absolute pixel size instead (better for high-res photos).
 // pub const MIN_FACE_SIZE: f32 = 90.0; // 80-112px is minimum for good recognition. 90.0 is a safe high-quality baseline.
-pub const MIN_BLUR_SCORE: f32 = 15.0; // Only reject near-flat/blank regions; large smooth-skin portraits naturally have low Laplacian variance.
+pub const MIN_BLUR_SCORE: f32 = 200.0; // Standard Laplacian variance threshold. Below 100 is usually blurry.
 
 // Clustering Constants
 pub const K_NEIGHBORS: usize = 80; // Prune edges to Top-K (K-NN)
 pub const MIN_SAMPLES: usize = 1; // Minimum samples per cluster
-
-// Incremental clustering
-pub const INCREMENTAL_ASSIGN_THRESHOLD: f32 = 0.36; // Stage A: max cosine distance to an existing Person centroid
-pub const CLUSTER_DISTANCE_THRESHOLD: f32 = 0.42; // Stage B: edge threshold for the unassigned pool
-pub const EXACT_KNN_MAX_FACES: usize = 5_000; // Unassigned pool size at which LSH takes over
-pub const CLUSTER_BATCH_COMMIT_SIZE: usize = 500; // Max face assignments per SQLite transaction
-
-// LSH approximate K-NN (fixed seed for reproducibility)
-pub const LSH_NUM_TABLES: usize = 12;
-pub const LSH_NUM_BITS: usize = 10; // 2^10 = 1024 buckets per table
-pub const LSH_MAX_BUCKET_SCAN: usize = 256; // Truncate oversized buckets to bound worst-case work
-pub const LSH_SEED: u64 = 0x4C41_505F_4641_4345; // "LAP_FACE"
-
-// Face quality score:
-// 0.4 * confidence + 0.3 * min(blur_score / 500.0, 1.0) + 0.3 * min(face_min_side / 200.0, 1.0)
-pub const QUALITY_CONFIDENCE_WEIGHT: f32 = 0.4;
-pub const QUALITY_SHARPNESS_WEIGHT: f32 = 0.3;
-pub const QUALITY_SIZE_WEIGHT: f32 = 0.3;
-pub const QUALITY_BLUR_SCORE_NORM: f32 = 500.0;
-pub const QUALITY_FACE_SIDE_NORM: f32 = 200.0;

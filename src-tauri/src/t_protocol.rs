@@ -1,26 +1,7 @@
-use tauri::{Builder, Manager, Wry};
+use tauri::{Builder, Wry};
 
 use crate::{t_image, t_sqlite};
 use crate::t_raw_display::{RawDisplayOptions, RawPreviewMode};
-
-fn edited_display(file: &t_sqlite::AFile, options: RawDisplayOptions) -> Result<Option<(String, crate::t_image_edits::ActiveEdit)>, String> {
-    if options.prefer_pair && file.media_subtype.as_deref() == Some("raw_jpeg_pair") {
-        if let Some(id) = file.live_photo_video_id {
-            if file.paired_edit_version_id.is_none() { return Ok(None); }
-            if let Some(edit) = crate::t_image_edits::active(id)? {
-                if let Some(companion) = t_sqlite::AFile::get_file_info(id)? {
-                    if let Some(path) = companion.file_path.filter(|path| std::path::Path::new(path).is_file()) {
-                        return Ok(Some((path, edit)));
-                    }
-                }
-            }
-            return Ok(None);
-        }
-    }
-    if file.edit_version_id.is_none() { return Ok(None); }
-    let Some(path) = file.file_path.clone() else { return Ok(None); };
-    Ok(crate::t_image_edits::active(file.id.unwrap_or_default())?.map(|edit| (path, edit)))
-}
 
 fn text_response(status: http::StatusCode, body: &str) -> http::Response<Vec<u8>> {
     http::Response::builder()
@@ -157,33 +138,19 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
             let repair = query.split('&').any(|p| p == "repair=true");
             let app = _ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
-                let lookup_library = library_id.clone();
-                let lookup = tauri::async_runtime::spawn_blocking(move || {
-                    crate::t_cmds::with_current_library(&lookup_library, || {
-                        let file = t_sqlite::AFile::get_file_info(file_id)?.ok_or("File not found")?;
-                        let edited = edited_display(&file, options)?;
-                        let cached = if !repair && edited.is_none() {
+                if !repair {
+                    let lookup_library = library_id.clone();
+                    let cached = tauri::async_runtime::spawn_blocking(move || {
+                        crate::t_cmds::with_current_library(&lookup_library, || {
+                            let file = t_sqlite::AFile::get_file_info(file_id)?.ok_or("File not found")?;
                             let path = file.file_path.as_deref().unwrap_or_default();
-                            t_sqlite::AThumb::get_thumb_if_available(file_id, path, false, file.album_accessible)?
-                                .and_then(|thumb| thumb.thumb_data)
-                        } else { None };
-                        Ok((file, edited, cached))
-                    })
-                }).await;
-                let (file, edited, cached) = match lookup {
-                    Ok(Ok(value)) => value,
-                    _ => { responder.respond(text_response(http::StatusCode::NOT_FOUND, "file not found")); return; }
-                };
-                if let Some((path, edit)) = edited {
-                    responder.respond(match edit.bytes(&library_id, &path, Some(thumbnail_size), file.album_id, false, false, None).await {
-                        Ok(data) => raw_image_response(data),
-                        Err(_) => text_response(http::StatusCode::NOT_FOUND, "edited thumbnail not available"),
-                    });
-                    return;
-                }
-                if let Some(data) = cached {
-                    responder.respond(if file.file_type == Some(3) { raw_image_response(data) } else { image_response(data) });
-                    return;
+                            if let Some(thumb) = t_sqlite::AThumb::get_thumb_if_available(file_id, path, false, file.album_accessible)? {
+                                if let Some(data) = thumb.thumb_data { return Ok(Some((data, file.file_type == Some(3)))); }
+                            }
+                            Ok(None)
+                        })
+                    }).await;
+                    if let Ok(Ok(Some((data, raw)))) = cached { responder.respond(if raw { raw_image_response(data) } else { image_response(data) }); return; }
                 }
                 let permits = t_sqlite::thumb_background_generation_permits();
                 let Ok(permit) = permits.acquire_owned().await else {
@@ -196,7 +163,7 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                         let previous = t_sqlite::AThumb::fetch_record(file_id)?.and_then(|(thumb, _)| thumb.id);
                         let thumb = t_sqlite::AThumb::get_or_create_thumb(file_id, file.file_path.as_deref().unwrap_or_default(),
                             file.file_type.unwrap_or(0), file.e_orientation.unwrap_or(1) as i32,
-                            thumbnail_size, options, repair && t_sqlite::AThumb::auto_repair_allowed(&file, thumbnail_size, options), file.duration.filter(|&d| d > 0).map(|d| d as u64), None, repair)?;
+                            thumbnail_size, options, repair && t_sqlite::AThumb::auto_repair_allowed(&file, thumbnail_size, options), file.duration.map(|d| d as u64), None, repair)?;
                         if repair && thumb.as_ref().is_some_and(|thumb| thumb.error_code == 0 && thumb.thumb_data.is_some()
                             && previous != thumb.id) {
                             use tauri::Emitter;
@@ -215,7 +182,7 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                 });
             });
         })
-        .register_asynchronous_uri_scheme_protocol("preview", |ctx, request, responder| {
+        .register_asynchronous_uri_scheme_protocol("preview", |_ctx, request, responder| {
             // URL format: preview://localhost/{library_id}/{file_id}?rawPreviewMode=embedded
             // library_id isolates browser caches and guards stale requests after a library switch
             let path = request.uri().path();
@@ -226,94 +193,9 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                 .any(|param| param == "cachedOnly=true");
             let for_editing = request.uri().query().unwrap_or_default().split('&')
                 .any(|param| param == "forEditing=true");
-            let has_raw_mode = request.uri().query().unwrap_or_default().split('&')
-                .any(|param| param.starts_with("rawPreviewMode="));
-            let full_size = request.uri().query().unwrap_or_default().split('&')
-                .any(|param| param == "rawFullSize=true");
             let raw_request = request.uri().query().unwrap_or_default().split('&')
                 .find_map(|param| param.strip_prefix("rawViewerId="))
                 .map(t_image::register_raw_preview_request);
-
-            if path.starts_with("/standalone/") {
-                let standalone_path = request
-                    .uri()
-                    .query()
-                    .unwrap_or_default()
-                    .split('&')
-                    .find_map(|param| param.strip_prefix("filePath="))
-                    .and_then(|raw| {
-                        let plus_fixed = raw.replace('+', " ");
-                        percent_encoding::percent_decode_str(&plus_fixed)
-                            .decode_utf8()
-                            .ok()
-                            .map(|s| s.into_owned())
-                    });
-                let Some(file_path) = standalone_path else {
-                    responder.respond(text_response(
-                        http::StatusCode::BAD_REQUEST,
-                        "missing filePath",
-                    ));
-                    return;
-                };
-                let canonical_path = match std::fs::canonicalize(&file_path) {
-                    Ok(p) if p.is_file() => p,
-                    _ => {
-                        responder.respond(text_response(
-                            http::StatusCode::NOT_FOUND,
-                            "preview not found",
-                        ));
-                        return;
-                    }
-                };
-                let file_type = crate::t_cmds::classify_standalone_file_type(&canonical_path);
-                let is_raw = match file_type {
-                    Some(3) => true,
-                    Some(1) => false,
-                    _ => {
-                        responder.respond(text_response(
-                            http::StatusCode::FORBIDDEN,
-                            "unsupported standalone file type",
-                        ));
-                        return;
-                    }
-                };
-                let allowed_dir = ctx
-                    .app_handle()
-                    .try_state::<crate::t_cmds::StandaloneLaunchState>()
-                    .and_then(|state| state.0.lock().ok().and_then(|g| g.clone()))
-                    .and_then(|launch_path| {
-                        std::path::Path::new(&launch_path)
-                            .parent()
-                            .and_then(|parent| std::fs::canonicalize(parent).ok())
-                    });
-                if !allowed_dir
-                    .as_ref()
-                    .is_some_and(|dir| canonical_path.starts_with(dir))
-                {
-                    responder.respond(text_response(
-                        http::StatusCode::FORBIDDEN,
-                        "standalone path outside active directory",
-                    ));
-                    return;
-                }
-                let canonical_str = canonical_path.to_string_lossy().into_owned();
-                tauri::async_runtime::spawn(async move {
-                    if is_raw {
-                        let response = match t_image::get_raw_preview_cached(&canonical_str, options, full_size, raw_request).await {
-                            Ok((data, source, unavailable)) => raw_preview_response(data, source, unavailable, ""),
-                            Err(_) => text_response(http::StatusCode::NOT_FOUND, "RAW preview not found"),
-                        };
-                        responder.respond(response);
-                        return;
-                    }
-                    let response = match t_image::get_file_image_bytes_cached(&canonical_str, options).await {
-                        Ok(data) => image_response(data),
-                        Err(_) => text_response(http::StatusCode::NOT_FOUND, "preview not found"),
-                    };
-                    responder.respond(response);
-                });
-                return;
-            }
 
             if file_id <= 0 {
                 responder.respond(text_response(
@@ -327,9 +209,8 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
             tauri::async_runtime::spawn(async move {
                 // Scheme callbacks can run on the UI thread. Never wait for a
                 // library lock, configuration IO or SQLite there.
-                let lookup_library = library_id.clone();
                 let lookup = tauri::async_runtime::spawn_blocking(move || {
-                    crate::t_cmds::with_current_library(&lookup_library, || {
+                    crate::t_cmds::with_current_library(&library_id, || {
                         let file = t_sqlite::AFile::get_file_info(file_id)?
                             .ok_or_else(|| "File not found".to_string())?;
                         let companion = if !options.prefer_pair {
@@ -339,17 +220,10 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                         } else {
                             crate::t_raw_display::paired_file(file_id, options)
                         };
-                        let edited = if !for_editing {
-                            if let Some(companion) = companion.as_ref() {
-                                edited_display(companion, RawDisplayOptions::default())?
-                            } else {
-                                edited_display(&file, options)?
-                            }
-                        } else { None };
-                        Ok((file, companion, edited))
+                        Ok((file, companion))
                     })
                 }).await;
-                let (file, companion, edited) = match lookup {
+                let (file, companion) = match lookup {
                     Ok(Ok(files)) => files,
                     _ => {
                         responder.respond(text_response(http::StatusCode::NOT_FOUND, "file not found"));
@@ -364,19 +238,6 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                         return;
                     }
                 };
-                if let Some((path, edit)) = edited {
-                    let pair_label = companion.as_ref().and_then(|file| file.file_path.as_ref()).map(|path| {
-                        if t_image::is_heic_path(path) { "HEIC" } else { "JPEG" }
-                    }).unwrap_or("");
-                    let result = edit.bytes(&library_id, &path, None, None, full_size, cached_only, raw_request).await;
-                    let response = match result {
-                        Ok(data) if is_raw => raw_preview_response(data, if companion.is_some() { "pair" } else { edit.raw_source() }, false, pair_label),
-                        Ok(data) => raw_image_response(data),
-                        Err(_) => text_response(http::StatusCode::NOT_FOUND, "edited preview not available"),
-                    };
-                    responder.respond(response);
-                    return;
-                }
                 if cached_only {
                     let paired_cache = options.prefer_pair.then(|| companion.as_ref()
                         .and_then(|file| file.file_path.as_deref())
@@ -391,13 +252,6 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                     return;
                 }
                 if for_editing {
-                    if is_raw && has_raw_mode {
-                        responder.respond(match t_image::get_editable_raw_bytes(&file_path, options).await {
-                            Ok(data) => image_response(data),
-                            Err(_) => text_response(http::StatusCode::NOT_FOUND, "editable RAW preview not found"),
-                        });
-                        return;
-                    }
                     // Use exactly the same pixels (including decoder fallbacks)
                     // that get_edited_image applies the crop and adjustments to.
                     let result = tauri::async_runtime::spawn_blocking(move || {
@@ -423,6 +277,7 @@ pub fn register_protocols(builder: Builder<Wry>) -> Builder<Wry> {
                     }
                 }
                 if is_raw {
+                    let full_size = request.uri().query().unwrap_or_default().split('&').any(|param| param == "rawFullSize=true");
                     let response = match t_image::get_raw_preview_cached(&file_path, options, full_size, raw_request).await {
                         Ok((data, source, unavailable)) => raw_preview_response(data, source, unavailable, pair_label),
                         Err(_) => text_response(http::StatusCode::NOT_FOUND, "RAW preview not found"),

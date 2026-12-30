@@ -5,7 +5,6 @@
   "windows": [
     "main",
     "imageviewer",
-    "standalone-viewer",
     "imageeditor",
     "montage",
     "settings"
@@ -36,7 +35,6 @@
     "core:window:allow-set-max-size",
     "core:window:allow-set-position",
     "core:window:allow-set-fullscreen",
-    "core:window:allow-set-shadow",
     "core:window:allow-set-focus",
     "core:window:allow-set-icon",
     "core:window:allow-set-skip-taskbar",
@@ -64,10 +62,8 @@
     "os:default",
     "process:default",
     "process:allow-restart",
-    "aptabase:allow-track-event",
     "shell:default",
     "fs:default",
-    "fs:scope",
-    "updater:default"
+    "fs:scope"
   ]
 }

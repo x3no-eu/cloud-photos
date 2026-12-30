@@ -1,23 +1,28 @@
 <template>
-  <ModalDialog class="w-125 h-95"
+  <ModalDialog
     :title="$t('settings.database.backup_dialog_title')"
-    :subtitle="$t('settings.database.backup_select_hint')"
+    :width="500"
+    :height="380"
     @cancel="clickCancel"
   >
-    <div class="flex flex-col flex-1 min-h-0 overflow-hidden">
+    <div class="flex flex-col flex-1 min-h-0 overflow-hidden select-none">
+      <div class="text-sm text-base-content/30 mb-2">
+        {{ $t('settings.database.backup_select_hint') }}
+      </div>
+
       <!-- Select all -->
       <div class="flex items-center justify-between gap-2 px-1 h-8">
         <label class="flex items-center gap-2 cursor-pointer text-sm text-base-content/70 hover:text-base-content">
           <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" :checked="allSelected" :indeterminate="someSelected && !allSelected" @change="toggleAll" />
           {{ $t('settings.database.backup_select_all') }}
         </label>
-        <div class="text-sm text-base-content/50">
+        <div class="text-sm text-base-content/30">
           {{ $t('settings.database.backup_estimated_size', { size: formatFileSize(estimatedSize) }) }}
         </div>
       </div>
 
       <!-- Library list -->
-      <div class="flex-1 overflow-y-auto border border-base-content/5 bg-base-300/30 rounded-box p-1">
+      <div class="flex-1 overflow-y-auto border border-base-content/5 bg-base-300/30 shadow-sm rounded-box p-1">
         <div
           v-for="lib in libraries"
           :key="lib.libraryId"
@@ -29,29 +34,29 @@
             <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" :checked="selectedIds.has(lib.libraryId)" @click.stop @change="toggleLib(lib.libraryId)" />
             <span class="truncate text-sm">{{ lib.libraryName }}</span>
           </div>
-          <span class="shrink-0 text-xs text-base-content/50">{{ formatFileSize(lib.dbFileSize) }}</span>
+          <span class="shrink-0 text-xs text-base-content/30">{{ formatFileSize(lib.dbFileSize) }}</span>
         </div>
       </div>
 
     </div>
 
     <!-- Buttons -->
-    <div class="flex justify-end items-center gap-4 shrink-0 pt-4">
+    <div class="flex justify-end items-center gap-2 shrink-0 pt-4">
       <button
-        type="button"
-        class="t-button-default"
-        :disabled="isProcessing"
+        class="px-4 py-1.5 rounded-box text-base-content/70 hover:bg-base-100/30 cursor-pointer text-sm"
         @click="clickCancel"
       >
         {{ $t('msgbox.cancel') }}
       </button>
       <button
-        type="button"
-        class="t-button-primary"
+        class="px-4 py-1.5 rounded-box text-sm cursor-pointer"
+        :class="selectedIds.size > 0 && !isProcessing
+          ? 'bg-primary text-primary-content hover:opacity-90'
+          : 'bg-base-100/40 text-base-content/30 cursor-default'"
         :disabled="selectedIds.size === 0 || isProcessing"
         @click="doBackup"
       >
-        {{ isProcessing ? $t('settings.database.backup_creating') : stripTrailingEllipsis($t('settings.database.backup')) }}
+        {{ isProcessing ? $t('settings.database.backup_creating') : $t('settings.database.backup') }}
       </button>
     </div>
   </ModalDialog>
@@ -61,7 +66,7 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getDbStorageInfo, backupDatabases } from '@/common/api';
-import { formatFileSize, stripTrailingEllipsis } from '@/common/utils';
+import { formatFileSize } from '@/common/utils';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { save } from '@tauri-apps/plugin-dialog';
 import { useToast } from '@/common/toast';
@@ -118,7 +123,7 @@ const doBackup = async () => {
     // Show save dialog
     const destPath = await save({
       title: localeMsg.value.settings?.database?.backup_dialog_title || 'Backup Libraries',
-      defaultPath: `Lap-backup-${new Date().toISOString().slice(0, 10)}.zip`,
+      defaultPath: `Cloud Photos-backup-${new Date().toISOString().slice(0, 10)}.zip`,
       filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
     });
 

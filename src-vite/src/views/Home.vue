@@ -1,6 +1,7 @@
 <template>
-  
-  <div class="w-screen h-screen flex flex-col overflow-hidden select-none bg-base-300 text-base-content/70">
+
+  <div class="cp-home w-screen h-screen flex flex-col overflow-hidden select-none"
+       :class="{ 'cp-dark': cpAppearance === 1 }">
     <transition name="fade">
       <div
         v-if="isSwitchingLibrary"
@@ -11,112 +12,75 @@
     </transition>
 
     <!-- Title Bar -->
-    <TitleBar v-if="showDesktopTitleBar" titlebar="Lap" viewName="Home" :icon="iconLogo"/>
+    <TitleBar v-if="showDesktopTitleBar" titlebar="Cloud Photos" viewName="Home" :icon="iconLogo"/>
 
     <!-- Main Content -->
     <div class="flex-1 flex overflow-hidden">
 
-      <div v-if="!uiStore.isFullScreen" class="relative z-10 flex shrink-0 transition-transform duration-200 ease-in-out motion-reduce:transition-none"
-        :class="{ 'overflow-hidden': !sidebarVisualVisible }" :inert="!showPanel"
-        :style="{ width: sidebarLayoutVisible ? `calc(${leftPanelLayoutExpanded ? leftPanelWidth : sidebarRailWidth} + ${sidebarInset})` : '0px', transform: sidebarVisualVisible ? 'translateX(0)' : `translateX(calc(-100% - ${sidebarInset}))` }">
-      <!-- left pane -->
-      <div
-        v-if="!uiStore.isFullScreen && sidebarMounted"
+      <!-- Cloud Photos unified sidebar -->
+      <aside
+        v-if="!uiStore.isFullScreen"
         ref="leftPanelRootRef"
         tabindex="-1"
-        :class="[
-          'relative flex my-1 ml-1 z-10 select-none outline-none',
-          !sidebarFullHeight && isMac ? 'mt-12 mb-8': '',
-        ]"
-        :style="{ width: leftPanelLayoutExpanded ? leftPanelWidth : sidebarRailWidth, marginLeft: sidebarInset }"
-        data-tauri-drag-region
+        class="cp-sidebar"
+        :class="{ 'cp-compact': !leftPanelVisualExpanded }"
+        :style="{ width: leftPanelLayoutExpanded ? leftPanelWidth : '5.5rem' }"
         @focus="uiStore.setActivePane('left-sidebar')"
       >
-          <div
-            class="absolute inset-y-0 left-0 bg-base-200 rounded-box"
-            :class="isDraggingSplitter ? '' : 'transition-[width] duration-200 ease-in-out'"
-            :style="{ width: leftPanelVisualExpanded ? leftPanelWidth : sidebarRailWidth }"
-          ></div>
-
-          <!-- side bar -->
-          <div 
-            class="fixed min-w-16 bottom-10 z-10 flex flex-col items-center space-y-1"
-            :style="{ top: showDesktopTitleBar ? '1rem' : '3.5rem', minWidth: sidebarRailWidth }"
-            data-tauri-drag-region
+        <div class="cp-sidebar-header" data-tauri-drag-region>
+          <div class="cp-header-drag" data-tauri-drag-region></div>
+          <button
+            class="cp-sidebar-toggle"
+            title="Pokaż lub zwiń pasek boczny"
+            aria-label="Pokaż lub zwiń pasek boczny"
+            @click="showPanel = !showPanel"
           >
-            <div v-for="item in visibleButtons" :key="item.index">
-              <TButton
-                :buttonSize="'large'"
-                :icon="item.icon"
-                text=""
-                :tooltip="(item as any).tooltip || item.text"
-                tooltipPlacement="right"
-                :selected="config.main.sidebarIndex === item.index"
-                :disabled="item.disabled"
-                @click="clickSidebar(item.index)"
-              />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="M9 5v14M5.5 8h1M5.5 11h1"/>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="cp-navigation">
+          <template v-for="group in cpGroups" :key="group.id">
+            <div v-if="group.label" class="cp-section-title">
+              {{ group.label }}
             </div>
 
-            <div class="flex-1"></div>
-
-            <TButton 
-              class="mt-auto"
-              :class="showDebugBadge ? 'text-warning': ''"
-              :buttonSize="'large'" 
-              :icon="IconSettings" 
-              text=""
-              :tooltip="$t('sidebar.settings')"
-              tooltipPlacement="right"
-              @click="clickSettings"
-            />
-          </div>
-
-          <!-- Clip the moving pane at the icon rail; keep the rail stationary. -->
-          <div class="absolute inset-y-0 overflow-hidden"
-            :class="{ 'pointer-events-none': !leftPanelVisualExpanded }"
-            :style="{ left: sidebarRailWidth, width: `calc(${Number(config.leftPanel.width || 260) / 16}rem - ${sidebarRailWidth})` }"
-            :inert="!showLeftPane">
-          <div class="absolute inset-0 transition-transform duration-200 ease-in-out motion-reduce:transition-none"
-            :class="leftPanelVisualExpanded ? 'translate-x-0' : '-translate-x-full'">
-          <!-- library title -->
-          <div
-            v-if="leftPanelMounted || databaseCorrupted"
-            class="absolute top-0 inset-x-0 z-10 h-10 pl-3 pr-1 flex items-center gap-1"
-            data-tauri-drag-region
-          >
-            <ContextMenu class="min-w-0" :menuItems="getLibraryMenuItems">
-              <template #trigger="{ toggle }">
-                <button
-                  class="h-7 min-w-0 max-w-full px-2 flex items-center gap-1.5 rounded-box bg-base-100/30 border border-base-content/5 text-sm font-medium text-base-content/70 hover:text-base-content hover:bg-base-100/60 hover:border-base-content/10 cursor-pointer transition-colors group"
-                  @click="toggle"
-                >
-                  <IconLibrary class="w-4 h-4 shrink-0 text-base-content/70 group-hover:text-base-content" />
-                  <span class="truncate max-w-32">{{ currentLibrary?.name || 'Library' }}</span>
-                  <IconSelector class="w-3.5 h-3.5 shrink-0 text-base-content/50 group-hover:text-base-content" />
-                </button>
-              </template>
-            </ContextMenu>
-            <div class="flex-1"></div>
             <button
-              v-if="updateAvailable || isInstallingUpdate || isUpdateReadyToRestart || isReleaseNoteVisible"
-              class="badge badge-sm border-0 p-2 font-medium transition-colors shrink-0"
-              :class="isUpdateActionEnabled ? 'badge-primary cursor-pointer' : 'badge-neutral/60 cursor-default'"
-              :disabled="isInstallingUpdate"
-              :title="updateButtonTooltip"
-              @click="handleUpdateAction"
+              v-for="item in group.items"
+              :key="item.index"
+              class="cp-nav-item"
+              :class="{ 'cp-nav-selected': cpIsSelected(item.index) }"
+              :disabled="item.disabled"
+              :title="item.text"
+              @click="cpNavigate(item.index)"
             >
-              <span v-if="isInstallingUpdate" class="loading loading-spinner loading-xs"></span>
-              <span>{{ updateButtonText }}</span>
+              <component :is="item.icon" class="cp-nav-icon"/>
+              <span>{{ item.text }}</span>
             </button>
-            <TButton :icon="IconLeftPaneOff"
-              :tooltip="$t('sidebar.hide_sidebar')" :shortcut="sidebarShortcut"
-              @click="toggleSidebar" />
-          </div>
 
-          <!-- panel-->
+            <button
+              v-if="group.id === 'pinned'"
+              class="cp-nav-item"
+              :class="{ 'cp-nav-selected': !libraryEmpty && config.main.sidebarIndex === SIDEBAR.LIBRARY && libConfig.library.item === LIB_ITEM.FAV }"
+              :disabled="libraryEmpty || !!databaseCorrupted"
+              title="Ulubione"
+              @click="cpSelectLibrary(LIB_ITEM.FAV)"
+            >
+              <IconHeartFilled class="cp-nav-icon"/>
+              <span>{{ locale === 'pl' ? 'Ulubione' : localeMsg.favorite.files }}</span>
+            </button>
+          </template>
+        </nav>
+
+        <!-- panel-->
           <div
             v-if="leftPanelMounted || libraryEmpty"
-            class="absolute inset-0 pt-10 px-1 border-l border-base-content/5 flex flex-col overflow-hidden"
+             v-show="leftPanelVisualExpanded && (!libraryEmpty || cpImportPanelOpen)"
+            class="cp-detail-panel"
           >
 
             <!-- Component panel (flex-1 to fill remaining space) -->
@@ -125,7 +89,7 @@
               :class="libConfig.activePane === 'collection' ? 'sidebar-pane-inactive' : ''"
               @mousedown.capture="activateMainPanel"
             >
-              <component v-if="databaseCorrupted === false" ref="panelRef" 
+              <component v-if="databaseCorrupted === false" ref="panelRef"
                 :key="libraryVersion"
                 :is="activeSidebarButton.component"
                 :titlebar="activeSidebarButton.text"
@@ -150,52 +114,72 @@
               @toggle-expanded="toggleCollectionTray"
             />
           </div>
+
+        <div class="cp-sidebar-footer">
+          <!-- library title -->
+          <div
+            v-if="leftPanelVisualExpanded || databaseCorrupted"
+            class="cp-library-switcher"
+            data-tauri-drag-region
+          >
+            <ContextMenu :menuItems="getLibraryMenuItems">
+              <template #trigger="{ toggle }">
+                <button
+                  class="p-2 flex items-center gap-1 border border-base-200 rounded-box text-base-content/70 hover:bg-base-100/30 hover:border-base-100/15 hover:text-base-content cursor-pointer transition-colors"
+                  @click="toggle"
+                >
+                  <span class="overflow-hidden whitespace-pre text-ellipsis max-w-32">{{ currentLibrary?.name || 'Biblioteka' }}</span>
+                  <IconArrowDown class="w-3 h-3 shrink-0 opacity-50" />
+                </button>
+              </template>
+            </ContextMenu>
+            <div class="flex-1"></div>
+            <button
+              v-if="updateAvailable || isInstallingUpdate || isUpdateReadyToRestart || isReleaseNoteVisible"
+              class="badge badge-sm border-0 px-2 py-2 font-medium transition-colors shrink-0"
+              :class="isUpdateActionEnabled ? 'badge-primary cursor-pointer' : 'badge-neutral/60 cursor-default'"
+              :disabled="isInstallingUpdate"
+              :title="updateButtonTooltip"
+              @click="handleUpdateAction"
+            >
+              <span v-if="isInstallingUpdate" class="loading loading-spinner loading-xs"></span>
+              <span>{{ updateButtonText }}</span>
+            </button>
           </div>
-          </div>
+
+
+          <button class="cp-nav-item" @click="clickSettings()">
+            <IconSettings class="cp-nav-icon"/>
+            <span>{{ $t('sidebar.settings') }}</span>
+          </button>
         </div>
-      
-      </div>
+      </aside>
 
       <!-- splitter -->
-      <div v-if="!uiStore.isFullScreen && sidebarLayoutVisible"
+      <div v-if="!uiStore.isFullScreen"
         class="w-1 shrink-0"
         :class="{
           'cursor-col-resize splitter-indicator splitter-vertical': leftPanelLayoutExpanded,
           'splitter-dragging': leftPanelLayoutExpanded && isDraggingSplitter,
-        }" 
+        }"
         @mousedown="startDraggingSplitter"
         @mouseup="stopDraggingSplitter"
       ></div>
-       
+
       <!-- content area -->
-      <div 
+      <div
         :class="[
-          'min-w-0 flex-1 flex relative z-0',
+          'flex-1 flex relative',
           showDesktopTitleBar ? 'rounded-tl-box' : '',
         ]"
       >
         <div v-if="databaseCorrupted" class="flex-1 flex flex-col items-center justify-center gap-3 p-8 text-center" role="alert">
           <h2 class="text-lg font-medium">{{ $t('library.database_corrupted') }}</h2>
-          <p class="text-sm text-base-content/50">{{ $t('library.database_corrupted_hint') }}</p>
+          <p class="text-sm text-base-content/60">{{ $t('library.database_corrupted_hint') }}</p>
         </div>
-        <TButton v-if="databaseCorrupted && !showPanel && !uiStore.isFullScreen"
-          class="absolute top-2 z-10" :class="isMac ? 'left-[72px]' : 'left-2'"
-          :icon="IconLeftPaneOn" :tooltip="$t('sidebar.show_sidebar')" :shortcut="sidebarShortcut"
-          @click="toggleSidebar" />
-        <Content v-else-if="databaseCorrupted === false" ref="contentRef" :key="libraryVersion" :titlebar="activeSidebarButton.text" :libraryEmpty="libraryEmpty" @startup-ready="finishStartup">
-          <template v-if="!showPanel && !uiStore.isFullScreen" #title-leading>
-            <TButton :icon="IconLeftPaneOn" :tooltip="$t('sidebar.show_sidebar')" :shortcut="sidebarShortcut"
-              @click="toggleSidebar" />
-            <IconSeparator class="-ml-2 -mr-1 size-6 shrink-0 text-base-content/15" aria-hidden="true" />
-          </template>
-        </Content>
+        <Content v-else-if="databaseCorrupted === false" ref="contentRef" :key="libraryVersion" :titlebar="activeSidebarButton.text" :libraryEmpty="libraryEmpty" @startup-ready="finishStartup"/>
       </div>
     </div>
-
-    <!-- logo -->
-    <!-- <div class="fixed bottom-2 left-6 text-xs text-base-content/30">
-      <span>{{ appName }}</span>
-    </div> -->
 
     <!-- Manage Libraries Dialog -->
     <ManageLibraries
@@ -209,6 +193,9 @@
 </template>
 
 <script setup lang="ts">
+import '@/assets/cloud-photos.css';
+import { useAppearance } from '@/composables/useAppearance';
+
 import { defineAsyncComponent, ref, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { emit, listen } from '@tauri-apps/api/event';
@@ -220,14 +207,15 @@ import { config, libConfig } from '@/common/config';
 import { useAppUpdater } from '@/common/updater';
 import { useUIStore } from '@/stores/uiStore';
 import { isWin, isMac, isLinux, SCALE_VALUES } from '@/common/utils';
-import { getShortcutLabel, matchesShortcut, ShortcutPlatform } from '@/common/shortcuts';
-import { SIDEBAR, SETTINGS_TAB, SETTINGS_BASE_WIDTH, SETTINGS_BASE_HEIGHT, PANEL_ANIMATION_MS } from '@/common/constants';
+import { matchesShortcut, ShortcutPlatform } from '@/common/shortcuts';
+import { SIDEBAR, SETTINGS_TAB, SETTINGS_BASE_WIDTH, SETTINGS_BASE_HEIGHT, PANEL_ANIMATION_MS, LIB_ITEM, type LibItem } from '@/common/constants';
 import { getAppConfig, getLibraryVisibleCounts, switchLibrary, cancelIndexing, cancelFaceIndex } from '@/common/api';
 
 // vue components
 import Library from '@/components/Library.vue';
 import AlbumList from '@/components/AlbumList.vue';
 const SmartAlbumList = defineAsyncComponent(() => import('@/components/SmartAlbumList.vue'));
+const ImageSearch = defineAsyncComponent(() => import('@/components/ImageSearch.vue'));
 const Tag = defineAsyncComponent(() => import('@/components/Tag.vue'));
 const Calendar = defineAsyncComponent(() => import('@/components/Calendar.vue'));
 const Location = defineAsyncComponent(() => import('@/components/Location.vue'));
@@ -240,9 +228,10 @@ import Content from '@/components/Content.vue';
 import ContextMenu from '@/components/ContextMenu.vue';
 import CollectionTray from '@/components/CollectionTray.vue';
 const ManageLibraries = defineAsyncComponent(() => import('@/components/ManageLibraries.vue'));
-import iconLogo from '@/assets/images/icon.png';
+import iconLogo from '@/assets/cloudBrandIcon';
 
 import {
+  IconHeartFilled,
   IconTag,
   IconLocation,
   IconPerson,
@@ -251,16 +240,16 @@ import {
   IconSettings,
   IconDot,
   IconPhotoAll,
-  IconSelector,
-  IconLibrary,
-  IconCalendar,
+  IconArrowDown,
+  IconCalendarDay,
   IconFolders,
-  IconFolderCog, IconLeftPaneOn, IconLeftPaneOff, IconSeparator
+  IconFolderCog
 } from '@/common/icons';
 
 const isSwitchingLibrary = ref(false);
 const libraryVersion = ref(0);
 const libraryEmpty = ref(false);
+const cpImportPanelOpen = ref(false);
 // Mount library components only after the startup corruption check has completed.
 const databaseCorrupted = ref<boolean | null>(null);
 
@@ -285,6 +274,7 @@ const checkLibraryEmpty = async () => {
     const albums = await invoke<any[]>('get_all_albums', { refreshAccessibility: false });
     libraryEmpty.value = (albums?.length ?? 0) === 0;
     if (libraryEmpty.value) {
+      showPanel.value = true;
       config.main.sidebarIndex = SIDEBAR.ALBUM;
     }
   } catch {
@@ -297,6 +287,7 @@ const { locale, messages } = useI18n();
 const localeMsg = computed(() => messages.value[locale.value] as any);
 
 const uiStore = useUIStore();
+const cpAppearance = useAppearance();
 
 // Panel component ref
 const panelRef = ref<any>(null);
@@ -307,46 +298,9 @@ const showPanel = computed({
   set: (value: boolean) => { config.leftPanel.show = value; },
 });
 
-// Panel expansion is local; whole-sidebar visibility keeps its existing setting.
-const showLeftPane = ref(true);
-const sidebarShortcut = getShortcutLabel('app.sidebar.toggle');
-function toggleSidebar() { showPanel.value = !showPanel.value; }
-
-const sidebarMounted = ref(showPanel.value);
-const sidebarVisualVisible = ref(showPanel.value);
-const sidebarLayoutVisible = ref(showPanel.value);
-let sidebarAnimationTimer: ReturnType<typeof setTimeout> | null = null;
-let sidebarAnimationVersion = 0;
-watch(showPanel, async visible => {
-  const version = ++sidebarAnimationVersion;
-  if (sidebarAnimationTimer) clearTimeout(sidebarAnimationTimer);
-  sidebarAnimationTimer = null;
-  if (visible) {
-    sidebarMounted.value = true;
-    sidebarLayoutVisible.value = true;
-    await nextTick();
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-    if (version !== sidebarAnimationVersion) return;
-    sidebarVisualVisible.value = true;
-    await contentRef.value?.refreshCenteredGridLayout?.();
-  } else {
-    if (uiStore.activePane === 'left-sidebar') contentRef.value?.focusContent?.();
-    sidebarVisualVisible.value = false;
-    sidebarAnimationTimer = setTimeout(async () => {
-      if (version !== sidebarAnimationVersion) return;
-      sidebarAnimationTimer = null;
-      sidebarLayoutVisible.value = false;
-      sidebarMounted.value = false;
-      await nextTick();
-      await contentRef.value?.refreshCenteredGridLayout?.();
-    }, PANEL_ANIMATION_MS);
-  }
-});
-
-const leftPanelMounted = ref(showLeftPane.value);
-const leftPanelVisualExpanded = ref(showLeftPane.value);
-const leftPanelLayoutExpanded = ref(showLeftPane.value);
-const sidebarFullHeight = ref(showLeftPane.value);
+const leftPanelMounted = ref(showPanel.value);
+const leftPanelVisualExpanded = ref(showPanel.value);
+const leftPanelLayoutExpanded = ref(showPanel.value);
 let leftPanelAnimationTimer: ReturnType<typeof setTimeout> | null = null;
 let leftPanelAnimationVersion = 0;
 
@@ -363,15 +317,13 @@ async function commitLeftPanelLayout(expanded: boolean) {
   await contentRef.value?.refreshCenteredGridLayout?.();
 }
 
-watch(showLeftPane, async (expanded) => {
+watch(showPanel, async (expanded) => {
   clearLeftPanelAnimationTimer();
   const animationVersion = ++leftPanelAnimationVersion;
 
   if (expanded) {
-    sidebarFullHeight.value = true;
     leftPanelMounted.value = true;
     await nextTick();
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     if (animationVersion !== leftPanelAnimationVersion) return;
     leftPanelVisualExpanded.value = true;
     leftPanelAnimationTimer = setTimeout(() => {
@@ -386,7 +338,6 @@ watch(showLeftPane, async (expanded) => {
   leftPanelAnimationTimer = setTimeout(() => {
     if (animationVersion !== leftPanelAnimationVersion) return;
     leftPanelAnimationTimer = null;
-    sidebarFullHeight.value = false;
     void commitLeftPanelLayout(false).then(() => {
       if (animationVersion !== leftPanelAnimationVersion) return;
       leftPanelMounted.value = false;
@@ -408,23 +359,22 @@ interface AppConfig {
 }
 
 const appConfig = ref<AppConfig | null>(null);
-const currentLibrary = computed(() => 
+const currentLibrary = computed(() =>
   appConfig.value?.libraries.find(l => l.id === appConfig.value?.current_library_id) || null
 );
 
 // Manage Libraries dialog state
 const showManageLibraries = ref(false);
 const showDesktopTitleBar = isWin || isLinux;
-// Native macOS window buttons do not scale with the root font size.
-const sidebarRailWidth = isMac ? '64px' : '4rem';
-const sidebarInset = isMac ? '4px' : '0.25rem';
 
 /// Splitter for resizing the left pane
 const isDraggingSplitter = ref(false);
 const isDraggingCollectionSplitter = ref(false);
 
-const appName = ref('');
+const appName = ref('Cloud Photos');
 const showDebugBadge = import.meta.env.DEV;
+let unlistenCloudToggle: (() => void) | null = null;
+let unlistenCloudSearch: (() => void) | null = null;
 let unlistenOpenPreferences: (() => void) | null = null;
 let unlistenOpenAbout: (() => void) | null = null;
 let unlistenAlbumsRefreshed: (() => void) | null = null;
@@ -451,9 +401,10 @@ const buttons = computed(() =>  [
   { index: SIDEBAR.LIBRARY, icon: IconPhotoAll, component: Library, text: localeMsg.value.sidebar.library },
   { index: SIDEBAR.ALBUM, icon: IconFolders, component: AlbumList, text: localeMsg.value.sidebar.album, props: { selectionSource: 'album' } },
   { index: SIDEBAR.SMART_ALBUM, icon: IconFolderCog, component: SmartAlbumList, text: localeMsg.value.album.smart_album_list },
-  { index: SIDEBAR.CALENDAR, icon: IconCalendar, component: Calendar, text: localeMsg.value.sidebar.calendar },
+  { index: SIDEBAR.SEARCH, icon: IconSearch, component: ImageSearch, text: localeMsg.value.sidebar.search },
+  { index: SIDEBAR.CALENDAR, icon: IconCalendarDay, component: Calendar, text: localeMsg.value.sidebar.calendar },
   { index: SIDEBAR.TAG, icon: IconTag, component: Tag, text: localeMsg.value.sidebar.tag },
-  { index: SIDEBAR.PERSON, icon: IconPerson, component: Person, text: localeMsg.value.sidebar.people },
+  { index: SIDEBAR.PERSON, icon: IconPerson, component: Person, text: localeMsg.value.sidebar.people, hidden: !config.settings.face.enabled },
   { index: SIDEBAR.LOCATION, icon: IconLocation, component: Location, text: localeMsg.value.sidebar.location },
   { index: SIDEBAR.CAMERA, icon: IconCamera, component: Camera, text: localeMsg.value.sidebar.camera },
 ]);
@@ -463,15 +414,98 @@ const activeSidebarButton = computed(() =>
 );
 
 const leftPanelWidth = computed(() =>
-  `${(Number(config.leftPanel.width || 260) / 16).toFixed(2)}rem`
+  `${(Math.max(208, Math.min(320, Number(config.leftPanel.width || 216))) / 16).toFixed(2)}rem`
 );
 
 const visibleButtons = computed(() =>
   buttons.value
-    .map((item) => ({ ...item, disabled: libraryEmpty.value && item.index !== SIDEBAR.ALBUM }))
+    .map((item) => ({ ...item, disabled: libraryEmpty.value &&
+      item.index !== SIDEBAR.ALBUM &&
+      item.index !== SIDEBAR.LIBRARY }))
     .filter(item => !item.hidden)
     .sort((a, b) => a.index - b.index)
 );
+
+const cpGroups = computed(() => {
+  const pl = locale.value === 'pl';
+  const groups = [
+    {
+      id: 'main',
+      label: '',
+      indexes: [SIDEBAR.LIBRARY, SIDEBAR.SEARCH]
+    },
+    {
+      id: 'pinned',
+      label: pl ? 'Przypięte' : 'Pinned',
+      indexes: [SIDEBAR.LOCATION, SIDEBAR.PERSON, SIDEBAR.CALENDAR]
+    },
+    {
+      id: 'albums',
+      label: pl ? 'Albumy' : 'Albums',
+      indexes: [SIDEBAR.ALBUM, SIDEBAR.SMART_ALBUM]
+    },
+    {
+      id: 'other',
+      label: pl ? 'Inne rzeczy' : 'Other',
+      indexes: [SIDEBAR.TAG, SIDEBAR.CAMERA]
+    }
+  ];
+  return groups.map(group => ({
+    ...group,
+    items: group.indexes
+      .map(index => visibleButtons.value.find(item => item.index === index))
+      .filter((item): item is NonNullable<typeof item> => !!item)
+  }));
+});
+
+function cpIsSelected(index: number) {
+  if (libraryEmpty.value) {
+    return index === (
+      cpImportPanelOpen.value ? SIDEBAR.ALBUM : SIDEBAR.LIBRARY
+    );
+  }
+  if (index === SIDEBAR.LIBRARY && libConfig.library.item === LIB_ITEM.FAV)
+    return false;
+  return config.main.sidebarIndex === index;
+}
+
+function cpSelectLibrary(item: LibItem) {
+  if (libraryEmpty.value || databaseCorrupted.value) return;
+  activateMainPanel();
+  config.main.sidebarIndex = SIDEBAR.LIBRARY;
+  showPanel.value = true;
+  libConfig.library.item = item;
+  uiStore.requestCountUpdate({ source: 'library', item });
+  libConfig.library.activateTick =
+    Number(libConfig.library.activateTick || 0) + 1;
+}
+
+function cpNavigate(index: number) {
+  if (databaseCorrupted.value) return;
+
+  if (libraryEmpty.value) {
+    if (index === SIDEBAR.ALBUM) {
+      cpImportPanelOpen.value = true;
+      showPanel.value = true;
+      config.main.sidebarIndex = SIDEBAR.ALBUM;
+    } else if (index === SIDEBAR.LIBRARY) {
+      cpImportPanelOpen.value = false;
+    }
+    return;
+  }
+
+  if (index === SIDEBAR.LIBRARY) {
+    cpSelectLibrary(LIB_ITEM.ALL);
+    return;
+  }
+  clickSidebar(index);
+}
+
+watch(() => config.settings.face.enabled, (enabled) => {
+  if (!enabled && config.main.sidebarIndex === SIDEBAR.PERSON) {
+    config.main.sidebarIndex = SIDEBAR.ALBUM;
+  }
+});
 
 watch(() => config.libraryChangedVersion, async () => {
   appConfig.value = await getAppConfig();
@@ -492,7 +526,7 @@ function getLibraryMenuItems() {
 
 const libraryMenuItems = computed(() => {
   const items: any[] = [];
-  
+
   // Add all libraries for switching
   if (appConfig.value?.libraries) {
     for (const lib of appConfig.value.libraries) {
@@ -540,22 +574,28 @@ async function finishStartup() {
   uiStore.startupReady = true;
   performance.mark('startup-first-content-ready');
   void invoke('finish_startup', { model: config.settings.imageSearch.model || 0 }).catch(console.error);
-  if (config.settings.autoCheckUpdates !== false) void checkForUpdates(false);
+  // Cloud Edition: upstream automatic updates disabled.
 }
 watch(databaseCorrupted, corrupted => {
-  if (!corrupted) return;
-  // Keep the library switcher reachable without changing persisted sidebar visibility.
-  showLeftPane.value = true;
-  void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => finishStartup())));
+  if (corrupted) void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => finishStartup())));
 });
 
-// Migrate the removed Search destination, including asynchronously restored settings.
-watch(() => config.main.sidebarIndex, index => {
-  if (index === SIDEBAR.SEARCH) config.main.sidebarIndex = SIDEBAR.LIBRARY;
-}, { immediate: true, flush: 'sync' });
-
 onMounted(async () => {
+  if (Number(config.leftPanel.width || 0) >= 260) {
+    config.leftPanel.width = 216;
+  }
   window.addEventListener('keydown', handleHomeKeyDown);
+
+  unlistenCloudToggle = await listen('cloud-toggle-sidebar', () => {
+    showPanel.value = !showPanel.value;
+  });
+
+  unlistenCloudSearch = await listen('cloud-open-search', () => {
+    if (!libraryEmpty.value && !databaseCorrupted.value) {
+      cpNavigate(SIDEBAR.SEARCH);
+      nextTick(() => panelRef.value?.focusSearchInput?.());
+    }
+  });
   unlistenOpenPreferences = await listen('app-open-preferences', () => {
     void clickSettings();
   });
@@ -568,12 +608,34 @@ onMounted(async () => {
 
   appConfig.value = await getAppConfig();
 
+  // Golden Gate: migrate the existing visual preferences once.
+  try {
+    if (!localStorage.getItem('cloudphotos-gallery-layout-v2')) {
+      Object.assign(config.settings.grid, {
+        style: 1,
+        scaling: 0,
+        thumbnailCorners: 1,
+        labelPrimary: 0,
+        labelSecondary: 0,
+        thumbnailBadge: 0,
+        sizePosition: 0.45,
+        viewMode: 'grid'
+      });
+
+      localStorage.setItem('cloudphotos-gallery-layout-v2', '1');
+    }
+  } catch (error) {
+    console.warn('Cloud Photos gallery layout:', error);
+  }
+
+
   void checkLibraryEmpty();
 
   unlistenAddAlbumRequested = await listen('add-album-requested', async () => {
-    if (config.main.sidebarIndex !== SIDEBAR.ALBUM) config.main.sidebarIndex = SIDEBAR.ALBUM;
+    if (databaseCorrupted.value !== false) return;
+    cpImportPanelOpen.value = true;
     showPanel.value = true;
-    showLeftPane.value = true;
+    if (config.main.sidebarIndex !== SIDEBAR.ALBUM) config.main.sidebarIndex = SIDEBAR.ALBUM;
     await nextTick();
     (panelRef.value as any)?.clickNewAlbum?.();
   });
@@ -583,7 +645,6 @@ onMounted(async () => {
     if (albumId <= 0) return;
     if (config.main.sidebarIndex !== SIDEBAR.ALBUM) config.main.sidebarIndex = SIDEBAR.ALBUM;
     showPanel.value = true;
-    showLeftPane.value = true;
     await nextTick();
     (panelRef.value as any)?.openAlbumEdit?.(albumId);
   });
@@ -602,7 +663,7 @@ onMounted(async () => {
 
   try {
     const name = await getName();
-    if (name) appName.value = name;
+    if (name) appName.value = 'Cloud Photos';
   } catch (e) {
     console.error('Failed to get app name:', e);
   }
@@ -610,10 +671,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  sidebarAnimationVersion++;
-  leftPanelAnimationVersion++;
-  if (sidebarAnimationTimer) clearTimeout(sidebarAnimationTimer);
-
+  unlistenCloudToggle?.();
+  unlistenCloudSearch?.();
   window.removeEventListener('focus', handleAccessRecovery);
   clearLeftPanelAnimationTimer();
   window.removeEventListener('keydown', handleHomeKeyDown);
@@ -642,7 +701,7 @@ function handleHomeKeyDown(event: KeyboardEvent) {
   if (event.key === 'Tab' && uiStore.inputStack.length === 0) {
     event.preventDefault();
     event.stopPropagation();
-    if (uiStore.activePane === 'left-sidebar' || !showPanel.value || !leftPanelRootRef.value) {
+    if (uiStore.activePane === 'left-sidebar' || !leftPanelRootRef.value) {
       contentRef.value?.focusContent?.();
     } else {
       uiStore.setActivePane('left-sidebar');
@@ -659,7 +718,12 @@ function handleHomeKeyDown(event: KeyboardEvent) {
     event.preventDefault();
     event.stopPropagation();
     if (!libraryEmpty.value && !databaseCorrupted.value) {
-      window.dispatchEvent(new CustomEvent('focus-toolbar-search'));
+      if (config.main.sidebarIndex === SIDEBAR.SEARCH && showPanel.value) {
+        nextTick(() => (panelRef.value as any)?.focusSearchInput?.());
+      } else {
+        config.main.sidebarIndex = SIDEBAR.SEARCH;
+        showPanel.value = true;
+      }
     }
     return;
   }
@@ -670,7 +734,7 @@ function handleHomeKeyDown(event: KeyboardEvent) {
 
   event.preventDefault();
   event.stopPropagation();
-  toggleSidebar();
+  showPanel.value = !showPanel.value;
 }
 
 const doSwitchLibrary = async (libraryId: string) => {
@@ -678,7 +742,7 @@ const doSwitchLibrary = async (libraryId: string) => {
     isSwitchingLibrary.value = true;
     databaseCorrupted.value = null;
 
-    // Save current library state before switching. Index progress is runtime-only.
+    // Save current library state before switching (preserves the indexing queue)
     await libConfig.save();
 
     // Prevent auto-save during shutdown of the current library's background work.
@@ -691,16 +755,10 @@ const doSwitchLibrary = async (libraryId: string) => {
         await cancelIndexing(albumId);
       }
     }
-    
+
     // Cancel face indexing if running
     await cancelFaceIndex();
 
-    // Close open ImageEditor window so in-flight edits from the old library cannot save into the new one
-    try {
-      const editorWindow = await WebviewWindow.getByLabel('imageeditor');
-      if (editorWindow) await editorWindow.destroy();
-    } catch {}
-    
     await switchLibrary(libraryId);
 
     // Reload library state in-place (no page reload)
@@ -752,12 +810,8 @@ function clickSidebar(index: number) {
   if (databaseCorrupted.value) return;
   activateMainPanel();
   if (libraryEmpty.value && index !== SIDEBAR.ALBUM) return;
-  if (config.main.sidebarIndex === index) {
-    showLeftPane.value = !showLeftPane.value;
-  } else {
-    showLeftPane.value = true;
-    config.main.sidebarIndex = index;
-  }
+  showPanel.value = true;
+  config.main.sidebarIndex = index;
 }
 
 function activateMainPanel() {
@@ -766,7 +820,7 @@ function activateMainPanel() {
 
 // Dragging the splitter
 function startDraggingSplitter(event: MouseEvent) {
-  if(!leftPanelLayoutExpanded.value || !showPanel.value) return; // no expanded left pane
+  if(!leftPanelLayoutExpanded.value) return; // no expanded left pane
 
   isDraggingSplitter.value = true;
   document.addEventListener('mousemove', handleMouseMove);
@@ -786,7 +840,7 @@ function handleMouseMove(event: MouseEvent) {
     const pointerX = event.clientX;
     const maxLeftPaneWidth = window.innerWidth / 2;
     const scale = Number(config.settings.scale || 1);
-    config.leftPanel.width = Math.round(Math.max(160, Math.min(pointerX, maxLeftPaneWidth)) / scale) - 5;
+    config.leftPanel.width = Math.round(Math.max(208, Math.min(pointerX, maxLeftPaneWidth, 320)) / scale) - 5;
   }
 }
 
@@ -796,8 +850,7 @@ const collectionTrayStyle = computed(() => {
 });
 
 const showBottomCollectionTray = computed(() =>
-  showLeftPane.value &&
-  config.libraryPanel.collections !== false &&
+  showPanel.value &&
   !libraryEmpty.value
 );
 
@@ -888,7 +941,7 @@ async function clickSettings(tabIndex?: number) {
 
   // create a new settings window
   const newSettingsWindow = new WebviewWindow('settings', options);
-  
+
   newSettingsWindow.once('tauri://created', () => {
     console.log('settings window created');
   });

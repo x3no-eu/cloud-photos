@@ -1,0 +1,256 @@
+/* Cloud Photos — Golden Gate preferences. */
+
+.cp-settings {
+    --cp-settings-bg: #f5f5f7;
+    --cp-settings-text: #242629;
+    --cp-settings-muted: #72797e;
+    --cp-settings-control: #e4e6e9;
+    --cp-settings-hover: rgba(0,0,0,.045);
+    --cp-settings-line: rgba(0,0,0,.12);
+    --cp-settings-selection: rgba(0,122,255,.09);
+    --cp-settings-blue: #007aff;
+
+    --color-base-100: #e4e6e9;
+    --color-base-200: #ebedef;
+    --color-base-300: #f5f5f7;
+    --color-base-content: #242629;
+    --color-primary: #007aff;
+
+    background: var(--cp-settings-bg);
+    color: var(--cp-settings-text);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+}
+
+.cp-settings.cp-settings-dark {
+    --cp-settings-bg: #21282a;
+    --cp-settings-text: #e9edef;
+    --cp-settings-muted: #a4adb1;
+    --cp-settings-control: #343c3f;
+    --cp-settings-hover: rgba(255,255,255,.055);
+    --cp-settings-line: rgba(220,235,240,.12);
+    --cp-settings-selection: #29383f;
+    --cp-settings-blue: #34a9ff;
+
+    --color-base-100: #343c3f;
+    --color-base-200: #293235;
+    --color-base-300: #21282a;
+    --color-base-content: #e9edef;
+    --color-primary: #34a9ff;
+}
+
+.cp-settings-titlebar {
+    background: var(--cp-settings-bg) !important;
+    color: var(--cp-settings-muted);
+}
+
+.cp-settings-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 6px 12px 10px;
+    border-bottom: 1px solid var(--cp-settings-line);
+    background: var(--cp-settings-bg);
+}
+
+.cp-settings-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    width: 104px;
+    height: 66px;
+    padding: 7px 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--cp-settings-muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.cp-settings-tab span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cp-settings-tab-icon {
+    width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+}
+
+.cp-settings-tab:hover {
+    color: var(--cp-settings-text);
+    background: var(--cp-settings-hover);
+}
+
+.cp-settings-tab-active {
+    background: var(--cp-settings-selection);
+    border-color: var(--cp-settings-line);
+    color: var(--cp-settings-blue);
+}
+
+.cp-settings-tab:focus-visible,
+.cp-settings-subtab:focus-visible {
+    outline: 2px solid var(--cp-settings-blue);
+    outline-offset: -2px;
+}
+
+.cp-settings-subtabs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 3px;
+    padding: 10px;
+    border-bottom: 1px solid var(--cp-settings-line);
+}
+
+.cp-settings-subtab {
+    padding: 5px 16px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--cp-settings-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.cp-settings-subtab:hover {
+    background: var(--cp-settings-hover);
+}
+
+.cp-settings-subtab-active {
+    background: var(--cp-settings-control);
+    border-color: var(--cp-settings-line);
+    color: var(--cp-settings-text);
+}
+
+.cp-settings-content {
+    width: 100%;
+    padding: 20px 30px 26px;
+    color: var(--cp-settings-text);
+    scrollbar-width: thin;
+    scrollbar-color: var(--cp-settings-muted) transparent;
+}
+
+.cp-settings-content > div {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.cp-settings-content > div > :is(div, section).shadow-sm {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--cp-settings-line);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 0 16px;
+    margin-bottom: 14px;
+}
+
+.cp-settings-section-heading {
+    color: var(--cp-settings-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    padding-bottom: 6px;
+}
+
+.cp-settings-content .text-base-content\/30 {
+    color: var(--cp-settings-muted);
+}
+
+.cp-settings-content .text-base-content\/70 {
+    color: var(--cp-settings-text);
+}
+
+.cp-settings-content .select,
+.cp-settings-content .input {
+    min-height: 28px;
+    height: 28px;
+    border: 1px solid var(--cp-settings-line);
+    border-radius: 6px;
+    background-color: var(--cp-settings-control);
+    color: var(--cp-settings-text);
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.cp-settings-content .btn {
+    min-height: 28px;
+    border-radius: 6px;
+    box-shadow: none;
+    font-size: 12px;
+}
+
+.cp-settings-content .btn-ghost {
+    background-color: var(--cp-settings-control);
+    border-color: transparent;
+    color: var(--cp-settings-text);
+}
+
+.cp-settings-content .btn-ghost:hover {
+    border-color: var(--cp-settings-line);
+}
+
+.cp-settings-content .btn:disabled,
+.cp-settings-content .select:disabled {
+    opacity: .45;
+}
+
+.cp-settings-checkbox {
+    appearance: auto;
+    -webkit-appearance: checkbox;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    accent-color: #007aff;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.cp-settings-dark .cp-settings-checkbox {
+    color-scheme: dark;
+}
+
+.cp-settings-checkbox:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+@media (max-width: 650px) {
+    .cp-settings-toolbar {
+        gap: 2px;
+        padding-left: 5px;
+        padding-right: 5px;
+    }
+
+    .cp-settings-tab {
+        font-size: 11px;
+    }
+
+    .cp-settings-content {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-settings *,
+    .cp-settings *::before,
+    .cp-settings *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}

@@ -21,21 +21,7 @@ static APP_IDENTIFIER: OnceLock<String> = OnceLock::new();
 static CONFIG_IO_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static CURRENT_LIBRARY_ID: RwLock<Option<String>> = RwLock::new(None);
 
-#[cfg(test)]
-thread_local! {
-    static TEST_LIBRARY_ID: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-}
-
-#[cfg(test)]
-pub(crate) fn set_test_library_id(id: Option<String>) {
-    TEST_LIBRARY_ID.with(|cell| cell.replace(id));
-}
-
 pub fn current_library_id() -> Result<String, String> {
-    #[cfg(test)]
-    if let Some(id) = TEST_LIBRARY_ID.with(|cell| cell.borrow().clone()) {
-        return Ok(id);
-    }
     if let Some(id) = CURRENT_LIBRARY_ID.read().map_err(|e| e.to_string())?.clone() {
         return Ok(id);
     }
@@ -243,17 +229,7 @@ impl Default for CullingState {
 pub struct TagState {
     pub id: Option<i64>,
     #[serde(default)]
-    pub multi: bool,
-    #[serde(default)]
-    pub previous_id: Option<i64>,
-    #[serde(default)]
-    pub selected_ids: Vec<i64>,
-    #[serde(default)]
-    pub match_any: bool,
-    #[serde(default)]
     pub collapsed_tag_ids: Vec<i64>,
-    #[serde(default)]
-    pub assign_collapsed_tag_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -277,12 +253,7 @@ impl Default for TagState {
     fn default() -> Self {
         Self {
             id: None,
-            multi: false,
-            previous_id: None,
-            selected_ids: Vec::new(),
-            match_any: false,
             collapsed_tag_ids: Vec::new(),
-            assign_collapsed_tag_ids: Vec::new(),
         }
     }
 }
@@ -362,13 +333,23 @@ pub struct DestFolderState {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct IndexState {
+    pub status: i32,
+    #[serde(alias = "album_queue")]
+    pub album_queue: Vec<i64>,
+    #[serde(alias = "paused_album_ids", default)]
+    pub paused_album_ids: Vec<i64>,
+    #[serde(alias = "album_name")]
+    pub album_name: String,
+    pub indexed: i64,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct PersonState {
     pub id: Option<i64>,
     pub name: Option<String>,
-    #[serde(default)]
-    pub group_id: Option<i64>,
-    #[serde(default)]
-    pub group_name: Option<String>,
 }
 
 /// Per-library state that persists across sessions
@@ -399,6 +380,7 @@ pub struct LibraryState {
     pub search: SearchState,
     #[serde(alias = "dest_folder")]
     pub dest_folder: DestFolderState,
+    pub index: IndexState,
 }
 
 // ============================================================================
@@ -421,14 +403,6 @@ pub struct Library {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
-    pub auto_write_xmp: bool,
-    #[serde(default)]
-    pub xmp_person_group_mapping: bool,
-    #[serde(default)]
-    pub xmp_sidecar_naming: String,
-    #[serde(default)]
-    pub import_google_takeout_json: bool,
-    #[serde(default)]
     pub debug: bool,
     #[serde(default = "default_last_selected_item_index")]
     pub last_selected_item_index: i64,
@@ -448,10 +422,6 @@ impl Default for AppConfig {
     fn default() -> Self {
         let now = chrono::Utc::now().timestamp();
         Self {
-            auto_write_xmp: false,
-            xmp_person_group_mapping: false,
-            xmp_sidecar_naming: "extension".to_string(),
-            import_google_takeout_json: false,
             debug: false,
             last_selected_item_index: default_last_selected_item_index(),
             db_storage_dir: None,
@@ -459,7 +429,7 @@ impl Default for AppConfig {
             current_library_id: "default".to_string(),
             libraries: vec![Library {
                 id: "default".to_string(),
-                name: "Default Library".to_string(),
+                name: "Biblioteka".to_string(),
                 created_at: now,
                 state: LibraryState::default(),
                 hidden: false,
@@ -480,7 +450,7 @@ fn get_app_data_folder_name() -> String {
     let identifier = APP_IDENTIFIER
         .get()
         .cloned()
-        .unwrap_or_else(|| "com.julyx10.lap".to_string());
+        .unwrap_or_else(|| "local.cloudphotos".to_string());
 
     if cfg!(debug_assertions) {
         format!("{}.debug", identifier)
@@ -490,9 +460,9 @@ fn get_app_data_folder_name() -> String {
 }
 
 /// Get the cache directory for app-managed temporary data.
-/// macos: ~/Library/Caches/com.julyx10.lap
-/// windows: C:\Users\<username>\AppData\Local\com.julyx10.lap\cache
-/// linux: ~/.cache/com.julyx10.lap
+/// macos: ~/Library/Caches/local.cloudphotos
+/// windows: C:\Users\<username>\AppData\Local\local.cloudphotos\cache
+/// linux: ~/.cache/local.cloudphotos
 pub fn get_app_cache_dir() -> Result<PathBuf, String> {
     let app_dir_name = get_app_data_folder_name();
     dirs::cache_dir()
@@ -775,10 +745,6 @@ fn recover_app_config_from_library_dbs() -> Result<AppConfig, String> {
     };
 
     Ok(AppConfig {
-        auto_write_xmp: false,
-        xmp_person_group_mapping: false,
-        xmp_sidecar_naming: "extension".to_string(),
-        import_google_takeout_json: false,
         debug: false,
         last_selected_item_index: default_last_selected_item_index(),
         db_storage_dir: None,
@@ -903,28 +869,10 @@ pub struct LibraryInfo {
     pub db_file_path: String,
     pub file_count: i64,
     pub total_size: i64,
-}
-
-/// Validate that a library ID is a single safe path segment and belongs to `config.libraries`.
-pub fn validate_registered_library_id(id: &str) -> Result<(), String> {
-    if id.is_empty()
-        || id == "."
-        || id == ".."
-        || id.contains('/')
-        || id.contains('\\')
-        || id.contains('\0')
-    {
-        return Err(format!("Invalid library ID: {}", id));
-    }
-    let config = load_app_config()?;
-    if !config.libraries.iter().any(|l| l.id == id) {
-        return Err(format!("Library not found: {}", id));
-    }
-    Ok(())
+    pub thumb_cache_size: i64,
 }
 
 pub fn get_library_info(id: &str) -> Result<LibraryInfo, String> {
-    validate_registered_library_id(id)?;
     let _lease = t_storage::DbConnectionLease::acquire()?;
     let db_path = t_storage::get_library_db_path(id)?;
 
@@ -939,52 +887,40 @@ pub fn get_library_info(id: &str) -> Result<LibraryInfo, String> {
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| format!("Failed to open library DB: {}", e))?;
 
-    let visible_query = format!(
-        "SELECT COUNT(*), COALESCE(SUM(COALESCE(a.size, 0) + COALESCE(comp.size, 0)), 0)
-         FROM afiles a
-         JOIN afolders b ON b.id = a.folder_id
-         LEFT JOIN afiles comp ON comp.id = a.live_photo_video_id
-         WHERE {} AND {}{}",
-        crate::t_sqlite::AFile::search_exclusion_condition("b"),
-        crate::t_sqlite::AFile::live_photo_companion_exclusion_condition(),
-        crate::t_sqlite::AFile::album_filter_sql("a"),
-    );
     let (file_count, total_size): (i64, i64) = conn
-        .query_row(&visible_query, [], |row| Ok((row.get(0)?, row.get(1)?)))
-        .or_else(|_| {
-            conn.query_row(
-                "SELECT COUNT(id), COALESCE(SUM(size), 0) FROM afiles",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-        })
+        .query_row(
+            "SELECT COUNT(id), COALESCE(SUM(size), 0) FROM afiles",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
         .unwrap_or((0, 0));
 
     drop(conn);
     drop(_lease);
+
+    // Sum thumbnail cache size (jpg/png files under cache_dir/{id}/).
+    // Best-effort: any IO error just contributes 0 rather than failing the call.
+    let thumb_cache_size = get_thumb_cache_size(id);
 
     Ok(LibraryInfo {
         db_file_size,
         db_file_path: db_path,
         file_count,
         total_size,
+        thumb_cache_size,
     })
 }
 
-pub fn get_thumbnail_cache_size() -> Result<u64, String> {
-    let _cache_access = crate::t_cache_storage::access()?;
-    let cache_root = crate::t_cache_storage::root()?;
+fn get_thumb_cache_size(library_id: &str) -> i64 {
+    let Ok(_cache_access) = crate::t_cache_storage::access() else { return 0; };
+    let Ok(cache_root) = crate::t_cache_storage::root().map(|p| p.join(library_id)) else {
+        return 0;
+    };
     if !cache_root.is_dir() {
-        return Err(format!(
-            "Thumbnail cache directory is unavailable: {}",
-            cache_root.display()
-        ));
+        return 0;
     }
-    let mut total: u64 = 0;
-    for entry in walkdir::WalkDir::new(&cache_root) {
-        // Cache cleanup is best-effort: permission errors or files disappearing
-        // mid-walk should not prevent reporting the size of the readable cache.
-        let Ok(entry) = entry else { continue };
+    let mut total: i64 = 0;
+    for entry in walkdir::WalkDir::new(&cache_root).into_iter().filter_map(|e| e.ok()) {
         if !entry.file_type().is_file() {
             continue;
         }
@@ -995,10 +931,11 @@ pub fn get_thumbnail_cache_size() -> Result<u64, String> {
         if !is_thumb {
             continue;
         }
-        let Ok(metadata) = entry.metadata() else { continue };
-        total = total.saturating_add(metadata.len());
+        if let Ok(md) = entry.metadata() {
+            total = total.saturating_add(md.len() as i64);
+        }
     }
-    Ok(total)
+    total
 }
 
 /// Save library state
@@ -1097,12 +1034,11 @@ mod config_update_tests {
         let state = TagState {
             id: Some(10),
             collapsed_tag_ids: vec![10, 20],
-            ..TagState::default()
         };
         let saved = serde_json::to_value(&state).unwrap();
         assert_eq!(
             saved,
-            serde_json::json!({"id": 10, "collapsedTagIds": [10, 20], "assignCollapsedTagIds": [], "multi":false,"previousId":null,"selectedIds":[],"matchAny":false})
+            serde_json::json!({"id": 10, "collapsedTagIds": [10, 20]})
         );
         let restored: TagState = serde_json::from_value(saved).unwrap();
         assert_eq!(restored.collapsed_tag_ids, state.collapsed_tag_ids);

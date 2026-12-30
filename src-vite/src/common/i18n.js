@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 const loaders = import.meta.glob('../locales/*.json');
 const pending = new Map();
 const fileLocale = language => language === 'zh' ? 'zh-CN' : language;
-export const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages: {} });
+export const i18n = createI18n({ legacy: false, locale: 'pl', fallbackLocale: 'en', messages: {} });
 
 export function resolveSystemLanguage(locale) {
   try {

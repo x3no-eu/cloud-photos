@@ -9,6 +9,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { message } from '@tauri-apps/plugin-dialog'
 import { initializeOriginalMedia } from '@/common/utils'
 import { getSystemRegionLocale } from '@/common/api'
+import 'cally'
 import router from '@/common/router'
 import App from '@/App.vue'
 import { normalizeStatusBarFields } from '@/common/statusBarFields'
@@ -28,38 +29,6 @@ const config = useConfigStore() // Use the config store
 const currentWindowLabel = getCurrentWebviewWindow().label
 const isMainWindow = currentWindowLabel === 'main'
 const isSettingsWindow = currentWindowLabel === 'settings'
-
-function reportFrontendError(source, err, info = '') {
-  const message = err instanceof Error
-    ? (err.message || String(err))
-    : typeof err === 'string'
-      ? err
-      : String(err ?? 'Unknown error')
-  const stack = err instanceof Error && err.stack
-    ? (info ? `${info}\n${err.stack}` : err.stack)
-    : (info || null)
-  invoke('log_frontend_error', {
-    window: currentWindowLabel,
-    source,
-    message,
-    stack,
-  }).catch(() => {})
-}
-
-app.config.errorHandler = (err, _instance, info) => {
-  console.error('[Vue error]', info, err)
-  reportFrontendError('vue', err, info || '')
-}
-
-window.addEventListener('error', (event) => {
-  const err = event.error ?? event.message ?? 'Uncaught error'
-  const loc = event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : ''
-  reportFrontendError('window.error', err, loc)
-})
-
-window.addEventListener('unhandledrejection', (event) => {
-  reportFrontendError('unhandledrejection', event.reason)
-})
 let settingsSyncRequest = 0
 const originalMediaReady = initializeOriginalMedia().then(() => true, error => {
   console.error(error)
@@ -101,12 +70,6 @@ listen('af-area-display-changed', (event) => {
   }
 })
 
-listen('face-display-changed', (event) => {
-  if (typeof event.payload === 'boolean' && config.mediaViewer.showFaces !== event.payload) {
-    config.mediaViewer.showFaces = event.payload
-  }
-})
-
 // Resolve Regional Format before components first render dates.
 await getSystemRegionLocale().then((loc) => config.setSystemLocale(loc)).catch(() => {})
 
@@ -114,7 +77,7 @@ if (isMainWindow) {
   config.$subscribe((_mutation, state) => {
     void emit('config-settings-synced', JSON.parse(JSON.stringify(state.settings)))
   })
-  watch(() => [config.dedup.keepRules, config.dedup.ignoreJpegMetadata], () => {
+  watch(() => config.dedup.keepRules, () => {
     void emit('dedup-config-changed', JSON.parse(JSON.stringify(config.dedup)))
   }, { deep: true })
 } else {
@@ -138,7 +101,7 @@ if (isMainWindow) {
 // Load only the active language and English before components read messages.
 if (!config.settings.languageInitialized) {
   const systemLanguage = await getSystemLanguage().catch(() => null)
-  if (!config.settings.languageInitialized) config.settings.language = resolveSystemLanguage(systemLanguage)
+  if (!config.settings.languageInitialized) config.settings.language = 'pl'
 }
 const initialLanguage = config.settings.language
 const loadedLanguage = await initializeLanguage(initialLanguage)
@@ -161,13 +124,22 @@ app.use(i18n)
 const originalMediaAvailable = await originalMediaReady
 app.mount('#app')
 if (!originalMediaAvailable && isMainWindow) {
-  void message(i18n.global.t('image_viewer.media_server_unavailable'), { title: 'Lap', kind: 'error' }).catch(console.error)
+  void message(i18n.global.t('image_viewer.media_server_unavailable'), { title: 'Cloud Photos', kind: 'error' }).catch(console.error)
 }
 performance.mark('startup-app-mounted')
 if (isMainWindow) void invoke('record_startup_stage', { stage: 'app-mounted' }).catch(console.error)
 
 // Listen for events
 if (isMainWindow) {
+  listen('settings-appearance-changed', (event) => {
+    config.setAppearance(event.payload)
+  })
+  listen('settings-lightTheme-changed', (event) => {
+    config.setLightTheme(event.payload)
+  })
+  listen('settings-darkTheme-changed', (event) => {
+    config.setDarkTheme(event.payload)
+  })
   listen('settings-scale-changed', (event) => {
     config.setScale(event.payload)
   })
@@ -181,15 +153,6 @@ if (isMainWindow) {
     if (event.payload === 'trash' || event.payload === 'permanent') {
       config.settings.fileDeleteBehavior = event.payload
     }
-  })
-  listen('settings-metadata-defaults-changed', ({ payload }) => {
-    if (typeof payload?.defaultCreator === 'string' && typeof payload?.defaultCopyright === 'string') {
-      config.settings.defaultCreator = payload.defaultCreator
-      config.settings.defaultCopyright = payload.defaultCopyright
-    }
-  })
-  listen('settings-importXmpSidecars-changed', (event) => {
-    config.settings.importXmpSidecars = Boolean(event.payload)
   })
   listen('settings-showToolTip-changed', (event) => {
     config.setShowToolTip(event.payload)
@@ -242,9 +205,6 @@ if (isMainWindow) {
   listen('settings-gridThumbnailCorners-changed', (event) => {
     config.setGridThumbnailCorners(event.payload)
   })
-  listen('settings-gridSpacing-changed', (event) => {
-    config.setGridSpacing(event.payload)
-  })
   listen('settings-gridLabelPrimary-changed', (event) => {
     config.setGridLabelPrimary(event.payload)
   })
@@ -253,9 +213,6 @@ if (isMainWindow) {
   })
   listen('settings-gridThumbnailBadge-changed', (event) => {
     config.setGridThumbnailBadge(event.payload)
-  })
-  listen('settings-gridHoverInfoTooltip-changed', (event) => {
-    config.setGridHoverInfoTooltip(event.payload)
   })
   listen('settings-filmStripViewPreviewPosition-changed', (event) => {
     config.setFilmStripViewPreviewPosition(event.payload)
@@ -290,9 +247,6 @@ if (isMainWindow) {
   listen('settings-slideShowTransition-changed', (event) => {
     config.setSlideShowTransition(event.payload)
   })
-  listen('settings-slideShowTransitionDuration-changed', (event) => {
-    config.setSlideShowTransitionDuration(event.payload)
-  })
   listen('settings-imageSearchThresholdIndex-changed', (event) => {
     config.setImageSearchThresholdIndex(event.payload)
   })
@@ -305,27 +259,10 @@ if (isMainWindow) {
   listen('settings-faceClusterThresholdIndex-changed', (event) => {
     config.setFaceClusterThresholdIndex(event.payload)
   })
+  listen('settings-faceEnabled-changed', (event) => {
+    config.setFaceEnabled(event.payload)
+  })
   listen('libraries-changed', () => {
     config.notifyLibrariesChanged()
-  })
-}
-
-// Open viewers need the new fit mode as soon as Settings changes it.
-if (currentWindowLabel !== 'settings') {
-  listen('settings-imageFitMode-changed', ({ payload }) => {
-    config.settings.imageFitMode = payload
-  })
-}
-
-// Theme state must reach every webview except the Settings window that emits it.
-// Listening there would echo the new array back into its own watcher and cause
-// repeated theme application/flicker.
-if (currentWindowLabel !== 'settings') {
-  listen('settings-theme-changed', (event) => {
-    const payload = event.payload || {}
-    config.setAppearance(payload.appearance)
-    config.setLightThemeId(payload.lightThemeId)
-    config.setDarkThemeId(payload.darkThemeId)
-    config.setCustomThemes(payload.customThemes)
   })
 }
