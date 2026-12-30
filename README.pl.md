@@ -6,7 +6,22 @@
 
 Cloud Photos to lokalna galeria zdjęć i filmów z interfejsem inspirowanym aplikacją Zdjęcia w macOS. Projekt jest niezależnym forkiem [Lap 0.4.1](https://github.com/julyx10/lap/tree/v0.4.1), którego autorem jest [julyx10](https://github.com/julyx10) wraz ze społecznością.
 
-**Wersja 0.4.4** została skompilowana na Macu z procesorem M1. Repozytorium zawiera kod źródłowy i [instrukcję budowania](README.md#build-on-macos). Nie ma jeszcze publicznego instalatora Cloud Photos z podpisem deweloperskim. Wersje dla Maców Intel i Windows wymagają sprawdzenia. Android jest w planach.
+**[Pobierz 0.4.4 na Maca z Apple Silicon · ZIP](https://github.com/x3no-eu/cloud-photos/releases/download/cloud-photos-0.4.4/Cloud-Photos-0.4.4-macOS-arm64.zip)** · [Opis wydania i suma SHA-256](https://github.com/x3no-eu/cloud-photos/releases/tag/cloud-photos-0.4.4)
+
+Rozpakuj ZIP i przeciągnij Cloud Photos do folderu Aplikacje. Pakiet ma podpis lokalny i nie przeszedł notaryzacji Apple. Gatekeeper może zablokować pierwsze uruchomienie. Publiczna paczka nie zawiera modeli InsightFace, więc rozpoznawanie twarzy jest niedostępne.
+
+![Ciemna galeria z panelem informacji o zdjęciu](docs/cloud-photos/details.jpg)
+
+<details>
+<summary>Jasny motyw i angielski interfejs</summary>
+
+![Jasna galeria z siatką zdjęć](docs/cloud-photos/gallery.jpg)
+
+</details>
+
+*Zrzuty pochodzą z przeglądarkowej wersji demonstracyjnej interfejsu 0.4.4. Wszystkie 16 zdjęć wygenerowano przy użyciu AI. Metadane są fikcyjne.*
+
+[Instrukcja kompilacji](README.md#build-on-macos) · Wersje dla Maców Intel i Windows wymagają sprawdzenia. Android jest w planach.
 
 ## Jak korzystać z galerii
 
@@ -33,6 +48,6 @@ Skanowanie pomija foldery o nazwach `Photos Library.photoslibrary`, `.stversions
 
 ## Projekt
 
-Kod rozwijamy na wspólnej gałęzi `main`. Publiczna kompilacja korzysta z ikony Lap. Samo zainstalowanie pakietu nie zmienia Docka ani domyślnej przeglądarki zdjęć.
+Kod rozwijamy na wspólnej gałęzi `main`. Kompilacja ze źródeł korzysta z ikony Lap. Wydanie ARM64 ma osobną ikonę. Samo zainstalowanie pakietu nie zmienia Docka ani domyślnej przeglądarki zdjęć.
 
 [Licencja GPL-3.0-or-later](LICENSE) · [Komponenty zewnętrzne](THIRD_PARTY_NOTICES.txt) · [Oryginalny opis Lap](README-Lap.md)

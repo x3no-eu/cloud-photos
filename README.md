@@ -12,15 +12,27 @@ Cloud Photos is a local photo and video manager with a macOS Photos-inspired int
 
 Add a folder from your Mac, an external drive or a Syncthing share. Cloud Photos builds a searchable catalog while the originals stay in their existing folders. You can also open a few images directly from Finder without adding them to the catalog.
 
-> **0.4.4 · Source preview**<br>
-> Built on Apple Silicon. This repository provides source code and build instructions. The original Lap downloads install Lap. Cloud Photos has no public signed installer yet.
+**[Download 0.4.4 for Apple Silicon · ZIP](https://github.com/x3no-eu/cloud-photos/releases/download/cloud-photos-0.4.4/Cloud-Photos-0.4.4-macOS-arm64.zip)** · [Release notes and SHA-256](https://github.com/x3no-eu/cloud-photos/releases/tag/cloud-photos-0.4.4)
+
+Extract the archive and drag Cloud Photos to Applications. This preview is signed locally and has no Apple notarization. Gatekeeper may block first launch. The Intel build is planned separately. The public ZIP omits the two InsightFace models, so face recognition is unavailable.
+
+![Light mode with a grid of colorful summer photos](docs/cloud-photos/gallery.jpg)
+
+<details>
+<summary>Dark mode · Polish interface with the photo information panel</summary>
+
+![Dark mode with a selected portrait and the details panel](docs/cloud-photos/details.jpg)
+
+</details>
+
+*Screenshots from the browser demo of the 0.4.4 interface. All 16 photos are AI-generated and the metadata is fictional.*
 
 ## Two ways to browse
 
 | Open a folder | Open a selection |
 | --- | --- |
 | Add a folder as an album. Browse by date, adjust the grid and inspect metadata. | In Finder, select one or more images and choose **Open With → Cloud Photos**. |
-| Use Lap’s local search, face grouping and duplicate detection on indexed media. | Press **←** or **→** to move through the selection. Double-click to switch between fit and actual size. Press **Esc** to close. |
+| Use Lap’s local search and duplicate detection on indexed media. | Press **←** or **→** to move through the selection. Double-click to switch between fit and actual size. Press **Esc** to close. |
 
 The **Golden Gate** interface brings the sidebar, grid, viewer and settings together. Polish is the initial language. You can change it in Settings. Some Finder preview controls still use Polish labels.
 
@@ -67,7 +79,7 @@ pnpm --dir src-vite install --frozen-lockfile
 pnpm dlx @tauri-apps/cli@2 build --bundles app --target aarch64-apple-darwin
 ```
 
-Look for `Cloud Photos.app` under `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/`. The public build uses the bundled Lap icon. Installing the app leaves your default viewer and Dock preferences unchanged.
+Look for `Cloud Photos.app` under `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/`. Building from this repository uses the bundled Lap icon. The ARM64 ZIP uses a separate icon. Installing the app leaves your default viewer and Dock preferences unchanged.
 
 ## Project notes
 
