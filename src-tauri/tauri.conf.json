@@ -1,6 +1,6 @@
 {
   "productName": "Cloud Photos",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "identifier": "local.cloudphotos",
   "build": {
     "beforeBuildCommand": "pnpm --dir ../src-vite build",

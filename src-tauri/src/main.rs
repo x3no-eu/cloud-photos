@@ -46,6 +46,25 @@ mod t_sqlite;
 mod t_storage;
 mod t_cache_storage;
 mod t_startup;
+
+#[derive(Default)]
+struct FinderImages(std::sync::Mutex<Vec<String>>);
+
+#[tauri::command]
+fn take_finder_images(queue: tauri::State<FinderImages>) -> Vec<String> {
+    queue.0.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default()
+}
+
+#[tauri::command]
+fn requested_pictures() -> Option<String> {
+    if !std::env::args_os().any(|a| a == "--index-syncthing-pictures") {
+        return None;
+    }
+    let dir = dirs::home_dir()?.join("Pictures");
+    if !dir.join(".stfolder").exists() { return None; }
+    Some(dir.to_string_lossy().into_owned())
+}
+
 mod t_utils;
 mod t_video;
 
@@ -78,6 +97,7 @@ async fn main() {
         .plugin(tauri_plugin_process::init())
 
         .manage(startup)
+        .manage(FinderImages::default())
         .manage(t_video::VideoManager::default())
         .manage(t_ai::AiState(std::sync::Mutex::new(t_ai::AiEngine::new())))
         .manage(t_face::FaceState(std::sync::Arc::new(
@@ -197,6 +217,7 @@ async fn main() {
             t_menu::handle_menu_event(app, event);
         })
         .invoke_handler(tauri::generate_handler![
+            take_finder_images, requested_pictures,
             t_startup::record_startup_stage,
             t_startup::finish_startup,
             t_startup::get_ai_initialization_status,
@@ -452,6 +473,27 @@ async fn main() {
     match run_result {
         Ok(app) => {
             app.run(move |app_handle, event| match event {
+                #[cfg(target_os = "macos")]
+                tauri::RunEvent::Opened { urls } => {
+                    use tauri::Emitter;
+                    let images: Vec<_> = urls.into_iter().filter_map(|u| u.to_file_path().ok())
+                        .filter(|p| p.is_file() && matches!(p.extension().and_then(|e| e.to_str())
+                            .unwrap_or("").to_ascii_lowercase().as_str(),
+                            "jpg"|"jpeg"|"jpe"|"png"|"heic"|"heif"|"tiff"|"tif"|"gif"|"webp"|"avif"|"bmp"))
+                        .filter(|p| app_handle.asset_protocol_scope().allow_file(p).is_ok())
+                        .map(|p| p.to_string_lossy().into_owned()).collect();
+                    if !images.is_empty() {
+                        if let Ok(mut q) = app_handle.state::<FinderImages>().0.lock() {
+                            q.extend(images);
+                        }
+                        if let Some(w) = app_handle.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.unminimize();
+                            let _ = w.set_focus();
+                            let _ = w.emit("finder-images", ());
+                        }
+                    }
+                }
                 tauri::RunEvent::Ready => {
 
                 }

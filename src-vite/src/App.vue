@@ -5,10 +5,13 @@
   <template v-if="isReady">
     <router-view />
     <ToastContainer />
+    <FinderPreview v-if="isMainWindow && isMac" />
   </template>
 </template>
  
 <script setup>
+import FinderPreview from '@/components/FinderPreview.vue';
+import { addAlbum, getAllAlbums } from '@/common/api';
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { emit } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
@@ -150,7 +153,29 @@ onUnmounted(async () => {
   unlistenMainCloseRequested = null;
 });
 
+if (isMainWindow && isMac) {
+  watch(() => uiStore.startupReady && isReady.value, async ready => {
+    if (!ready) return;
+    const library = libConfig._libraryId;
+    const path = await invoke('requested_pictures');
+    if (!path) return;
+    const albums = await getAllAlbums(true);
+    if (!albums || library !== libConfig._libraryId) return;
+    if (albums.some(a => a.path === path || a.path.startsWith(path + '/') || path.startsWith(a.path + '/'))) return;
+    const album = await addAlbum(path, 'Syncthing', '', {
+      fileTypes: 7, smallImageFilter: 0,
+      excludedFolders: ['Photos Library.photoslibrary', '.stversions', '.stfolder', '.thumbnails', '.Trash']
+    });
+    if (!album || library !== libConfig._libraryId) return;
+    libConfig.index.albumQueue.push(album.id);
+    libConfig.index.status = 1;
+    await emit('albums-refreshed');
+    await emit('library-total-refreshed');
+  }, { flush: 'post', once: true });
+}
+
 const handleKeyDown = (event) => {
+  if (document.querySelector('dialog.finder-preview[open]')) return;
   if (handleMainWindowScaleShortcut(event)) {
     return;
   }
